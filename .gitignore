@@ -1,7 +1,8 @@
 node_modules/
 dist/
 coverage/
-uploads/
+/uploads/
+/backend/uploads/
 .env
 .env.*
 !.env.example
