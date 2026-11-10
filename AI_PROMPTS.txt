@@ -10,3 +10,36 @@ Related Requirement:
 Prompt:
 How the output was used:
 ================================================
+
+================================================
+Date: 2026-11-11
+Student: Emily Salama
+Tool: Claude
+Related Requirement: Repo setup (Checkpoint A, Step 1)
+Prompt:
+Asked for a walkthrough to set up the MongoDB Atlas cluster, the GitHub repo, and the root files (.gitignore, .env.example, README, AI_PROMPTS.txt, PR template) for the team project.
+How the output was used:
+Followed the steps to create the Atlas cluster and database user, the repo with main/develop branches, and the root files.
+================================================
+
+================================================
+Date: 2026-11-11
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-02, GEN-05 (Checkpoint A, Steps 2-3)
+Prompt:
+Asked for the NestJS 11 backend skeleton with all feature modules pre-registered, global validation pipe, a consistent error format, Swagger with cookie auth, and a pagination DTO and helper.
+How the output was used:
+Used the generated code for app.module.ts, app.setup.ts, main.ts, the empty feature modules, and the common/ folder (constants, enums, pipe, exception filter, pagination). Ran the app locally and checked /api/docs and the 404 error format.
+================================================
+
+================================================
+Date: 2026-11-11
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-01 (User schema)
+Prompt:
+Asked for the Mongoose User schema (credentials, role, status, provider assignment for moderators, lockout fields, hashed refresh tokens) and the UsersModule that exports it.
+How the output was used:
+Used it as user.schema.ts and users.module.ts so other members can inject the User model. Verified the unique email index in Atlas.
+================================================
