@@ -3,7 +3,6 @@
 NestJS + MongoDB Atlas backend (Milestone 1), evaluated through Swagger UI.
 
 ## Setup
-_Filled in after Step 2 (Nest skeleton)._
 
 1. Clone the repo and check out `develop`.
 2. `cd backend && npm ci` (always install from the committed lockfile).
