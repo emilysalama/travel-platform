@@ -1,0 +1,12 @@
+AI PROMPT LOG - Travel Planning and Booking Platform
+Every member adds an entry for each prompt that materially contributed to the project.
+
+Format per entry:
+================================================
+Date:
+Student:
+Tool:
+Related Requirement:
+Prompt:
+How the output was used:
+================================================
