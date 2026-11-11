@@ -43,3 +43,14 @@ Asked for the Mongoose User schema (credentials, role, status, provider assignme
 How the output was used:
 Used it as user.schema.ts and users.module.ts so other members can inject the User model. Verified the unique email index in Atlas.
 ================================================
+
+================================================
+Date: 2026-11-11
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-08
+Prompt:
+Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.
+How the output was used:
+Added the upload controller and service with JPG/PNG signature checks, a 5 MB size limit, context-specific batch counts, random filenames, stored-file URLs, and image retrieval. The exported count helper is available for owning modules to enforce limits when attaching images.
+================================================

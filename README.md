@@ -32,3 +32,11 @@ Swagger UI: http://localhost:3000/api/docs
 
 ## How to test my module
 _Each member adds a short section here (endpoints, order to call them in Swagger, test data)._
+
+## Member 8: Image uploads (GEN-08)
+
+- `POST /api/uploads/images` accepts multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and one or more `images` files.
+- JPG and PNG files are accepted, up to 5 MB each. Post, activity, and hotel upload batches allow up to five images; an airline-logo batch allows one.
+- The response contains a URL for each stored image. `GET /api/uploads/images/:filename` serves that image.
+- Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
+- When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
