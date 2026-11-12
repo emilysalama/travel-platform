@@ -174,3 +174,13 @@ Asked to begin Milestone 1 work for Member 8 and implement a reusable image-uplo
 How the output was used:
 Added the upload controller and service with JPG/PNG signature checks, a 5 MB size limit, context-specific batch counts, random filenames, stored-file URLs, and image retrieval. The exported count helper is available for owning modules to enforce limits when attaching images.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-10
+Prompt:
+Asked to implement admin report resolution and content moderation for Milestone 1.
+How the output was used:
+Added the open-report queue, admin dismiss/hide/delete actions, direct post/comment moderation, hidden-content visibility rules for public blog reads, and audit records. Review and itinerary actions await their owning modules.
+================================================

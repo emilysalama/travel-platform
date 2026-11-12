@@ -1,10 +1,16 @@
 import {
   Body,
+  BadRequestException,
   ConflictException,
   Controller,
   Post,
+  Get,
+  Param,
+  Patch,
+  Query,
   Req,
   UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -15,14 +21,21 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiNotFoundResponse,
+  ApiParam,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Types } from 'mongoose';
+import { Role } from '../common/enums';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateReportDto } from './dto/create-report.dto';
+import { ResolveReportDto } from './dto/resolve-report.dto';
 import { ReportsService } from './reports.service';
 
 interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string };
+  user?: { _id?: Types.ObjectId | string; role?: Role | string };
 }
 
 @ApiTags('reports')
@@ -52,5 +65,62 @@ export class ReportsController {
       }
       throw error;
     }
+  }
+
+  @Get('admin/open')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'List open content reports for admins (GEN-10)' })
+  @ApiOkResponse({ description: 'Newest open reports with reporter details and pagination' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  @ApiForbiddenResponse({ description: 'Admin role is required' })
+  async listOpen(@Req() request: AuthenticatedRequest, @Query() query: PaginationQueryDto) {
+    this.assertAdmin(request);
+    return this.reportsService.listOpen(query);
+  }
+
+  @Patch('admin/:id/resolve')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Dismiss a report or hide/delete its content (GEN-10)' })
+  @ApiParam({ name: 'id', description: 'Report ObjectId' })
+  @ApiBody({ type: ResolveReportDto })
+  @ApiOkResponse({ description: 'Report resolved and resolution audited' })
+  @ApiBadRequestResponse({ description: 'Invalid action or target module is not yet integrated' })
+  @ApiNotFoundResponse({ description: 'Open report not found or content no longer exists' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  @ApiForbiddenResponse({ description: 'Admin role is required' })
+  async resolve(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: ResolveReportDto) {
+    return this.reportsService.resolve(this.getAdminId(request), id, body);
+  }
+
+  @Patch('admin/content/:targetType/:targetId')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Hide or delete a post/comment directly (GEN-10)' })
+  @ApiParam({ name: 'targetType', enum: ['post', 'comment'] })
+  @ApiParam({ name: 'targetId', description: 'Content ObjectId' })
+  @ApiBody({ type: ResolveReportDto, description: 'Use action hide or delete' })
+  @ApiOkResponse({ description: 'Content moderated and action audited' })
+  @ApiBadRequestResponse({ description: 'Invalid action or target module is not yet integrated' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  @ApiForbiddenResponse({ description: 'Admin role is required' })
+  async moderateContent(
+    @Req() request: AuthenticatedRequest,
+    @Param('targetType') targetType: string,
+    @Param('targetId') targetId: string,
+    @Body() body: ResolveReportDto,
+  ) {
+    this.assertAdmin(request);
+    if (body.action === 'dismiss') throw new BadRequestException('Direct moderation action must be hide or delete');
+    return this.reportsService.moderateContent(this.getAdminId(request), targetType, targetId, body.action);
+  }
+
+  private getAdminId(request: AuthenticatedRequest): Types.ObjectId {
+    this.assertAdmin(request);
+    return new Types.ObjectId(request.user!._id);
+  }
+
+  private assertAdmin(request: AuthenticatedRequest): void {
+    const id = request.user?._id;
+    if (!id || !Types.ObjectId.isValid(id)) throw new UnauthorizedException('Authentication is required');
+    if (request.user?.role !== Role.ADMIN) throw new ForbiddenException('Admin role is required');
   }
 }

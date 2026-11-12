@@ -31,6 +31,15 @@ export class BlogPost {
   @Prop({ type: [Types.ObjectId], ref: 'User', default: [] })
   likes: Types.ObjectId[];
 
+  @Prop({ type: Boolean, default: false, index: true })
+  isHidden: boolean;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  hiddenBy?: Types.ObjectId;
+
+  @Prop({ type: Date })
+  hiddenAt?: Date;
+
   createdAt: Date;
   updatedAt: Date;
 }

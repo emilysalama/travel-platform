@@ -25,6 +25,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Types } from 'mongoose';
+import { Role } from '../common/enums';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
@@ -33,7 +34,7 @@ import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 import { BlogService } from './blog.service';
 
 interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string };
+  user?: { _id?: Types.ObjectId | string; role?: Role | string };
 }
 
 @ApiTags('blog')
@@ -48,8 +49,8 @@ export class BlogController {
   @ApiQuery({ name: 'keyword', required: false, type: String, description: 'Search title, tags, or author name' })
   @ApiOkResponse({ description: 'Published posts, excerpts for keyword results, and pagination metadata' })
   @ApiBadRequestResponse({ description: 'Invalid page number or tag filter' })
-  async listPublishedPosts(@Query() query: QueryBlogPostsDto) {
-    return this.blogService.listPublishedPosts(query);
+  async listPublishedPosts(@Req() request: AuthenticatedRequest, @Query() query: QueryBlogPostsDto) {
+    return this.blogService.listPublishedPosts(query, this.getOptionalViewerId(request), request.user?.role === Role.ADMIN);
   }
 
   @Get('authors/:id')
@@ -58,8 +59,8 @@ export class BlogController {
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Published-post page number; page size is 10' })
   @ApiOkResponse({ description: 'Public author name, join date, published posts, and public itineraries' })
   @ApiNotFoundResponse({ description: 'Author not found' })
-  async getPublicAuthorPage(@Param('id') id: string, @Query() query: PaginationQueryDto) {
-    return this.blogService.getPublicAuthorPage(id, query);
+  async getPublicAuthorPage(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Query() query: PaginationQueryDto) {
+    return this.blogService.getPublicAuthorPage(id, query, this.getOptionalViewerId(request));
   }
 
   @Get('posts/:id')
@@ -67,8 +68,8 @@ export class BlogController {
   @ApiParam({ name: 'id', description: 'Post ObjectId' })
   @ApiOkResponse({ description: 'Post, like count, and chronological comments' })
   @ApiNotFoundResponse({ description: 'Published post not found' })
-  async getPublishedPost(@Param('id') id: string) {
-    return this.blogService.getPublishedPost(id);
+  async getPublishedPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.getPublishedPost(id, this.getOptionalViewerId(request), request.user?.role === Role.ADMIN);
   }
 
   @Post('posts/:id/comments')
@@ -200,5 +201,10 @@ export class BlogController {
       throw new UnauthorizedException('Authentication is required');
     }
     return new Types.ObjectId(authorId);
+  }
+
+  private getOptionalViewerId(request: AuthenticatedRequest): Types.ObjectId | undefined {
+    const id = request.user?._id;
+    return id && Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : undefined;
   }
 }

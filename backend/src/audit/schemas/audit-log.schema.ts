@@ -13,6 +13,9 @@ export enum AuditAction {
   BLOG_POST_HIDDEN = 'blog_post_hidden',
   BLOG_POST_RESTORED = 'blog_post_restored',
   BLOG_POST_DELETED = 'blog_post_deleted',
+  BLOG_COMMENT_HIDDEN = 'blog_comment_hidden',
+  BLOG_COMMENT_DELETED = 'blog_comment_deleted',
+  REPORT_RESOLVED = 'report_resolved',
 }
 
 export enum AuditTargetType {
@@ -20,6 +23,8 @@ export enum AuditTargetType {
   AIRLINE = 'airline',
   HOTEL = 'hotel',
   BLOG_POST = 'blog_post',
+  BLOG_COMMENT = 'blog_comment',
+  REPORT = 'report',
 }
 
 @Schema({ timestamps: true })

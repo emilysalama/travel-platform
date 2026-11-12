@@ -48,8 +48,13 @@ export class BlogService {
     });
   }
 
-  async listPublishedPosts(query: QueryBlogPostsDto) {
+  async listPublishedPosts(query: QueryBlogPostsDto, viewerId?: Types.ObjectId, isAdmin = false) {
     const filter: Record<string, unknown> = { status: BlogPostStatus.PUBLISHED };
+    if (!isAdmin) {
+      filter.$or = viewerId
+        ? [{ isHidden: { $ne: true } }, { author: viewerId }]
+        : [{ isHidden: { $ne: true } }];
+    }
     if (query.tag) {
       const escapedTag = query.tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.tags = { $regex: `^${escapedTag}$`, $options: 'i' };
@@ -86,6 +91,7 @@ export class BlogService {
               let: { postId: '$_id' },
               pipeline: [
                 { $match: { $expr: { $eq: ['$post', '$$postId'] } } },
+                { $match: { isHidden: { $ne: true } } },
                 { $count: 'count' },
               ],
               as: 'commentStats',
@@ -146,17 +152,29 @@ export class BlogService {
     });
   }
 
-  async getPublishedPost(id: string) {
+  async getPublishedPost(id: string, viewerId?: Types.ObjectId, isAdmin = false) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
 
+    const filter: Record<string, unknown> = { _id: id, status: BlogPostStatus.PUBLISHED };
+    if (!isAdmin) {
+      filter.$or = viewerId
+        ? [{ isHidden: { $ne: true } }, { author: viewerId }]
+        : [{ isHidden: { $ne: true } }];
+    }
     const post = await this.blogPostModel
-      .findOne({ _id: id, status: BlogPostStatus.PUBLISHED })
+      .findOne(filter)
       .populate({ path: 'author', select: 'name' })
       .exec();
     if (!post) throw new NotFoundException('Post not found');
 
+    const commentFilter: Record<string, unknown> = { post: post._id };
+    if (!isAdmin) {
+      commentFilter.$or = viewerId
+        ? [{ isHidden: { $ne: true } }, { author: viewerId }]
+        : [{ isHidden: { $ne: true } }];
+    }
     const comments = await this.blogCommentModel
-      .find({ post: post._id })
+      .find(commentFilter)
       .sort({ createdAt: 1 })
       .populate({ path: 'author', select: 'name' })
       .lean()
@@ -166,7 +184,7 @@ export class BlogService {
     return { ...publicPost, likeCount: likes.length, comments };
   }
 
-  async getPublicAuthorPage(authorId: string, query: PaginationQueryDto) {
+  async getPublicAuthorPage(authorId: string, query: PaginationQueryDto, viewerId?: Types.ObjectId) {
     if (!Types.ObjectId.isValid(authorId)) throw new NotFoundException('Author not found');
 
     const author = await this.userModel
@@ -178,7 +196,11 @@ export class BlogService {
 
     const publishedPosts = await paginate(
       this.blogPostModel,
-      { author: author._id, status: BlogPostStatus.PUBLISHED },
+      {
+        author: author._id,
+        status: BlogPostStatus.PUBLISHED,
+        ...(viewerId && String(viewerId) === String(author._id) ? {} : { isHidden: { $ne: true } }),
+      },
       query.page,
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
     );
@@ -195,7 +217,7 @@ export class BlogService {
     if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
 
     const post = await this.blogPostModel
-      .findOne({ _id: postId, status: BlogPostStatus.PUBLISHED })
+      .findOne({ _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } })
       .select('_id')
       .exec();
     if (!post) throw new NotFoundException('Published post not found');
@@ -213,7 +235,7 @@ export class BlogService {
 
     const post = await this.blogPostModel
       .findOneAndUpdate(
-        { _id: postId, status: BlogPostStatus.PUBLISHED },
+        { _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } },
         { $addToSet: { likes: userId } },
         { new: true, projection: { likes: 1 } },
       )
@@ -229,7 +251,7 @@ export class BlogService {
 
     const post = await this.blogPostModel
       .findOneAndUpdate(
-        { _id: postId, status: BlogPostStatus.PUBLISHED },
+        { _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } },
         { $pull: { likes: userId } },
         { new: true, projection: { likes: 1 } },
       )
@@ -268,7 +290,7 @@ export class BlogService {
       this.blogPostModel,
       { author: authorId },
       query.page,
-      { select: 'title status createdAt likes', sort: { createdAt: -1 } },
+      { select: 'title status createdAt likes isHidden hiddenAt', sort: { createdAt: -1 } },
     );
 
     if (page.data.length === 0) return page;
@@ -369,6 +391,40 @@ export class BlogService {
     await this.blogCommentModel.deleteMany({ post: post._id }).exec();
     await this.removeUnreferencedImages(post.images ?? []);
     return { deleted: true };
+  }
+
+  async moderatePost(id: string, adminId: Types.ObjectId, action: 'hide' | 'delete') {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+    if (action === 'hide') {
+      const post = await this.blogPostModel.findByIdAndUpdate(
+        id,
+        { $set: { isHidden: true, hiddenBy: adminId, hiddenAt: new Date() } },
+        { new: true },
+      ).exec();
+      if (!post) throw new NotFoundException('Post not found');
+      return post;
+    }
+    const post = await this.blogPostModel.findByIdAndDelete(id).exec();
+    if (!post) throw new NotFoundException('Post not found');
+    await this.blogCommentModel.deleteMany({ post: post._id }).exec();
+    await this.removeUnreferencedImages(post.images ?? []);
+    return { deleted: true as const };
+  }
+
+  async moderateComment(id: string, adminId: Types.ObjectId, action: 'hide' | 'delete') {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Comment not found');
+    if (action === 'hide') {
+      const comment = await this.blogCommentModel.findByIdAndUpdate(
+        id,
+        { $set: { isHidden: true, hiddenBy: adminId, hiddenAt: new Date() } },
+        { new: true },
+      ).exec();
+      if (!comment) throw new NotFoundException('Comment not found');
+      return comment;
+    }
+    const comment = await this.blogCommentModel.findByIdAndDelete(id).exec();
+    if (!comment) throw new NotFoundException('Comment not found');
+    return { deleted: true as const };
   }
 
   private assertUniqueImages(images: string[]): void {

@@ -14,6 +14,15 @@ export class BlogComment {
   @Prop({ required: true, trim: true, maxlength: 500 })
   body: string;
 
+  @Prop({ type: Boolean, default: false, index: true })
+  isHidden: boolean;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  hiddenBy?: Types.ObjectId;
+
+  @Prop({ type: Date })
+  hiddenAt?: Date;
+
   createdAt: Date;
   updatedAt: Date;
 }
