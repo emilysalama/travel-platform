@@ -43,3 +43,14 @@ Asked for the Mongoose User schema (credentials, role, status, provider assignme
 How the output was used:
 Used it as user.schema.ts and users.module.ts so other members can inject the User model. Verified the unique email index in Atlas.
 ================================================
+
+================================================
+Date: 2026-11-12
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26
+Prompt:
+Design and implement the Flight Search and Flight Bookings schemas, DTOs, custom validators, and REST API controllers with Swagger documentation. Enforce passenger constraints (at least 1 adult, infants <= adults, DOB validation), price range validation, 10-minute seat hold with expiry, booking summaries, and cancellation refund tiers.
+How the output was used:
+Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFlightBookingDto, CreateFlightBookingDto, custom validators, Swagger-annotated controllers, and comprehensive unit tests.
+================================================
