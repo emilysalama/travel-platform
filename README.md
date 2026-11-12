@@ -95,3 +95,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/notifications/unread-count` returns `{ "count": n }`.
 - `PATCH /api/notifications/:id/read` marks one of that user's notifications as read.
 - Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for booking confirmations/cancellations, refunds, schedule changes, and account/provider suspensions.
+## Member 8: Admin audit log (GEN-07)
+
+- `GET /api/audit?page=1` lists admin audit entries, newest first. Optional `action` and `targetType` filters are available.
+- `GET /api/audit/:id` returns one audit entry. Both endpoints require the admin role.
+- Admin action handlers should call `AuditService.recordAdminAction` for suspensions and deletions; the audit module exports this service for those modules.
