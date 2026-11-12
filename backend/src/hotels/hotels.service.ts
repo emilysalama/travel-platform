@@ -327,25 +327,44 @@ export class HotelsService {
   // EDIT ROOM — HTL-05
   // ==========================================
 
-  async updateRoom(
-    hotelId: string,
-    roomId: string,
-    dto: UpdateRoomDto,
-  ) {
-    const room = await this.getRoomOrThrow(
-      hotelId,
-      roomId,
-    );
 
-    // Preserve reservations when occupancy/beds change.
-    // Price updates do not modify existing booking snapshots.
-    if (
-      dto.maxOccupancy !== undefined ||
-      dto.numberOfBeds !== undefined
-    ) {
-      await this.assertNoActiveRoomReservations(roomId);
+async updateRoom(
+  hotelId: string,
+  roomId: string,
+  dto: UpdateRoomDto,
+) {
+  const room = await this.getRoomOrThrow(
+    hotelId,
+    roomId,
+  );
+
+  // Prevent duplicate room names within the same hotel.
+  if (dto.name !== undefined && dto.name !== room.name) {
+    const existingRoom = await this.roomModel
+      .findOne({
+        hotelId: room.hotelId,
+        name: dto.name,
+        _id: { $ne: room._id },
+      })
+      .exec();
+
+    if (existingRoom) {
+      throw new ConflictException(
+        'A room with this name already exists in the hotel',
+      );
     }
+  }
 
+  // Preserve reservations when occupancy/beds change.
+  // Price updates do not modify existing booking snapshots.
+  if (
+    dto.maxOccupancy !== undefined ||
+    dto.numberOfBeds !== undefined
+  ) {
+    await this.assertNoActiveRoomReservations(roomId);
+  }
+
+  try {
     const updated = await this.roomModel
       .findByIdAndUpdate(
         room._id,
@@ -357,8 +376,27 @@ export class HotelsService {
       )
       .exec();
 
+    if (!updated) {
+      throw new NotFoundException('Room not found');
+    }
+
     return updated;
+  } catch (error: unknown) {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 11000
+    ) {
+      throw new ConflictException(
+        'Room name must be unique within the hotel',
+      );
+    }
+
+    throw error;
   }
+}
+
 
   // ==========================================
   // DEACTIVATE ROOM — HTL-06

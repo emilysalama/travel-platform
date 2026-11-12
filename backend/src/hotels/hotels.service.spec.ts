@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   NotFoundException,
@@ -75,6 +76,7 @@ describe('HotelsService', () => {
 
   class MockHotelModel {
     static findById = jest.fn<(...args: any[]) => any>();
+
     static findByIdAndUpdate =
       jest.fn<(...args: any[]) => any>();
 
@@ -96,6 +98,7 @@ describe('HotelsService', () => {
   class MockRoomModel {
     static findOne = jest.fn<(...args: any[]) => any>();
     static find = jest.fn<(...args: any[]) => any>();
+
     static findByIdAndUpdate =
       jest.fn<(...args: any[]) => any>();
 
@@ -133,10 +136,12 @@ describe('HotelsService', () => {
 
   const policyModel = {
     findOne: jest.fn<(...args: any[]) => any>(),
-    findOneAndUpdate: jest.fn<(...args: any[]) => any>(),
+
+    findOneAndUpdate:
+      jest.fn<(...args: any[]) => any>(),
   };
 
-  // Helper: simulate a Mongoose query.
+  // Simulate a Mongoose query
   const queryResult = (value: unknown) => ({
     exec: async () => value,
   });
@@ -221,6 +226,7 @@ describe('HotelsService', () => {
       const result = await service.getHotelById(hotelId);
 
       expect(result).toEqual(hotel);
+
       expect(
         MockHotelModel.findById,
       ).toHaveBeenCalledWith(hotelId);
@@ -252,6 +258,7 @@ describe('HotelsService', () => {
       );
 
       expect(result).toEqual(updatedHotel);
+
       expect(
         MockHotelModel.findByIdAndUpdate,
       ).toHaveBeenCalledWith(
@@ -297,12 +304,14 @@ describe('HotelsService', () => {
       );
 
       expect(result).toEqual(savedRoom);
+
       expect(
         MockRoomModel.findOne,
       ).toHaveBeenCalledWith({
         hotelId: hotel._id,
         name: roomDto.name,
       });
+
       expect(mockRoomSave).toHaveBeenCalledTimes(1);
     });
 
@@ -364,6 +373,29 @@ describe('HotelsService', () => {
       );
     });
 
+    // NEW TEST: DUPLICATE ROOM NAME
+    it('rejects renaming a room to an existing room name', async () => {
+      MockRoomModel.findOne
+        .mockReturnValueOnce(queryResult(room))
+        .mockReturnValueOnce(
+          queryResult({
+            _id: new Types.ObjectId(),
+            hotelId: hotel._id,
+            name: 'Standard Room 102',
+          }),
+        );
+
+      await expect(
+        service.updateRoom(hotelId, roomId, {
+          name: 'Standard Room 102',
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(
+        MockRoomModel.findByIdAndUpdate,
+      ).not.toHaveBeenCalled();
+    });
+
     it('rejects updating a nonexistent room', async () => {
       MockRoomModel.findOne.mockReturnValue(
         queryResult(null),
@@ -416,6 +448,7 @@ describe('HotelsService', () => {
         );
 
       expect(result).toEqual(savedAvailability);
+
       expect(
         mockAvailabilitySave,
       ).toHaveBeenCalledTimes(1);
