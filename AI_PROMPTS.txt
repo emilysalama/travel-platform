@@ -81,3 +81,17 @@ How the output was used:
 Used the guards, decorators and helpers, reviewed and verified through Swagger
 against Atlas. Added enforcement of mustChangePassword in the global guard.
 ================================================
+
+================================================
+Date: 2026-11-13
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-18
+Prompt:
+Write an idempotent seed script that creates the platform admin from
+ADMIN_EMAIL/ADMIN_PASSWORD on a shared MongoDB Atlas database, with a
+password-reset recovery flag, in NestJS/Mongoose.
+How the output was used:
+Used the seed-admin script and tests, reviewed and run against Atlas twice to
+confirm it creates once and then leaves the admin untouched.
+================================================
