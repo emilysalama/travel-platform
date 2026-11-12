@@ -45,7 +45,8 @@ export class BlogController {
   @ApiOperation({ summary: 'Browse published blog posts (BLG-02)' })
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number; fixed page size is 10' })
   @ApiQuery({ name: 'tag', required: false, type: String, description: 'Filter by tag' })
-  @ApiOkResponse({ description: 'Published posts and pagination metadata' })
+  @ApiQuery({ name: 'keyword', required: false, type: String, description: 'Search title, tags, or author name' })
+  @ApiOkResponse({ description: 'Published posts, excerpts for keyword results, and pagination metadata' })
   @ApiBadRequestResponse({ description: 'Invalid page number or tag filter' })
   async listPublishedPosts(@Query() query: QueryBlogPostsDto) {
     return this.blogService.listPublishedPosts(query);

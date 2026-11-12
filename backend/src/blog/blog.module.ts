@@ -4,9 +4,11 @@ import { BlogController } from './blog.controller';
 import { BlogService } from './blog.service';
 import { BlogComment, BlogCommentSchema } from './schemas/blog-comment.schema';
 import { BlogPost, BlogPostSchema } from './schemas/blog-post.schema';
+import { UsersModule } from '../users/users.module';
 
 @Module({
   imports: [
+    UsersModule,
     MongooseModule.forFeature([
       { name: BlogPost.name, schema: BlogPostSchema },
       { name: BlogComment.name, schema: BlogCommentSchema },

@@ -64,3 +64,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `PATCH /api/blog/comments/:id` updates the authenticated user's comment using `{ "body": "..." }`.
 - `DELETE /api/blog/comments/:id` deletes the authenticated user's comment. A comment owned by another user is reported as not found.
 - Edited comment text follows the same 1–500 non-whitespace character validation as a new comment.
+## Member 8: Search blog posts (BLG-09)
+
+- `GET /api/blog/posts?keyword=...` searches published posts by title, tag, or author name and returns title, author, date, tags, and a 200-character excerpt.
+- Search results are ranked by likes plus comments, then newest first. No matches return an empty `data` list with pagination metadata.
+- The optional `tag` filter can be combined with `keyword`; without a keyword, the list remains newest first.

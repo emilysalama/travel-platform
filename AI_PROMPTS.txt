@@ -104,3 +104,13 @@ Asked to implement editing and deletion of the user's own blog comments.
 How the output was used:
 Added owner-scoped comment update and delete operations with the existing comment text validation and Swagger documentation.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-09
+Prompt:
+Asked to implement the next Member 8 blog feature, search.
+How the output was used:
+Added published-post keyword search across title, tags, and author names, with excerpts and interaction-score ranking plus newest-first tie-breaking.
+================================================

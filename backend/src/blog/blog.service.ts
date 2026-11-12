@@ -1,8 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { User } from '../users/schemas/user.schema';
+import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
-import { paginate } from '../common/utils/paginate';
+import { buildPage, paginate } from '../common/utils/paginate';
 import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
@@ -15,6 +17,7 @@ export class BlogService {
   constructor(
     @InjectModel(BlogPost.name) private readonly blogPostModel: Model<BlogPost>,
     @InjectModel(BlogComment.name) private readonly blogCommentModel: Model<BlogComment>,
+    @InjectModel(User.name) private readonly userModel: Model<User>,
   ) {}
 
   async createPost(authorId: Types.ObjectId, dto: CreateBlogPostDto): Promise<BlogPostDocument> {
@@ -41,6 +44,90 @@ export class BlogService {
     if (query.tag) {
       const escapedTag = query.tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.tags = { $regex: `^${escapedTag}$`, $options: 'i' };
+    }
+
+    if (query.keyword) {
+      const escapedKeyword = query.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const keywordPattern = { $regex: escapedKeyword, $options: 'i' };
+      const offset = (query.page - 1) * PAGE_SIZE;
+      const [result] = await this.blogPostModel
+        .aggregate([
+          { $match: filter },
+          {
+            $lookup: {
+              from: this.userModel.collection.name,
+              localField: 'author',
+              foreignField: '_id',
+              as: 'authorProfile',
+            },
+          },
+          { $unwind: { path: '$authorProfile', preserveNullAndEmptyArrays: true } },
+          {
+            $match: {
+              $or: [
+                { title: keywordPattern },
+                { tags: keywordPattern },
+                { 'authorProfile.name': keywordPattern },
+              ],
+            },
+          },
+          {
+            $lookup: {
+              from: this.blogCommentModel.collection.name,
+              let: { postId: '$_id' },
+              pipeline: [
+                { $match: { $expr: { $eq: ['$post', '$$postId'] } } },
+                { $count: 'count' },
+              ],
+              as: 'commentStats',
+            },
+          },
+          {
+            $addFields: {
+              likeCount: { $size: { $ifNull: ['$likes', []] } },
+              commentCount: { $ifNull: [{ $arrayElemAt: ['$commentStats.count', 0] }, 0] },
+              excerpt: { $substrCP: [{ $ifNull: ['$body', ''] }, 0, 200] },
+              author: {
+                $cond: [
+                  { $ifNull: ['$authorProfile._id', false] },
+                  { _id: '$authorProfile._id', name: '$authorProfile.name' },
+                  null,
+                ],
+              },
+            },
+          },
+          {
+            $addFields: {
+              interactionScore: { $add: ['$likeCount', '$commentCount'] },
+            },
+          },
+          { $sort: { interactionScore: -1, createdAt: -1 } },
+          {
+            $facet: {
+              data: [
+                { $skip: offset },
+                { $limit: PAGE_SIZE },
+                {
+                  $project: {
+                    title: 1,
+                    author: 1,
+                    createdAt: 1,
+                    excerpt: 1,
+                    tags: 1,
+                    likeCount: 1,
+                    commentCount: 1,
+                    interactionScore: 1,
+                  },
+                },
+              ],
+              total: [{ $count: 'count' }],
+            },
+          },
+        ])
+        .exec();
+      const data = result?.data ?? [];
+      const total = result?.total?.[0]?.count ?? 0;
+      return buildPage(data, total, query.page);
     }
 
     return paginate(this.blogPostModel, filter, query.page, {
