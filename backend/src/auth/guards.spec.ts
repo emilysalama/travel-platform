@@ -8,7 +8,7 @@ import request from 'supertest';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 import { ProviderType, Role } from '../common/enums';
 import { User } from '../users/schemas/user.schema';
-import { AuthUser } from './auth-user.interface';
+import type { AuthUser } from './auth-user.interface';
 import { AllowPasswordChange, CurrentUser, Public, Roles } from './decorators';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { assertModeratorOf, assertOwnerOrAdmin } from './ownership';
