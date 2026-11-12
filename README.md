@@ -32,3 +32,15 @@ Swagger UI: http://localhost:3000/api/docs
 
 ## How to test my module
 _Each member adds a short section here (endpoints, order to call them in Swagger, test data)._
+
+## Member 8: Blog post creation (BLG-01)
+
+- `POST /api/blog/posts` requires the access cookie and a JSON body with `title` and `body`.
+- `status` may be `Draft` or `Published`; omitted status defaults to `Draft`.
+- Optional `tags` are limited to 5 values of 30 characters each. Optional `images` must be uploaded post-image URLs and are limited to 5.
+- The request author is taken from the authenticated request context, never from the submitted JSON.
+## Member 8: Public blog browsing (BLG-02)
+
+- `GET /api/blog/posts?page=1&tag=travel` lists published posts, newest first, with the shared page size of 10. The tag filter is optional.
+- `GET /api/blog/posts/:id` returns a published post with its author, date, tags, images, like count, and comments ordered oldest first.
+- Drafts are not returned by either public endpoint.

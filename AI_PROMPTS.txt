@@ -43,3 +43,24 @@ Asked for the Mongoose User schema (credentials, role, status, provider assignme
 How the output was used:
 Used it as user.schema.ts and users.module.ts so other members can inject the User model. Verified the unique email index in Atlas.
 ================================================
+
+================================================
+Date: 2026-11-11
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-01
+Prompt:
+Asked to implement the next Member 8 Milestone 1 feature: creating a blog post as Draft or Published.
+How the output was used:
+Added the blog post schema, validated creation DTO, service, and Swagger endpoint. The author is taken from the authenticated request context; the endpoint returns 401 until the shared auth guard supplies that context.
+================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-02
+Prompt:
+Asked to implement public browsing for published blog posts with pagination, tag filtering, and post details including author, media, likes, and comments.
+How the output was used:
+Added public list and detail endpoints, used the shared fixed-size pagination helper, and added comment and like data support for the detail response.
+================================================
