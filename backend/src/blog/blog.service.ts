@@ -5,6 +5,8 @@ import { User } from '../users/schemas/user.schema';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
+import { ImageUploadContext } from '../uploads/uploads.constants';
+import { assertCanAttachImages, UploadsService } from '../uploads/uploads.service';
 import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
@@ -18,6 +20,7 @@ export class BlogService {
     @InjectModel(BlogPost.name) private readonly blogPostModel: Model<BlogPost>,
     @InjectModel(BlogComment.name) private readonly blogCommentModel: Model<BlogComment>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
+    private readonly uploadsService: UploadsService,
   ) {}
 
   async createPost(authorId: Types.ObjectId, dto: CreateBlogPostDto): Promise<BlogPostDocument> {
@@ -25,6 +28,11 @@ export class BlogService {
     const body = dto.body.trim();
     if (!title || !body) throw new BadRequestException('Title and body are required');
     if ((dto.images?.length ?? 0) > 5) throw new BadRequestException('A post can have at most 5 images');
+    if (dto.images?.length) {
+      this.assertUniqueImages(dto.images);
+      assertCanAttachImages(ImageUploadContext.POST, 0, dto.images.length);
+      this.assertStoredImages(dto.images);
+    }
     if ((dto.tags?.length ?? 0) > 5 || dto.tags?.some((tag) => tag.length > 30)) {
       throw new BadRequestException('A post can have at most 5 tags, each 30 characters or fewer');
     }
@@ -268,6 +276,29 @@ export class BlogService {
   ): Promise<BlogPostDocument> {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
 
+    let removedImages: string[] = [];
+    if (dto.images !== undefined) {
+      const existingPost = await this.blogPostModel
+        .findOne({ _id: id, author: authorId })
+        .select('images')
+        .exec();
+      if (!existingPost) throw new NotFoundException('Post not found');
+
+      const existingImages = existingPost.images ?? [];
+      const nextImages = dto.images;
+      if (nextImages.length > 5) throw new BadRequestException('A post can have at most 5 images');
+      this.assertUniqueImages(nextImages);
+
+      const nextImageSet = new Set(nextImages);
+      removedImages = existingImages.filter((image) => !nextImageSet.has(image));
+      const retainedCount = existingImages.filter((image) => nextImageSet.has(image)).length;
+      const newImages = nextImages.filter((image) => !existingImages.includes(image));
+      if (newImages.length) {
+        assertCanAttachImages(ImageUploadContext.POST, retainedCount, newImages.length);
+      }
+      this.assertStoredImages(nextImages);
+    }
+
     const update: Record<string, unknown> = {};
     if (dto.title !== undefined) {
       const title = dto.title.trim();
@@ -288,7 +319,6 @@ export class BlogService {
       update.tags = tags;
     }
     if (dto.images !== undefined) {
-      if (dto.images.length > 5) throw new BadRequestException('A post can have at most 5 images');
       update.images = dto.images;
     }
     if (Object.keys(update).length === 0) throw new BadRequestException('At least one field must be provided');
@@ -301,6 +331,7 @@ export class BlogService {
       )
       .exec();
     if (!post) throw new NotFoundException('Post not found');
+    if (removedImages.length) await this.removeUnreferencedImages(removedImages);
     return post;
   }
 
@@ -310,6 +341,34 @@ export class BlogService {
     const post = await this.blogPostModel.findOneAndDelete({ _id: id, author: authorId }).exec();
     if (!post) throw new NotFoundException('Post not found');
     await this.blogCommentModel.deleteMany({ post: post._id }).exec();
+    await this.removeUnreferencedImages(post.images ?? []);
     return { deleted: true };
+  }
+
+  private assertUniqueImages(images: string[]): void {
+    if (new Set(images).size !== images.length) {
+      throw new BadRequestException('A post cannot attach the same image more than once');
+    }
+  }
+
+  private assertStoredImages(images: string[]): void {
+    for (const imageUrl of images) {
+      this.uploadsService.getImage(this.getImageFilename(imageUrl));
+    }
+  }
+
+  private getImageFilename(imageUrl: string): string {
+    const prefix = '/api/uploads/images/';
+    if (!imageUrl.startsWith(prefix)) throw new BadRequestException('Images must come from the upload service');
+    return imageUrl.slice(prefix.length);
+  }
+
+  private async removeUnreferencedImages(imageUrls: string[]): Promise<void> {
+    for (const imageUrl of new Set(imageUrls)) {
+      const stillAttached = await this.blogPostModel.exists({ images: imageUrl }).exec();
+      if (!stillAttached) {
+        await this.uploadsService.removeImage(this.getImageFilename(imageUrl));
+      }
+    }
   }
 }

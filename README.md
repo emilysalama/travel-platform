@@ -64,11 +64,20 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `PATCH /api/blog/comments/:id` updates the authenticated user's comment using `{ "body": "..." }`.
 - `DELETE /api/blog/comments/:id` deletes the authenticated user's comment. A comment owned by another user is reported as not found.
 - Edited comment text follows the same 1–500 non-whitespace character validation as a new comment.
+## Member 8: Add and search tags (BLG-08)
+
+- Posts support up to five tags, each no longer than 30 characters. Authors can update tags using `PATCH /api/blog/posts/:id`.
+- `GET /api/blog/posts?tag=...` returns published posts matching the selected tag.
 ## Member 8: Search blog posts (BLG-09)
 
 - `GET /api/blog/posts?keyword=...` searches published posts by title, tag, or author name and returns title, author, date, tags, and a 200-character excerpt.
 - Search results are ranked by likes plus comments, then newest first. No matches return an empty `data` list with pagination metadata.
 - The optional `tag` filter can be combined with `keyword`; without a keyword, the list remains newest first.
+## Member 8: Attach and remove post images (BLG-10)
+
+- First call `POST /api/uploads/images` with `context=post` and up to five JPG/PNG images (5 MB max each).
+- Use the returned URLs in `POST /api/blog/posts` when creating a post, or send the full `images` array to `PATCH /api/blog/posts/:id` to attach or remove images from your own post.
+- The blog API checks that image URLs point to stored upload files and enforces the five-image post limit. Removed files are deleted when no other blog post references them.
 ## Member 8: Image uploads (GEN-08)
 
 - `POST /api/uploads/images` accepts multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and one or more `images` files.

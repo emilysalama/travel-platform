@@ -118,6 +118,16 @@ Added published-post keyword search across title, tags, and author names, with e
 Date: 2026-11-12
 Student: Member 8
 Tool: Codex
+Related Requirement: BLG-10
+Prompt:
+Asked to implement post image attachment and removal using the shared GEN-08 upload service.
+How the output was used:
+Connected the blog module to the upload service, verified uploaded files before attachment, enforced the per-post image limit, and removed detached image files after owner-scoped post updates.
+================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
 Related Requirement: GEN-08
 Prompt:
 Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.

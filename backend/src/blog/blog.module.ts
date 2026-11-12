@@ -5,10 +5,12 @@ import { BlogService } from './blog.service';
 import { BlogComment, BlogCommentSchema } from './schemas/blog-comment.schema';
 import { BlogPost, BlogPostSchema } from './schemas/blog-post.schema';
 import { UsersModule } from '../users/users.module';
+import { UploadsModule } from '../uploads/uploads.module';
 
 @Module({
   imports: [
     UsersModule,
+    UploadsModule,
     MongooseModule.forFeature([
       { name: BlogPost.name, schema: BlogPostSchema },
       { name: BlogComment.name, schema: BlogCommentSchema },

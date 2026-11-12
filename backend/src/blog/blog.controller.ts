@@ -140,7 +140,11 @@ export class BlogController {
 
   @Patch('posts/:id')
   @ApiCookieAuth()
-  @ApiOperation({ summary: 'Edit my blog post (BLG-04)' })
+  @ApiOperation({
+    summary: 'Edit my blog post and its images (BLG-04, BLG-10)',
+    description:
+      'Upload images first with POST /api/uploads/images using context=post. Supply the full images array to attach or remove images; removed files are deleted when no other blog post uses them.',
+  })
   @ApiParam({ name: 'id', description: 'Post ObjectId' })
   @ApiBody({ type: UpdateBlogPostDto })
   @ApiOkResponse({ description: 'Updated post' })
