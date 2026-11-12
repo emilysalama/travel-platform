@@ -67,3 +67,17 @@ How the output was used:
 Used the login service, cookie helper and tests, reviewed and verified through
 Swagger against Atlas. Refresh token kept opaque and stored as a SHA-256 hash.
 ================================================
+
+================================================
+Date: 2026-11-12
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-19, ACC-11
+Prompt:
+Implement a global JWT auth guard with @Public(), a global roles guard with
+@Roles(), a @CurrentUser() decorator, ownership helpers (owner-or-admin,
+moderator-of-provider) and a per-request account status check in NestJS.
+How the output was used:
+Used the guards, decorators and helpers, reviewed and verified through Swagger
+against Atlas. Added enforcement of mustChangePassword in the global guard.
+================================================

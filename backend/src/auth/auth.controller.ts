@@ -12,6 +12,7 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { setAuthCookies } from './auth.cookies';
+import { Public } from './decorators';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -21,7 +22,8 @@ import { RegisterDto } from './dto/register.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  // ACC-01. Add @Public() here once the global JwtAuthGuard exists.
+  // ACC-01
+  @Public()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Register a new user account (ACC-01)' })
@@ -32,7 +34,8 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
-  // ACC-04, ACC-05, ACC-19. Add @Public() here once the global JwtAuthGuard exists.
+  // ACC-04, ACC-05, ACC-19
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
