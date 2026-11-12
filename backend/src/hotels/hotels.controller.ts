@@ -20,7 +20,10 @@ export class HotelsController {
     private readonly hotelsService: HotelsService,
   ) {}
 
-  // HTL-02: Get hotel details
+  // =====================================
+  // HTL-02: GET HOTEL DETAILS
+  // =====================================
+
   @Get(':id')
   @ApiOperation({
     summary: 'HTL-02: Get hotel details',
@@ -41,11 +44,52 @@ export class HotelsController {
     status: 404,
     description: 'Hotel not found',
   })
-  async getHotel(@Param('id') hotelId: string) {
-    return this.hotelsService.getHotelDetails(hotelId);
+  async getHotel(
+    @Param('id') hotelId: string,
+  ) {
+    return this.hotelsService.getHotelDetails(
+      hotelId,
+    );
   }
 
-  // HTL-09 / HTL-10: View hotel policies
+  // =====================================
+  // HTL-03: GET HOTEL ROOMS
+  // =====================================
+
+  @Get(':id/rooms')
+  @ApiOperation({
+    summary: 'HTL-03: Get rooms for a hotel',
+    description:
+      'Retrieves the rooms associated with a hotel.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'MongoDB hotel ID',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Hotel rooms retrieved successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid hotel ID',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Hotel not found',
+  })
+  async getHotelRooms(
+    @Param('id') hotelId: string,
+  ) {
+    return this.hotelsService.getHotelRooms(
+      hotelId,
+    );
+  }
+
+  // =====================================
+  // HTL-09 / HTL-10: GET HOTEL POLICIES
+  // =====================================
+
   @Get(':id/policies')
   @ApiOperation({
     summary: 'HTL-09/10: Get hotel policies',
@@ -69,6 +113,8 @@ export class HotelsController {
   async getHotelPolicies(
     @Param('id') hotelId: string,
   ) {
-    return this.hotelsService.getHotelPolicy(hotelId);
+    return this.hotelsService.getHotelPolicy(
+      hotelId,
+    );
   }
 }
