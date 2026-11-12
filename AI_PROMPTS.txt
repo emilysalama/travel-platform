@@ -158,6 +158,16 @@ Added audit-log persistence, exported admin-action recording service, and admin-
 Date: 2026-11-12
 Student: Member 8
 Tool: Codex
+Related Requirement: GEN-09
+Prompt:
+Asked to implement the next Member 8 feature, content reporting.
+How the output was used:
+Added report persistence and an authenticated report endpoint for posts, comments, reviews, and itineraries, with a unique reporter/item constraint and open status for later admin review.
+================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
 Related Requirement: GEN-08
 Prompt:
 Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.

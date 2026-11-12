@@ -100,3 +100,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/audit?page=1` lists admin audit entries, newest first. Optional `action` and `targetType` filters are available.
 - `GET /api/audit/:id` returns one audit entry. Both endpoints require the admin role.
 - Admin action handlers should call `AuditService.recordAdminAction` for suspensions and deletions; the audit module exports this service for those modules.
+## Member 8: Report content (GEN-09)
+
+- `POST /api/reports` lets an authenticated user report a post, comment, review, or itinerary with a reason.
+- The same user can report a given item only once. A duplicate report returns `409 Conflict`; new reports start open for admin review.
