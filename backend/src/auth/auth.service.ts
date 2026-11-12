@@ -1,10 +1,25 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
+import { createHash, randomBytes } from 'crypto';
 import { Model } from 'mongoose';
-import { BCRYPT_ROUNDS } from '../common/constants';
+import {
+  BCRYPT_ROUNDS,
+  LOCKOUT_MINUTES,
+  MAX_FAILED_LOGINS,
+  SESSION_INACTIVITY_MINUTES,
+} from '../common/constants';
 import { AccountStatus, Role } from '../common/enums';
 import { User, UserDocument } from '../users/schemas/user.schema';
+import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
 const emailTaken = () =>
@@ -13,9 +28,28 @@ const emailTaken = () =>
     errors: [{ field: 'email', message: 'Email is already registered' }],
   });
 
+const invalidCredentials = () => new UnauthorizedException('Invalid email or password');
+
+const locked = (until: Date) => {
+  const minutes = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60_000));
+  return new HttpException(
+    `Account locked after too many failed login attempts. Try again in ${minutes} minute(s).`,
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
+};
+
+// Compared against when the email is unknown, so timing does not reveal it
+const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+const MAX_SESSIONS = 5;
+
 @Injectable()
 export class AuthService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly jwt: JwtService,
+  ) {}
 
   // ACC-01: guests always become plain Registered Users (admins are seeded only)
   async register(dto: RegisterDto) {
@@ -50,5 +84,90 @@ export class AuthService {
       status: user.status,
       createdAt: user.createdAt,
     };
+  }
+
+  // ACC-04 + ACC-05
+  async login(dto: LoginDto) {
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.userModel.findOne({ email }).select('+passwordHash');
+
+    // Unknown or deactivated (deleted) account: same generic error
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      await bcrypt.compare(dto.password, DUMMY_HASH);
+      throw invalidCredentials();
+    }
+
+    if (user.lockUntil && user.lockUntil.getTime() > Date.now()) {
+      throw locked(user.lockUntil);
+    }
+
+    if (!(await bcrypt.compare(dto.password, user.passwordHash))) {
+      const updated = await this.userModel.findOneAndUpdate(
+        { _id: user._id },
+        { $inc: { failedLoginAttempts: 1 } },
+        { new: true },
+      );
+      if (updated && updated.failedLoginAttempts >= MAX_FAILED_LOGINS) {
+        const lockUntil = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
+        await this.userModel.updateOne(
+          { _id: user._id },
+          { $set: { lockUntil, failedLoginAttempts: 0 } },
+        );
+        throw locked(lockUntil);
+      }
+      throw invalidCredentials();
+    }
+
+    // Only reveal suspension to someone who knows the password
+    if (user.status === AccountStatus.SUSPENDED) {
+      throw new ForbiddenException('Account suspended');
+    }
+
+    // Successful login resets the failure counter
+    await this.userModel.updateOne(
+      { _id: user._id },
+      { $set: { failedLoginAttempts: 0 }, $unset: { lockUntil: '' } },
+    );
+
+    const { accessToken, refreshToken } = await this.issueTokens(user);
+
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+        mustChangePassword: user.mustChangePassword,
+        providerType: user.providerType,
+        providerId: user.providerId,
+      },
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  // Access token = short-lived JWT. Refresh token = opaque random value,
+  // stored only as a SHA-256 hash, sliding 30-minute window.
+  private async issueTokens(user: UserDocument) {
+    const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role });
+    const refreshToken = randomBytes(48).toString('base64url');
+    const now = new Date();
+    const entry = {
+      tokenHash: sha256(refreshToken),
+      expiresAt: new Date(now.getTime() + SESSION_INACTIVITY_MINUTES * 60_000),
+    };
+
+    // Mongo cannot $pull and $push the same field in one update
+    await this.userModel.updateOne(
+      { _id: user._id },
+      { $pull: { refreshTokens: { expiresAt: { $lt: now } } } },
+    );
+    await this.userModel.updateOne(
+      { _id: user._id },
+      { $push: { refreshTokens: { $each: [entry], $slice: -MAX_SESSIONS } } },
+    );
+
+    return { accessToken, refreshToken };
   }
 }

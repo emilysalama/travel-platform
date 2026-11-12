@@ -54,3 +54,16 @@ Design and implement the Flight Search and Flight Bookings schemas, DTOs, custom
 How the output was used:
 Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFlightBookingDto, CreateFlightBookingDto, custom validators, Swagger-annotated controllers, and comprehensive unit tests.
 ================================================
+
+================================================
+Date: 2026-11-12
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-19
+Prompt:
+Implement login with failed-attempt lockout (5 failures = 15 min), httpOnly
+Secure SameSite cookies, and hashed refresh tokens in NestJS/MongoDB.
+How the output was used:
+Used the login service, cookie helper and tests, reviewed and verified through
+Swagger against Atlas. Refresh token kept opaque and stored as a SHA-256 hash.
+================================================
