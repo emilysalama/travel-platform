@@ -49,3 +49,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/blog/my-posts?page=1` lists the authenticated user's posts, including drafts, with like and comment counts.
 - `PATCH /api/blog/posts/:id` lets the author update provided post fields (title, body, status, tags, images).
 - `DELETE /api/blog/posts/:id` deletes the author's post and its comments. Other users' posts return not found.
+## Member 8: Comment on blog posts (BLG-05)
+
+- `POST /api/blog/posts/:id/comments` adds a comment to a published post for the authenticated user.
+- The JSON body is `{ "body": "..." }`; whitespace-only comments and comments longer than 500 characters are rejected.
+- Comments appear oldest first in `GET /api/blog/posts/:id`.

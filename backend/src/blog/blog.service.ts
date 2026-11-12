@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { paginate } from '../common/utils/paginate';
+import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
 import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
@@ -67,6 +68,23 @@ export class BlogService {
 
     const { likes = [], ...publicPost } = post.toObject();
     return { ...publicPost, likeCount: likes.length, comments };
+  }
+
+  async createComment(authorId: Types.ObjectId, postId: string, dto: CreateBlogCommentDto) {
+    if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
+
+    const post = await this.blogPostModel
+      .findOne({ _id: postId, status: BlogPostStatus.PUBLISHED })
+      .select('_id')
+      .exec();
+    if (!post) throw new NotFoundException('Published post not found');
+
+    const comment = await this.blogCommentModel.create({
+      post: post._id,
+      author: authorId,
+      body: dto.body.trim(),
+    });
+    return comment.populate({ path: 'author', select: 'name' });
   }
 
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {

@@ -74,3 +74,13 @@ Asked to add the user's own-post list and author-only edit/delete operations.
 How the output was used:
 Added a paginated own-post endpoint with like/comment counts, a partial update endpoint, and owner-scoped deletion with associated comment cleanup.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-05
+Prompt:
+Asked to move on to the next Member 8 blog requirement after the own-post management work.
+How the output was used:
+Added a validated comment creation DTO and authenticated endpoint restricted to published posts. The new comments are returned with their author and appear chronologically in the existing published-post detail response.
+================================================

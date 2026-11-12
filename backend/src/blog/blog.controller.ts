@@ -26,6 +26,7 @@ import {
 import { Request } from 'express';
 import { Types } from 'mongoose';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
 import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
@@ -57,6 +58,23 @@ export class BlogController {
   @ApiNotFoundResponse({ description: 'Published post not found' })
   async getPublishedPost(@Param('id') id: string) {
     return this.blogService.getPublishedPost(id);
+  }
+
+  @Post('posts/:id/comments')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Comment on a published blog post (BLG-05)' })
+  @ApiParam({ name: 'id', description: 'Published post ObjectId' })
+  @ApiBody({ type: CreateBlogCommentDto })
+  @ApiCreatedResponse({ description: 'The created comment, with its author' })
+  @ApiBadRequestResponse({ description: 'Comment must contain 1 to 500 non-whitespace characters' })
+  @ApiNotFoundResponse({ description: 'Published post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async createComment(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: CreateBlogCommentDto,
+  ) {
+    return this.blogService.createComment(this.getAuthorId(request), id, body);
   }
 
   @Get('my-posts')
