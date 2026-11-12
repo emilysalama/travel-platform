@@ -119,6 +119,29 @@ export class BlogService {
     return { liked: false, likeCount: post.likes?.length ?? 0 };
   }
 
+  async updateOwnComment(authorId: Types.ObjectId, commentId: string, dto: CreateBlogCommentDto) {
+    if (!Types.ObjectId.isValid(commentId)) throw new NotFoundException('Comment not found');
+
+    const comment = await this.blogCommentModel
+      .findOneAndUpdate(
+        { _id: commentId, author: authorId },
+        { $set: { body: dto.body.trim() } },
+        { new: true, runValidators: true },
+      )
+      .populate({ path: 'author', select: 'name' })
+      .exec();
+    if (!comment) throw new NotFoundException('Comment not found');
+    return comment;
+  }
+
+  async deleteOwnComment(authorId: Types.ObjectId, commentId: string): Promise<{ deleted: true }> {
+    if (!Types.ObjectId.isValid(commentId)) throw new NotFoundException('Comment not found');
+
+    const comment = await this.blogCommentModel.findOneAndDelete({ _id: commentId, author: authorId }).exec();
+    if (!comment) throw new NotFoundException('Comment not found');
+    return { deleted: true };
+  }
+
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {
     const page = await paginate(
       this.blogPostModel,

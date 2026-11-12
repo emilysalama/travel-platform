@@ -59,3 +59,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `POST /api/blog/posts/:id/like` likes a published post for the authenticated user. Repeating the request does not add a duplicate like.
 - `DELETE /api/blog/posts/:id/like` removes the authenticated user's like; repeating it leaves the count unchanged.
 - Both responses include the resulting `likeCount`; the public post detail also shows the current count.
+## Member 8: Manage your comments (BLG-07)
+
+- `PATCH /api/blog/comments/:id` updates the authenticated user's comment using `{ "body": "..." }`.
+- `DELETE /api/blog/comments/:id` deletes the authenticated user's comment. A comment owned by another user is reported as not found.
+- Edited comment text follows the same 1–500 non-whitespace character validation as a new comment.

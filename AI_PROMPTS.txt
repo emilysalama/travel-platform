@@ -94,3 +94,13 @@ Asked to implement the next Member 8 feature after comment creation.
 How the output was used:
 Added authenticated like and unlike endpoints that update the liker set atomically and return the current like count.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-07
+Prompt:
+Asked to implement editing and deletion of the user's own blog comments.
+How the output was used:
+Added owner-scoped comment update and delete operations with the existing comment text validation and Swagger documentation.
+================================================

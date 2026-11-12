@@ -99,6 +99,34 @@ export class BlogController {
     return this.blogService.unlikePost(this.getAuthorId(request), id);
   }
 
+  @Patch('comments/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Edit my blog comment (BLG-07)' })
+  @ApiParam({ name: 'id', description: 'Comment ObjectId' })
+  @ApiBody({ type: CreateBlogCommentDto })
+  @ApiOkResponse({ description: 'Updated comment, including its author' })
+  @ApiBadRequestResponse({ description: 'Comment must contain 1 to 500 non-whitespace characters' })
+  @ApiNotFoundResponse({ description: 'Comment not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async updateOwnComment(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: CreateBlogCommentDto,
+  ) {
+    return this.blogService.updateOwnComment(this.getAuthorId(request), id, body);
+  }
+
+  @Delete('comments/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Delete my blog comment (BLG-07)' })
+  @ApiParam({ name: 'id', description: 'Comment ObjectId' })
+  @ApiOkResponse({ description: 'Comment deleted' })
+  @ApiNotFoundResponse({ description: 'Comment not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async deleteOwnComment(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.deleteOwnComment(this.getAuthorId(request), id);
+  }
+
   @Get('my-posts')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'List my blog posts, including drafts (BLG-03)' })
