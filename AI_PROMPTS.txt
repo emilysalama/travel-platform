@@ -84,3 +84,13 @@ Asked to move on to the next Member 8 blog requirement after the own-post manage
 How the output was used:
 Added a validated comment creation DTO and authenticated endpoint restricted to published posts. The new comments are returned with their author and appear chronologically in the existing published-post detail response.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-06
+Prompt:
+Asked to implement the next Member 8 feature after comment creation.
+How the output was used:
+Added authenticated like and unlike endpoints that update the liker set atomically and return the current like count.
+================================================

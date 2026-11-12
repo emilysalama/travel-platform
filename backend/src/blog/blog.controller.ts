@@ -77,6 +77,28 @@ export class BlogController {
     return this.blogService.createComment(this.getAuthorId(request), id, body);
   }
 
+  @Post('posts/:id/like')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Like a published blog post (BLG-06)' })
+  @ApiParam({ name: 'id', description: 'Published post ObjectId' })
+  @ApiOkResponse({ description: 'Like state and updated like count' })
+  @ApiNotFoundResponse({ description: 'Published post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async likePost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.likePost(this.getAuthorId(request), id);
+  }
+
+  @Delete('posts/:id/like')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Unlike a published blog post (BLG-06)' })
+  @ApiParam({ name: 'id', description: 'Published post ObjectId' })
+  @ApiOkResponse({ description: 'Like state and updated like count' })
+  @ApiNotFoundResponse({ description: 'Published post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async unlikePost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.unlikePost(this.getAuthorId(request), id);
+  }
+
   @Get('my-posts')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'List my blog posts, including drafts (BLG-03)' })

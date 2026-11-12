@@ -87,6 +87,38 @@ export class BlogService {
     return comment.populate({ path: 'author', select: 'name' });
   }
 
+  async likePost(userId: Types.ObjectId, postId: string) {
+    if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
+
+    const post = await this.blogPostModel
+      .findOneAndUpdate(
+        { _id: postId, status: BlogPostStatus.PUBLISHED },
+        { $addToSet: { likes: userId } },
+        { new: true, projection: { likes: 1 } },
+      )
+      .lean()
+      .exec();
+    if (!post) throw new NotFoundException('Published post not found');
+
+    return { liked: true, likeCount: post.likes?.length ?? 0 };
+  }
+
+  async unlikePost(userId: Types.ObjectId, postId: string) {
+    if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
+
+    const post = await this.blogPostModel
+      .findOneAndUpdate(
+        { _id: postId, status: BlogPostStatus.PUBLISHED },
+        { $pull: { likes: userId } },
+        { new: true, projection: { likes: 1 } },
+      )
+      .lean()
+      .exec();
+    if (!post) throw new NotFoundException('Published post not found');
+
+    return { liked: false, likeCount: post.likes?.length ?? 0 };
+  }
+
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {
     const page = await paginate(
       this.blogPostModel,

@@ -54,3 +54,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `POST /api/blog/posts/:id/comments` adds a comment to a published post for the authenticated user.
 - The JSON body is `{ "body": "..." }`; whitespace-only comments and comments longer than 500 characters are rejected.
 - Comments appear oldest first in `GET /api/blog/posts/:id`.
+## Member 8: Like and unlike blog posts (BLG-06)
+
+- `POST /api/blog/posts/:id/like` likes a published post for the authenticated user. Repeating the request does not add a duplicate like.
+- `DELETE /api/blog/posts/:id/like` removes the authenticated user's like; repeating it leaves the count unchanged.
+- Both responses include the resulting `likeCount`; the public post detail also shows the current count.
