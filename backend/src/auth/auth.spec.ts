@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
 import { User } from '../users/schemas/user.schema';
+import { JwtService } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 
@@ -25,7 +26,7 @@ describe('POST /api/auth/register (ACC-01)', () => {
   beforeAll(async () => {
     const mod = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [AuthService, { provide: getModelToken(User.name), useValue: model }],
+      providers: [AuthService, { provide: JwtService, useValue: {} }, { provide: getModelToken(User.name), useValue: model }],
     }).compile();
     app = mod.createNestApplication();
     app.setGlobalPrefix('api');
@@ -77,7 +78,7 @@ describe('POST /api/auth/register (ACC-01)', () => {
   });
 
   it('service normalises even without pipe transform', async () => {
-    const svc = new AuthService(model as any);
+    const svc = new AuthService(model as any, {} as any);
     const out = await svc.register({ name: ' Z ', email: ' Z@Z.com ', password: 'Passw0rdX', consentAccepted: true });
     expect(out.email).toBe('z@z.com');
   });
