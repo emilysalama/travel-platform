@@ -89,3 +89,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 - `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.
 - The public response excludes email, phone, and other private user fields. `publicItineraries` is an empty list until M7's ITN-20 schema is available to query.
+## Member 8: In-app notifications (GEN-01)
+
+- `GET /api/notifications?page=1` lists the authenticated user's notifications, newest first.
+- `GET /api/notifications/unread-count` returns `{ "count": n }`.
+- `PATCH /api/notifications/:id/read` marks one of that user's notifications as read.
+- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for booking confirmations/cancellations, refunds, schedule changes, and account/provider suspensions.

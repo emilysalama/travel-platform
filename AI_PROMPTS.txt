@@ -138,6 +138,16 @@ Added a public author endpoint with name, join date, paginated published posts, 
 Date: 2026-11-12
 Student: Member 8
 Tool: Codex
+Related Requirement: GEN-01
+Prompt:
+Asked to implement in-app notifications for Milestone 1.
+How the output was used:
+Added a notification schema, authenticated inbox/unread-count/mark-read endpoints, and exported service methods for event-producing modules to create notifications for one or multiple users.
+================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
 Related Requirement: GEN-08
 Prompt:
 Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.
