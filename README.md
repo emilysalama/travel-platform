@@ -44,3 +44,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/blog/posts?page=1&tag=travel` lists published posts, newest first, with the shared page size of 10. The tag filter is optional.
 - `GET /api/blog/posts/:id` returns a published post with its author, date, tags, images, like count, and comments ordered oldest first.
 - Drafts are not returned by either public endpoint.
+## Member 8: My posts and post management (BLG-03, BLG-04)
+
+- `GET /api/blog/my-posts?page=1` lists the authenticated user's posts, including drafts, with like and comment counts.
+- `PATCH /api/blog/posts/:id` lets the author update provided post fields (title, body, status, tags, images).
+- `DELETE /api/blog/posts/:id` deletes the author's post and its comments. Other users' posts return not found.

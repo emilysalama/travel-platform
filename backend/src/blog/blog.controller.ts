@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Post, Query, Req, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -14,8 +25,10 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Types } from 'mongoose';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
+import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 import { BlogService } from './blog.service';
 
 interface AuthenticatedRequest extends Request {
@@ -46,6 +59,44 @@ export class BlogController {
     return this.blogService.getPublishedPost(id);
   }
 
+  @Get('my-posts')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'List my blog posts, including drafts (BLG-03)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number; fixed page size is 10' })
+  @ApiOkResponse({ description: 'Own posts with status, date, like count, and comment count' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async listOwnPosts(@Req() request: AuthenticatedRequest, @Query() query: PaginationQueryDto) {
+    return this.blogService.listOwnPosts(this.getAuthorId(request), query);
+  }
+
+  @Patch('posts/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Edit my blog post (BLG-04)' })
+  @ApiParam({ name: 'id', description: 'Post ObjectId' })
+  @ApiBody({ type: UpdateBlogPostDto })
+  @ApiOkResponse({ description: 'Updated post' })
+  @ApiBadRequestResponse({ description: 'Invalid update fields' })
+  @ApiNotFoundResponse({ description: 'Post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async updateOwnPost(
+    @Req() request: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() body: UpdateBlogPostDto,
+  ) {
+    return this.blogService.updateOwnPost(this.getAuthorId(request), id, body);
+  }
+
+  @Delete('posts/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Delete my blog post (BLG-04)' })
+  @ApiParam({ name: 'id', description: 'Post ObjectId' })
+  @ApiOkResponse({ description: 'Post deleted; its comments are removed' })
+  @ApiNotFoundResponse({ description: 'Post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async deleteOwnPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.deleteOwnPost(this.getAuthorId(request), id);
+  }
+
   @Post('posts')
   @ApiCookieAuth()
   @ApiOperation({
@@ -57,10 +108,14 @@ export class BlogController {
   @ApiBadRequestResponse({ description: 'Invalid post fields' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
   async createPost(@Req() request: AuthenticatedRequest, @Body() body: CreateBlogPostDto) {
+    return this.blogService.createPost(this.getAuthorId(request), body);
+  }
+
+  private getAuthorId(request: AuthenticatedRequest): Types.ObjectId {
     const authorId = request.user?._id;
     if (!authorId || !Types.ObjectId.isValid(authorId)) {
-      throw new UnauthorizedException('Authentication is required to create a post');
+      throw new UnauthorizedException('Authentication is required');
     }
-    return this.blogService.createPost(new Types.ObjectId(authorId), body);
+    return new Types.ObjectId(authorId);
   }
 }

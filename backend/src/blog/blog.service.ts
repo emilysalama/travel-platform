@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { paginate } from '../common/utils/paginate';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
+import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 import { BlogComment } from './schemas/blog-comment.schema';
 import { BlogPost, BlogPostDocument, BlogPostStatus } from './schemas/blog-post.schema';
 
@@ -65,5 +67,89 @@ export class BlogService {
 
     const { likes = [], ...publicPost } = post.toObject();
     return { ...publicPost, likeCount: likes.length, comments };
+  }
+
+  async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {
+    const page = await paginate(
+      this.blogPostModel,
+      { author: authorId },
+      query.page,
+      { select: 'title status createdAt likes', sort: { createdAt: -1 } },
+    );
+
+    if (page.data.length === 0) return page;
+
+    const postIds = page.data.map((post: any) => post._id);
+    const commentCounts = await this.blogCommentModel
+      .aggregate<{ _id: Types.ObjectId; count: number }>([
+        { $match: { post: { $in: postIds } } },
+        { $group: { _id: '$post', count: { $sum: 1 } } },
+      ])
+      .exec();
+    const commentsByPost = new Map(commentCounts.map((row) => [String(row._id), row.count]));
+
+    return {
+      ...page,
+      data: page.data.map((post: any) => {
+        const { likes = [], ...postSummary } = post;
+        return {
+          ...postSummary,
+          likeCount: likes.length,
+          commentCount: commentsByPost.get(String(post._id)) ?? 0,
+        };
+      }),
+    };
+  }
+
+  async updateOwnPost(
+    authorId: Types.ObjectId,
+    id: string,
+    dto: UpdateBlogPostDto,
+  ): Promise<BlogPostDocument> {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+
+    const update: Record<string, unknown> = {};
+    if (dto.title !== undefined) {
+      const title = dto.title.trim();
+      if (!title) throw new BadRequestException('Title cannot be empty');
+      update.title = title;
+    }
+    if (dto.body !== undefined) {
+      const body = dto.body.trim();
+      if (!body) throw new BadRequestException('Body cannot be empty');
+      update.body = body;
+    }
+    if (dto.status !== undefined) update.status = dto.status;
+    if (dto.tags !== undefined) {
+      const tags = dto.tags.map((tag) => tag.trim());
+      if (tags.length > 5 || tags.some((tag) => !tag || tag.length > 30)) {
+        throw new BadRequestException('A post can have at most 5 non-empty tags, each 30 characters or fewer');
+      }
+      update.tags = tags;
+    }
+    if (dto.images !== undefined) {
+      if (dto.images.length > 5) throw new BadRequestException('A post can have at most 5 images');
+      update.images = dto.images;
+    }
+    if (Object.keys(update).length === 0) throw new BadRequestException('At least one field must be provided');
+
+    const post = await this.blogPostModel
+      .findOneAndUpdate(
+        { _id: id, author: authorId },
+        { $set: update },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!post) throw new NotFoundException('Post not found');
+    return post;
+  }
+
+  async deleteOwnPost(authorId: Types.ObjectId, id: string): Promise<{ deleted: true }> {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+
+    const post = await this.blogPostModel.findOneAndDelete({ _id: id, author: authorId }).exec();
+    if (!post) throw new NotFoundException('Post not found');
+    await this.blogCommentModel.deleteMany({ post: post._id }).exec();
+    return { deleted: true };
   }
 }

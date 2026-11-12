@@ -38,3 +38,4 @@ export class BlogPost {
 export const BlogPostSchema = SchemaFactory.createForClass(BlogPost);
 BlogPostSchema.index({ status: 1, createdAt: -1 });
 BlogPostSchema.index({ status: 1, tags: 1, createdAt: -1 });
+BlogPostSchema.index({ author: 1, createdAt: -1 });

@@ -64,3 +64,13 @@ Asked to implement public browsing for published blog posts with pagination, tag
 How the output was used:
 Added public list and detail endpoints, used the shared fixed-size pagination helper, and added comment and like data support for the detail response.
 ================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-03, BLG-04
+Prompt:
+Asked to add the user's own-post list and author-only edit/delete operations.
+How the output was used:
+Added a paginated own-post endpoint with like/comment counts, a partial update endpoint, and owner-scoped deletion with associated comment cleanup.
+================================================
