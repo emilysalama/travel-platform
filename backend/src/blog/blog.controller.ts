@@ -52,6 +52,16 @@ export class BlogController {
     return this.blogService.listPublishedPosts(query);
   }
 
+  @Get('authors/:id')
+  @ApiOperation({ summary: 'View an author profile and published posts (BLG-12)' })
+  @ApiParam({ name: 'id', description: 'Author User ObjectId' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Published-post page number; page size is 10' })
+  @ApiOkResponse({ description: 'Public author name, join date, published posts, and public itineraries' })
+  @ApiNotFoundResponse({ description: 'Author not found' })
+  async getPublicAuthorPage(@Param('id') id: string, @Query() query: PaginationQueryDto) {
+    return this.blogService.getPublicAuthorPage(id, query);
+  }
+
   @Get('posts/:id')
   @ApiOperation({ summary: 'View a published blog post (BLG-02)' })
   @ApiParam({ name: 'id', description: 'Post ObjectId' })

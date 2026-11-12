@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User } from '../users/schemas/user.schema';
+import { AccountStatus } from '../common/enums';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
@@ -163,6 +164,31 @@ export class BlogService {
 
     const { likes = [], ...publicPost } = post.toObject();
     return { ...publicPost, likeCount: likes.length, comments };
+  }
+
+  async getPublicAuthorPage(authorId: string, query: PaginationQueryDto) {
+    if (!Types.ObjectId.isValid(authorId)) throw new NotFoundException('Author not found');
+
+    const author = await this.userModel
+      .findOne({ _id: authorId, status: { $ne: AccountStatus.DEACTIVATED } })
+      .select('name createdAt')
+      .lean()
+      .exec();
+    if (!author) throw new NotFoundException('Author not found');
+
+    const publishedPosts = await paginate(
+      this.blogPostModel,
+      { author: author._id, status: BlogPostStatus.PUBLISHED },
+      query.page,
+      { select: 'title createdAt tags images', sort: { createdAt: -1 } },
+    );
+
+    return {
+      author: { id: author._id, name: author.name, joinedAt: author.createdAt },
+      publishedPosts,
+      // ITN-20 is not implemented in this clone yet; replace with M7's public itinerary query.
+      publicItineraries: [],
+    };
   }
 
   async createComment(authorId: Types.ObjectId, postId: string, dto: CreateBlogCommentDto) {

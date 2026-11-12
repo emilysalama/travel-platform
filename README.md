@@ -85,3 +85,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - The response contains a URL for each stored image. `GET /api/uploads/images/:filename` serves that image.
 - Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
 - When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
+## Member 8: Public author page (BLG-12)
+
+- `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.
+- The public response excludes email, phone, and other private user fields. `publicItineraries` is an empty list until M7's ITN-20 schema is available to query.

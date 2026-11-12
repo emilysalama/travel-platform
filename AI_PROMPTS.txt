@@ -128,6 +128,16 @@ Connected the blog module to the upload service, verified uploaded files before 
 Date: 2026-11-12
 Student: Member 8
 Tool: Codex
+Related Requirement: BLG-12
+Prompt:
+Asked to implement the remaining public author page feature.
+How the output was used:
+Added a public author endpoint with name, join date, paginated published posts, and an empty public itinerary list while keeping private user fields out of the response. The itinerary list awaits the M7 ITN-20 schema.
+================================================
+================================================
+Date: 2026-11-12
+Student: Member 8
+Tool: Codex
 Related Requirement: GEN-08
 Prompt:
 Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.
