@@ -59,7 +59,12 @@ export class BlogController {
   @ApiOkResponse({ description: 'Public author name, join date, published posts, and public itineraries' })
   @ApiNotFoundResponse({ description: 'Author not found' })
   async getPublicAuthorPage(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Query() query: PaginationQueryDto) {
-    return this.blogService.getPublicAuthorPage(id, query, this.getOptionalViewerId(request));
+    return this.blogService.getPublicAuthorPage(
+      id,
+      query,
+      this.getOptionalViewerId(request),
+      request.user?.role === Role.ADMIN,
+    );
   }
 
   @Get('posts/:id')

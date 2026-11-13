@@ -184,7 +184,12 @@ export class BlogService {
     return { ...publicPost, likeCount: likes.length, comments };
   }
 
-  async getPublicAuthorPage(authorId: string, query: PaginationQueryDto, viewerId?: Types.ObjectId) {
+  async getPublicAuthorPage(
+    authorId: string,
+    query: PaginationQueryDto,
+    viewerId?: Types.ObjectId,
+    isAdmin = false,
+  ) {
     if (!Types.ObjectId.isValid(authorId)) throw new NotFoundException('Author not found');
 
     const author = await this.userModel
@@ -199,7 +204,9 @@ export class BlogService {
       {
         author: author._id,
         status: BlogPostStatus.PUBLISHED,
-        ...(viewerId && String(viewerId) === String(author._id) ? {} : { isHidden: { $ne: true } }),
+        ...(isAdmin || (viewerId && String(viewerId) === String(author._id))
+          ? {}
+          : { isHidden: { $ne: true } }),
       },
       query.page,
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
