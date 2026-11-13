@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ScheduleModule } from '@nestjs/schedule';
 import { FlightBookingsModule } from '../flight-bookings/flight-bookings.module';
 import { HotelBookingsModule } from '../hotel-bookings/hotel-bookings.module';
+import { UsersModule } from '../users/users.module';
+import { AdminBookingsController } from './admin-bookings.controller';
+import { AdminBookingsService } from './admin-bookings.service';
+import { HoldExpiryService } from './hold-expiry.service';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { Payment, PaymentSchema } from './schemas/payment.schema';
@@ -16,6 +21,8 @@ import { StripeService } from './stripe.service';
 @Module({
   imports: [
     ConfigModule,
+    ScheduleModule.forRoot(),
+    UsersModule,
     FlightBookingsModule,
     HotelBookingsModule,
     MongooseModule.forFeature([
@@ -24,8 +31,13 @@ import { StripeService } from './stripe.service';
       { name: PolicyAcceptance.name, schema: PolicyAcceptanceSchema },
     ]),
   ],
-  controllers: [PaymentsController],
-  providers: [PaymentsService, StripeService],
+  controllers: [PaymentsController, AdminBookingsController],
+  providers: [
+    PaymentsService,
+    StripeService,
+    AdminBookingsService,
+    HoldExpiryService,
+  ],
   exports: [MongooseModule, PaymentsService, StripeService],
 })
 export class PaymentsModule {}
