@@ -95,3 +95,29 @@ How the output was used:
 Used the seed-admin script and tests, reviewed and run against Atlas twice to
 confirm it creates once and then leaves the admin untouched.
 ================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-23
+
+Prompt:
+Asked for help planning my part of the backend (hotel booking and reviews) and for Mongoose schemas, validation DTOs and pure booking rules (date and guest validation, price total, 10-minute hold, overlap check) following the existing skeleton conventions. Also asked for help fixing editor and TypeScript setup issues.
+
+How the output was used:
+Reviewed the code, ran the unit tests and the server locally, and used it as the base for the hotel-bookings and reviews modules. The booking service and controller will be written next.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-22, HTL-08
+
+Prompt:
+Asked for help writing the hotel reservation service: validating a booking, holding all selected rooms together for 10 minutes, and preventing two users from booking the same room at the same moment. Also asked for the methods the hotel module needs to ask about reservations (overlap check, reservation history, hotel reservation list, booked rooms for a date range), and for unit tests including simulated concurrent bookings.
+
+How the output was used:
+Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
+================================================
