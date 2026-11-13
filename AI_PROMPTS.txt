@@ -260,3 +260,13 @@ Asked for help writing the hotel reservation service: validating a booking, hold
 How the output was used:
 Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
 ================================================
+================================================
+Date: 2026-11-14
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG auth integration, GEN-09, GEN-10
+Prompt:
+Asked to continue Member 8 features now that the shared authentication and review code had merged into develop.
+How the output was used:
+Aligned Member 8 controllers with AuthUser.id, marked public routes and admin-only routes for the global guards, validated report targets against post/comment/review records, and added review hide/delete moderation with audit entries.
+================================================

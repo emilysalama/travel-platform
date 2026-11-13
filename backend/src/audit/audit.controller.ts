@@ -10,18 +10,16 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { Types } from 'mongoose';
 import { Role } from '../common/enums';
+import { Roles } from '../auth/decorators';
+import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { AuditService } from './audit.service';
 import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
 
-interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string; role?: Role | string };
-}
-
 @ApiTags('audit')
 @ApiCookieAuth()
+@Roles(Role.ADMIN)
 @Controller('audit')
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
@@ -50,7 +48,7 @@ export class AuditController {
   }
 
   private assertAdmin(request: AuthenticatedRequest): void {
-    const userId = request.user?._id;
+    const userId = request.user?.id;
     if (!userId || !Types.ObjectId.isValid(userId)) {
       throw new UnauthorizedException('Authentication is required');
     }

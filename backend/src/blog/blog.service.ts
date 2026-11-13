@@ -213,6 +213,28 @@ export class BlogService {
     };
   }
 
+  async reportTargetExists(targetType: 'post' | 'comment', targetId: Types.ObjectId): Promise<boolean> {
+    if (targetType === 'post') {
+      return !!(await this.blogPostModel.exists({
+        _id: targetId,
+        status: BlogPostStatus.PUBLISHED,
+        isHidden: { $ne: true },
+      }).exec());
+    }
+
+    const comment = await this.blogCommentModel
+      .findOne({ _id: targetId, isHidden: { $ne: true } })
+      .select('post')
+      .lean()
+      .exec();
+    if (!comment) return false;
+    return !!(await this.blogPostModel.exists({
+      _id: comment.post,
+      status: BlogPostStatus.PUBLISHED,
+      isHidden: { $ne: true },
+    }).exec());
+  }
+
   async createComment(authorId: Types.ObjectId, postId: string, dto: CreateBlogCommentDto) {
     if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
 

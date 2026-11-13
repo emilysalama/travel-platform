@@ -23,9 +23,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { Types } from 'mongoose';
 import { Role } from '../common/enums';
+import { Public } from '../auth/decorators';
+import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateBlogCommentDto } from './dto/create-blog-comment.dto';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
@@ -33,16 +34,13 @@ import { QueryBlogPostsDto } from './dto/query-blog-posts.dto';
 import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 import { BlogService } from './blog.service';
 
-interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string; role?: Role | string };
-}
-
 @ApiTags('blog')
 @Controller('blog')
 export class BlogController {
   constructor(private readonly blogService: BlogService) {}
 
   @Get('posts')
+  @Public()
   @ApiOperation({ summary: 'Browse published blog posts (BLG-02)' })
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number; fixed page size is 10' })
   @ApiQuery({ name: 'tag', required: false, type: String, description: 'Filter by tag' })
@@ -54,6 +52,7 @@ export class BlogController {
   }
 
   @Get('authors/:id')
+  @Public()
   @ApiOperation({ summary: 'View an author profile and published posts (BLG-12)' })
   @ApiParam({ name: 'id', description: 'Author User ObjectId' })
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Published-post page number; page size is 10' })
@@ -64,6 +63,7 @@ export class BlogController {
   }
 
   @Get('posts/:id')
+  @Public()
   @ApiOperation({ summary: 'View a published blog post (BLG-02)' })
   @ApiParam({ name: 'id', description: 'Post ObjectId' })
   @ApiOkResponse({ description: 'Post, like count, and chronological comments' })
@@ -196,7 +196,7 @@ export class BlogController {
   }
 
   private getAuthorId(request: AuthenticatedRequest): Types.ObjectId {
-    const authorId = request.user?._id;
+    const authorId = request.user?.id;
     if (!authorId || !Types.ObjectId.isValid(authorId)) {
       throw new UnauthorizedException('Authentication is required');
     }
@@ -204,7 +204,7 @@ export class BlogController {
   }
 
   private getOptionalViewerId(request: AuthenticatedRequest): Types.ObjectId | undefined {
-    const id = request.user?._id;
+    const id = request.user?.id;
     return id && Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : undefined;
   }
 }

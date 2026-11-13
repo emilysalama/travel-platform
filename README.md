@@ -104,10 +104,11 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 - `POST /api/reports` lets an authenticated user report a post, comment, review, or itinerary with a reason.
 - The same user can report a given item only once. A duplicate report returns `409 Conflict`; new reports start open for admin review.
+- Post, comment, and review IDs are checked against visible records. Itinerary reporting is disabled until M7's itinerary module is available.
 
 ## Member 8: Resolve reports and moderate content (GEN-10)
 
 - `GET /api/reports/admin/open?page=1` lists open reports, newest first. Admin access is required.
 - `PATCH /api/reports/admin/:id/resolve` accepts `{ "action": "dismiss" | "hide" | "delete" }`. Hiding a post/comment removes it from public blog results; its author and admins can still view it. Deleting a post also deletes its comments and removes its now-unreferenced images.
-- Admins can moderate posts/comments without a report using `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" | "delete" }`.
-- Report resolution and direct hide/delete actions are recorded in the audit log. Review and itinerary moderation will be enabled when M4/M7 provide those schemas and services; such reports remain open if resolution is attempted before integration.
+- Admins can moderate posts/comments/reviews without a report using `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" | "delete" }`.
+- Report resolution and direct hide/delete actions are recorded in the audit log. Review moderation is wired to M5's schema; M5 still needs to filter hidden reviews so they are visible only to their author and admins. Itinerary moderation awaits M7's schema and service; those reports remain open if resolution is attempted before integration.

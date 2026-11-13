@@ -26,17 +26,14 @@ import {
   ApiNotFoundResponse,
   ApiParam,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { Types } from 'mongoose';
 import { Role } from '../common/enums';
+import { Roles } from '../auth/decorators';
+import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ResolveReportDto } from './dto/resolve-report.dto';
 import { ReportsService } from './reports.service';
-
-interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string; role?: Role | string };
-}
 
 @ApiTags('reports')
 @ApiCookieAuth()
@@ -50,9 +47,10 @@ export class ReportsController {
   @ApiCreatedResponse({ description: 'Report received and open for admin review' })
   @ApiBadRequestResponse({ description: 'Invalid target type, target ID, or reason' })
   @ApiConflictResponse({ description: 'You have already reported this item' })
+  @ApiNotFoundResponse({ description: 'Report target not found or is not publicly available' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
   async create(@Req() request: AuthenticatedRequest, @Body() body: CreateReportDto) {
-    const userId = request.user?._id;
+    const userId = request.user?.id;
     if (!userId || !Types.ObjectId.isValid(userId)) {
       throw new UnauthorizedException('Authentication is required');
     }
@@ -68,6 +66,7 @@ export class ReportsController {
   }
 
   @Get('admin/open')
+  @Roles(Role.ADMIN)
   @ApiCookieAuth()
   @ApiOperation({ summary: 'List open content reports for admins (GEN-10)' })
   @ApiOkResponse({ description: 'Newest open reports with reporter details and pagination' })
@@ -79,6 +78,7 @@ export class ReportsController {
   }
 
   @Patch('admin/:id/resolve')
+  @Roles(Role.ADMIN)
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Dismiss a report or hide/delete its content (GEN-10)' })
   @ApiParam({ name: 'id', description: 'Report ObjectId' })
@@ -93,11 +93,12 @@ export class ReportsController {
   }
 
   @Patch('admin/content/:targetType/:targetId')
+  @Roles(Role.ADMIN)
   @ApiCookieAuth()
-  @ApiOperation({ summary: 'Hide or delete a post/comment directly (GEN-10)' })
-  @ApiParam({ name: 'targetType', enum: ['post', 'comment'] })
+  @ApiOperation({ summary: 'Hide or delete a post, comment, or review directly (GEN-10)' })
+  @ApiParam({ name: 'targetType', enum: ['post', 'comment', 'review', 'itinerary'] })
   @ApiParam({ name: 'targetId', description: 'Content ObjectId' })
-  @ApiBody({ type: ResolveReportDto, description: 'Use action hide or delete' })
+  @ApiBody({ type: ResolveReportDto, description: 'Use action hide or delete; itinerary support awaits M7 integration' })
   @ApiOkResponse({ description: 'Content moderated and action audited' })
   @ApiBadRequestResponse({ description: 'Invalid action or target module is not yet integrated' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
@@ -115,11 +116,11 @@ export class ReportsController {
 
   private getAdminId(request: AuthenticatedRequest): Types.ObjectId {
     this.assertAdmin(request);
-    return new Types.ObjectId(request.user!._id);
+    return new Types.ObjectId(request.user!.id);
   }
 
   private assertAdmin(request: AuthenticatedRequest): void {
-    const id = request.user?._id;
+    const id = request.user?.id;
     if (!id || !Types.ObjectId.isValid(id)) throw new UnauthorizedException('Authentication is required');
     if (request.user?.role !== Role.ADMIN) throw new ForbiddenException('Admin role is required');
   }

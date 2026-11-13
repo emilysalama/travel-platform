@@ -24,6 +24,7 @@ import {
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { createReadStream } from 'node:fs';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators';
 import { UploadImagesDto } from './dto/upload-images.dto';
 import { ImageUploadContext, MAX_IMAGE_SIZE_BYTES, MAX_IMAGES_PER_REQUEST } from './uploads.constants';
 import { UploadsService } from './uploads.service';
@@ -86,6 +87,7 @@ export class UploadsController {
   }
 
   @Get('images/:filename')
+  @Public()
   @ApiOperation({ summary: 'Retrieve an uploaded image (GEN-08)' })
   @ApiProduces('image/jpeg', 'image/png')
   @ApiOkResponse({ description: 'Image contents', schema: { type: 'string', format: 'binary' } })

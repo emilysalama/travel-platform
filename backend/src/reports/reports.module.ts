@@ -5,9 +5,15 @@ import { ReportsService } from './reports.service';
 import { Report, ReportSchema } from './schemas/report.schema';
 import { BlogModule } from '../blog/blog.module';
 import { AuditModule } from '../audit/audit.module';
+import { ReviewsModule } from '../reviews/reviews.module';
 
 @Module({
-  imports: [BlogModule, AuditModule, MongooseModule.forFeature([{ name: Report.name, schema: ReportSchema }])],
+  imports: [
+    BlogModule,
+    AuditModule,
+    ReviewsModule,
+    MongooseModule.forFeature([{ name: Report.name, schema: ReportSchema }]),
+  ],
   controllers: [ReportsController],
   providers: [ReportsService],
   exports: [ReportsService],

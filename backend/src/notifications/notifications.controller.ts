@@ -9,14 +9,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { Types } from 'mongoose';
+import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { NotificationsService } from './notifications.service';
-
-interface AuthenticatedRequest extends Request {
-  user?: { _id?: Types.ObjectId | string };
-}
 
 @ApiTags('notifications')
 @ApiCookieAuth()
@@ -52,7 +48,7 @@ export class NotificationsController {
   }
 
   private getRecipientId(request: AuthenticatedRequest): Types.ObjectId {
-    const userId = request.user?._id;
+    const userId = request.user?.id;
     if (!userId || !Types.ObjectId.isValid(userId)) {
       throw new UnauthorizedException('Authentication is required');
     }
