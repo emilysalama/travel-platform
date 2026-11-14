@@ -121,3 +121,14 @@ Asked for help writing the hotel reservation service: validating a booking, hold
 How the output was used:
 Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
 ================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, FLT-09, HTL-10
+Prompt:
+Asked for help planning Member 6's Payment, Refund, and PolicyAcceptance Mongoose schemas, a Stripe wrapper service that safely checks keys lazily, and the shared cancellation-tier refund calculator with unit tests.
+How the output was used:
+Reviewed and implemented the schemas, StripeService, and calculateRefund utility inside src/payments/. Verified with Jest unit tests (6/6 passing), ESLint, and Nest build.
+================================================
