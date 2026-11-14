@@ -143,3 +143,14 @@ Asked for help implementing the PaymentsController, PaymentsService, and DTOs fo
 How the output was used:
 Reviewed and implemented all 7 endpoints in PaymentsController and PaymentsService with Swagger decorators, ownership checks (assertOwnerOrAdmin), and validation DTOs. Verified with Jest unit tests (13/13 passing), ESLint, and Nest build.
 ================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: ACC-17, FLT-22, HTL-18, PAY-01
+Prompt:
+Asked for help implementing the ACC-17 admin booking inspection endpoint (unified flight and hotel booking list with type/status/date-range filters and pagination) and the scheduled hold-expiry cron job that expires Pending Payment holds and cancels unpaid Stripe PaymentIntents.
+How the output was used:
+Implemented AdminBookingsController, AdminBookingsService, AdminBookingsQueryDto, and HoldExpiryService inside src/payments/ with safe dynamic Hotel model lookup, Swagger decorators, and ScheduleModule.forRoot(). Verified with ESLint, Jest, and Nest build.
+================================================
