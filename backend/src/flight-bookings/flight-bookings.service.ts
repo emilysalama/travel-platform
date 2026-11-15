@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +9,7 @@ import {
   FlightBooking,
   FlightBookingDocument,
 } from './schemas/flight-booking.schema';
+import { Flight, FlightDocument } from '../flights/schemas/flight.schema';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
 import { HoldFlightBookingDto } from './dto/hold-flight.dto';
 import { CancelFlightBookingDto } from './dto/cancel-booking.dto';
@@ -17,15 +17,23 @@ import { ChangeFlightDto, SelectSeatDto } from './dto/optional-booking.dto';
 import {
   BookingSummaryResponseDto,
   FlightBookingResponseDto,
+  FlightSegmentSummaryDto,
 } from './dto/booking-response.dto';
-import { BookingStatus } from '../common/enums';
+import { BookingStatus, FlightStatus } from '../common/enums';
 import { HOLD_MINUTES } from '../common/constants';
+import { assertOwnerOrAdmin } from '../auth/ownership';
+import type { AuthUser } from '../auth/auth-user.interface';
+import { PassengerType } from './enums/passenger-type.enum';
+import { RefundStatus } from './enums/refund-status.enum';
+import { calculateRefund } from '../payments/utils/refund-calculator';
 
 @Injectable()
 export class FlightBookingsService {
   constructor(
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel: Model<FlightBookingDocument>,
+    @InjectModel(Flight.name)
+    private readonly flightModel: Model<FlightDocument>,
   ) {}
 
   /**
@@ -46,38 +54,126 @@ export class FlightBookingsService {
   async createSummary(
     dto: CreateFlightBookingDto,
   ): Promise<BookingSummaryResponseDto> {
-    // When Member 2 merges the Flight schema, base fares and extra baggage pricing
-    // will be fetched directly from the flight's cabin and airline policies.
-    const adultCount = dto.passengers.filter((p) => p.type === 'adult').length;
-    const childCount = dto.passengers.filter((p) => p.type === 'child').length;
-    const infantCount = dto.passengers.filter((p) => p.type === 'infant').length;
+    if (!Types.ObjectId.isValid(dto.flightId)) {
+      throw new BadRequestException('Invalid flight ID');
+    }
+
+    const outboundFlight = await this.flightModel.findById(dto.flightId).exec();
+    if (!outboundFlight || outboundFlight.status !== FlightStatus.SCHEDULED) {
+      throw new BadRequestException('Outbound flight is not available for booking');
+    }
+
+    const outboundCabin = outboundFlight.cabins.find(
+      (c) => c.cabinClass === dto.cabinClass,
+    );
+    if (!outboundCabin) {
+      throw new BadRequestException(
+        `Cabin class '${dto.cabinClass}' not found on flight ${outboundFlight.flightNumber}`,
+      );
+    }
+
+    let returnFlight: FlightDocument | null = null;
+    let returnCabin: any = null;
+
+    if (dto.returnFlightId) {
+      if (!Types.ObjectId.isValid(dto.returnFlightId)) {
+        throw new BadRequestException('Invalid return flight ID');
+      }
+      returnFlight = await this.flightModel.findById(dto.returnFlightId).exec();
+      if (!returnFlight || returnFlight.status !== FlightStatus.SCHEDULED) {
+        throw new BadRequestException('Return flight is not available for booking');
+      }
+      returnCabin = returnFlight.cabins.find(
+        (c) => c.cabinClass === dto.cabinClass,
+      );
+      if (!returnCabin) {
+        throw new BadRequestException(
+          `Cabin class '${dto.cabinClass}' not found on return flight ${returnFlight.flightNumber}`,
+        );
+      }
+    }
+
+    // Validate extra baggage limits (FLT-19)
+    for (const p of dto.passengers) {
+      const bags = p.extraBags || 0;
+      if (bags > outboundFlight.maxExtraBagsPerPassenger) {
+        throw new BadRequestException(
+          `Passenger ${p.fullName} requested ${bags} extra bags, but airline maximum is ${outboundFlight.maxExtraBagsPerPassenger}`,
+        );
+      }
+    }
+
+    const adultCount = dto.passengers.filter((p) => p.type === PassengerType.ADULT).length;
+    const childCount = dto.passengers.filter((p) => p.type === PassengerType.CHILD).length;
+    const infantCount = dto.passengers.filter((p) => p.type === PassengerType.INFANT).length;
     const totalSeats = adultCount + childCount;
 
-    // Placeholder base fare until Member 2's Flight schema is available
-    const placeholderFare = 400;
-    const fareTotal = (adultCount + childCount) * placeholderFare + infantCount * (placeholderFare * 0.1);
-    const baggageTotal = dto.passengers.reduce((sum, p) => sum + (p.extraBags || 0) * 50, 0);
+    // Check available seats
+    if (outboundCabin.availableSeats < totalSeats) {
+      throw new BadRequestException(
+        `Not enough available seats in ${dto.cabinClass} on outbound flight (available: ${outboundCabin.availableSeats}, requested: ${totalSeats})`,
+      );
+    }
+
+    if (returnCabin && returnCabin.availableSeats < totalSeats) {
+      throw new BadRequestException(
+        `Not enough available seats in ${dto.cabinClass} on return flight (available: ${returnCabin.availableSeats}, requested: ${totalSeats})`,
+      );
+    }
+
+    // Pricing calculation (FLT-12: adults & children 100%, infants 10%)
+    const outboundFare =
+      totalSeats * outboundCabin.price + infantCount * Math.round(outboundCabin.price * 0.1);
+
+    const returnFare = returnCabin
+      ? totalSeats * returnCabin.price + infantCount * Math.round(returnCabin.price * 0.1)
+      : 0;
+
+    const fareTotal = outboundFare + returnFare;
+
+    const totalExtraBags = dto.passengers.reduce((sum, p) => sum + (p.extraBags || 0), 0);
+    const baggageTotal =
+      totalExtraBags * outboundFlight.extraBagPrice +
+      (returnFlight ? totalExtraBags * returnFlight.extraBagPrice : 0);
+
+    const segments: FlightSegmentSummaryDto[] = [
+      {
+        flightId: outboundFlight._id.toString(),
+        flightNumber: outboundFlight.flightNumber,
+        airlineName: outboundFlight.airlineName,
+        departureAirport: outboundFlight.departureAirport,
+        arrivalAirport: outboundFlight.arrivalAirport,
+        departureTime: outboundFlight.departureTimeUtc,
+        arrivalTime: outboundFlight.arrivalTimeUtc,
+        cabinClass: dto.cabinClass,
+        seatPrice: outboundCabin.price,
+      },
+    ];
+
+    if (returnFlight && returnCabin) {
+      segments.push({
+        flightId: returnFlight._id.toString(),
+        flightNumber: returnFlight.flightNumber,
+        airlineName: returnFlight.airlineName,
+        departureAirport: returnFlight.departureAirport,
+        arrivalAirport: returnFlight.arrivalAirport,
+        departureTime: returnFlight.departureTimeUtc,
+        arrivalTime: returnFlight.arrivalTimeUtc,
+        cabinClass: dto.cabinClass,
+        seatPrice: returnCabin.price,
+      });
+    }
 
     return {
-      segments: [
-        {
-          flightId: dto.flightId,
-          flightNumber: 'PENDING',
-          airlineName: 'Pending Airline Schema',
-          departureAirport: 'DEP',
-          arrivalAirport: 'ARR',
-          departureTime: new Date(),
-          arrivalTime: new Date(),
-          cabinClass: dto.cabinClass,
-          seatPrice: placeholderFare,
-        },
-      ],
+      segments,
       passengers: dto.passengers.map((p) => ({
         fullName: p.fullName,
         type: p.type,
         passportNumber: p.passportNumber,
         extraBags: p.extraBags || 0,
-        extraBaggageFee: (p.extraBags || 0) * 50,
+        extraBaggageFee:
+          (p.extraBags || 0) * outboundFlight.extraBagPrice +
+          (returnFlight ? (p.extraBags || 0) * returnFlight.extraBagPrice : 0),
         seatNumber: p.seatNumber,
       })),
       totalSeats,
@@ -95,8 +191,60 @@ export class FlightBookingsService {
     dto: HoldFlightBookingDto,
     userId: string,
   ): Promise<FlightBookingResponseDto> {
-    const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60 * 1000);
     const summary = await this.createSummary(dto);
+    const totalSeats = summary.totalSeats;
+
+    // Concurrency-safe atomic seat reservation on outbound flight (FLT-22)
+    const outboundUpdated = await this.flightModel.findOneAndUpdate(
+      {
+        _id: new Types.ObjectId(dto.flightId),
+        status: FlightStatus.SCHEDULED,
+        'cabins.cabinClass': dto.cabinClass,
+        'cabins.availableSeats': { $gte: totalSeats },
+      },
+      {
+        $inc: { 'cabins.$.availableSeats': -totalSeats },
+      },
+      { new: true },
+    );
+
+    if (!outboundUpdated) {
+      throw new BadRequestException(
+        'Insufficient available seats or flight is not bookable',
+      );
+    }
+
+    // If round-trip, atomically reserve on return flight as well
+    if (dto.returnFlightId) {
+      const returnUpdated = await this.flightModel.findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(dto.returnFlightId),
+          status: FlightStatus.SCHEDULED,
+          'cabins.cabinClass': dto.cabinClass,
+          'cabins.availableSeats': { $gte: totalSeats },
+        },
+        {
+          $inc: { 'cabins.$.availableSeats': -totalSeats },
+        },
+        { new: true },
+      );
+
+      if (!returnUpdated) {
+        // Rollback outbound seats atomically if return flight hold failed
+        await this.flightModel.updateOne(
+          {
+            _id: new Types.ObjectId(dto.flightId),
+            'cabins.cabinClass': dto.cabinClass,
+          },
+          { $inc: { 'cabins.$.availableSeats': totalSeats } },
+        );
+        throw new BadRequestException(
+          'Insufficient available seats on return flight',
+        );
+      }
+    }
+
+    const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60 * 1000);
 
     const booking = new this.flightBookingModel({
       bookingReference: this.generateBookingReference(),
@@ -122,7 +270,8 @@ export class FlightBookingsService {
         passportNumber: p.passportNumber,
         type: p.type,
         extraBags: p.extraBags || 0,
-        extraBaggageFee: (p.extraBags || 0) * 50,
+        extraBaggageFee:
+          summary.passengers.find((sp) => sp.passportNumber === p.passportNumber)?.extraBaggageFee || 0,
         seatNumber: p.seatNumber,
       })),
       totalSeats: summary.totalSeats,
@@ -168,7 +317,7 @@ export class FlightBookingsService {
   /**
    * FLT-25, ACC-11: Booking detail by ID with ownership verification
    */
-  async getBookingById(id: string, userId: string): Promise<FlightBookingResponseDto> {
+  async getBookingById(id: string, user: AuthUser): Promise<FlightBookingResponseDto> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('Invalid booking ID');
     }
@@ -178,10 +327,8 @@ export class FlightBookingsService {
       throw new NotFoundException(`Booking with ID ${id} not found`);
     }
 
-    // Ownership check (ACC-11)
-    if (booking.user.toString() !== userId) {
-      throw new ForbiddenException('You do not have permission to view this booking');
-    }
+    // ACC-11: Ownership check
+    assertOwnerOrAdmin(user, booking.user);
 
     return this.mapToResponse(booking);
   }
@@ -191,7 +338,7 @@ export class FlightBookingsService {
    */
   async cancelBooking(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: CancelFlightBookingDto,
   ): Promise<FlightBookingResponseDto> {
     if (!Types.ObjectId.isValid(id)) {
@@ -203,9 +350,8 @@ export class FlightBookingsService {
       throw new NotFoundException(`Booking with ID ${id} not found`);
     }
 
-    if (booking.user.toString() !== userId) {
-      throw new ForbiddenException('You do not have permission to cancel this booking');
-    }
+    // ACC-11: Ownership check
+    assertOwnerOrAdmin(user, booking.user);
 
     if (booking.status !== BookingStatus.CONFIRMED) {
       throw new BadRequestException('Only Confirmed bookings can be cancelled');
@@ -219,21 +365,42 @@ export class FlightBookingsService {
       throw new BadRequestException('Cancellation after flight departure is blocked');
     }
 
-    // Days remaining calculation
-    const diffMs = earliestDeparture.getTime() - Date.now();
-    const daysRemaining = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    // Lookup outbound flight cancellation tiers (FLT-09, FLT-12)
+    const outboundSegment = booking.segments[0];
+    const outboundFlight = await this.flightModel.findById(outboundSegment.flightId).exec();
 
-    // When Member 2's Airline cancellation policy schema is merged,
-    // this looks up the highest threshold not exceeding days remaining (FLT-09).
-    const refundPercentage = daysRemaining >= 7 ? 80 : daysRemaining >= 2 ? 50 : 0;
-    const refundAmount = Math.round((booking.totalAmount * refundPercentage) / 100);
+    const tiers = (outboundFlight?.cancellationPolicy || []).map((t) => ({
+      daysBefore: t.daysBeforeDeparture,
+      refundPercentage: t.refundPercentage,
+    }));
+
+    // Calculate refund using shared platform calculator (PAY-03, FLT-09)
+    const refundResult = calculateRefund({
+      totalAmount: booking.totalAmount,
+      eventDate: earliestDeparture,
+      tiers,
+    });
+
+    // Atomically release seats back to flight inventory
+    for (const segment of booking.segments) {
+      await this.flightModel.updateOne(
+        {
+          _id: segment.flightId,
+          'cabins.cabinClass': segment.cabinClass,
+        },
+        {
+          $inc: { 'cabins.$.availableSeats': segment.seatCount },
+        },
+      );
+    }
 
     booking.status = BookingStatus.CANCELLED;
     booking.cancellation = {
       cancelledAt: new Date(),
-      refundAmount,
-      refundPercentage,
-      refundStatus: refundAmount > 0 ? ('Pending' as any) : ('Refunded' as any),
+      refundAmount: refundResult.refundAmount,
+      refundPercentage: refundResult.refundPercentage,
+      refundStatus:
+        refundResult.refundAmount > 0 ? RefundStatus.PENDING : RefundStatus.REFUNDED,
       reason: dto.reason,
     };
 
@@ -244,8 +411,8 @@ export class FlightBookingsService {
   /**
    * FLT-23: Downloadable e-ticket representation
    */
-  async getETicket(id: string, userId: string): Promise<Record<string, any>> {
-    const booking = await this.getBookingById(id, userId);
+  async getETicket(id: string, user: AuthUser): Promise<Record<string, any>> {
+    const booking = await this.getBookingById(id, user);
     if (booking.status !== BookingStatus.CONFIRMED) {
       throw new BadRequestException('E-ticket is only available for Confirmed bookings');
     }
@@ -265,12 +432,12 @@ export class FlightBookingsService {
    */
   async changeFlight(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: ChangeFlightDto,
   ): Promise<FlightBookingResponseDto> {
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.user.toString() !== userId) throw new ForbiddenException('Forbidden');
+    assertOwnerOrAdmin(user, booking.user);
     return this.mapToResponse(booking);
   }
 
@@ -279,12 +446,12 @@ export class FlightBookingsService {
    */
   async selectSeat(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: SelectSeatDto,
   ): Promise<FlightBookingResponseDto> {
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.user.toString() !== userId) throw new ForbiddenException('Forbidden');
+    assertOwnerOrAdmin(user, booking.user);
 
     const passenger = booking.passengers.find(
       (p) => p.passportNumber.toUpperCase() === dto.passengerPassport.toUpperCase(),

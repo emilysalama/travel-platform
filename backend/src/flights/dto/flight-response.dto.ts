@@ -85,3 +85,12 @@ export class FlightDetailsResponseDto {
   @ApiProperty({ type: [CancellationTierDto] })
   cancellationPolicy: CancellationTierDto[];
 }
+
+
+export class RoundTripSearchResponseDto {
+  @ApiProperty({ description: 'Paginated outbound flights' })
+  outbound: any;
+
+  @ApiProperty({ description: 'Paginated return flights' })
+  returnFlights: any;
+}

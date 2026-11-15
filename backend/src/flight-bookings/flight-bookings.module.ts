@@ -6,11 +6,13 @@ import {
   FlightBooking,
   FlightBookingSchema,
 } from './schemas/flight-booking.schema';
+import { Flight, FlightSchema } from '../flights/schemas/flight.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: FlightBooking.name, schema: FlightBookingSchema },
+      { name: Flight.name, schema: FlightSchema },
     ]),
   ],
   controllers: [FlightBookingsController],

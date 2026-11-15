@@ -57,6 +57,7 @@ Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFligh
 
 ================================================
 Date: 2026-11-12
+<<<<<<< HEAD
 Student: Mariam Ahmed
 Tool: ChatGPT
 Related Requirement: HTL-01, HTL-03, HTL-04, HTL-09, HTL-10
@@ -67,3 +68,148 @@ Design and implement the foundational Hotel Management MongoDB schemas using Nes
 How the output was used:
 Created the Hotel, Room, RoomAvailability, and HotelPolicy schemas with Mongoose decorators. Registered all four schemas in hotels.module.ts, added required room fields and cancellation threshold validation, fixed TypeScript compilation errors, and verified successful compilation using npm run build.
 ================================================
+=======
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-19
+Prompt:
+Implement login with failed-attempt lockout (5 failures = 15 min), httpOnly
+Secure SameSite cookies, and hashed refresh tokens in NestJS/MongoDB.
+How the output was used:
+Used the login service, cookie helper and tests, reviewed and verified through
+Swagger against Atlas. Refresh token kept opaque and stored as a SHA-256 hash.
+================================================
+
+================================================
+Date: 2026-11-12
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-19, ACC-11
+Prompt:
+Implement a global JWT auth guard with @Public(), a global roles guard with
+@Roles(), a @CurrentUser() decorator, ownership helpers (owner-or-admin,
+moderator-of-provider) and a per-request account status check in NestJS.
+How the output was used:
+Used the guards, decorators and helpers, reviewed and verified through Swagger
+against Atlas. Added enforcement of mustChangePassword in the global guard.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-18
+Prompt:
+Write an idempotent seed script that creates the platform admin from
+ADMIN_EMAIL/ADMIN_PASSWORD on a shared MongoDB Atlas database, with a
+password-reset recovery flag, in NestJS/Mongoose.
+How the output was used:
+Used the seed-admin script and tests, reviewed and run against Atlas twice to
+confirm it creates once and then leaves the admin untouched.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-23
+
+Prompt:
+Asked for help planning my part of the backend (hotel booking and reviews) and for Mongoose schemas, validation DTOs and pure booking rules (date and guest validation, price total, 10-minute hold, overlap check) following the existing skeleton conventions. Also asked for help fixing editor and TypeScript setup issues.
+
+How the output was used:
+Reviewed the code, ran the unit tests and the server locally, and used it as the base for the hotel-bookings and reviews modules. The booking service and controller will be written next.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-22, HTL-08
+
+Prompt:
+Asked for help writing the hotel reservation service: validating a booking, holding all selected rooms together for 10 minutes, and preventing two users from booking the same room at the same moment. Also asked for the methods the hotel module needs to ask about reservations (overlap check, reservation history, hotel reservation list, booked rooms for a date range), and for unit tests including simulated concurrent bookings.
+
+How the output was used:
+Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Halla Mohamed Nabil
+Tool: ChatGPT
+Related Requirement: GEN-12, FLT-01, FLT-02
+Prompt:
+Requested guidance to implement reference data seeding for countries, cities, airports, and attractions, including schema design, CSV mapping and validation, idempotent MongoDB Atlas seeding, and a public airports API endpoint.
+How the output was used:
+Used the guidance to implement the reference schemas, CSV seeder, ReferenceService, ReferenceController, and GET /api/airports endpoint. Added the seed:reference script, validated the supplied CSV records and IANA airport time zones, and tested the endpoint against MongoDB Atlas.
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, FLT-09, HTL-10
+Prompt:
+Asked for help planning Member 6's Payment, Refund, and PolicyAcceptance Mongoose schemas, a Stripe wrapper service that safely checks keys lazily, and the shared cancellation-tier refund calculator with unit tests.
+How the output was used:
+Reviewed and implemented the schemas, StripeService, and calculateRefund utility inside src/payments/. Verified with Jest unit tests (6/6 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03
+Prompt:
+Asked for help implementing the PaymentsController, PaymentsService, and DTOs for policy acceptance, Stripe PaymentIntent creation/retry, webhook handling, and refund execution, along with unit tests mocking Mongoose models and StripeService.
+How the output was used:
+Reviewed and implemented all 7 endpoints in PaymentsController and PaymentsService with Swagger decorators, ownership checks (assertOwnerOrAdmin), and validation DTOs. Verified with Jest unit tests (13/13 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: ACC-17, FLT-22, HTL-18, PAY-01
+Prompt:
+Asked for help implementing the ACC-17 admin booking inspection endpoint (unified flight and hotel booking list with type/status/date-range filters and pagination) and the scheduled hold-expiry cron job that expires Pending Payment holds and cancels unpaid Stripe PaymentIntents.
+How the output was used:
+Implemented AdminBookingsController, AdminBookingsService, AdminBookingsQueryDto, and HoldExpiryService inside src/payments/ with safe dynamic Hotel model lookup, Swagger decorators, and ScheduleModule.forRoot(). Verified with ESLint, Jest, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-06, ACC-19, ACC-04
+Prompt:
+Implement session refresh with a sliding 30-minute window and hashed refresh
+tokens, logout that revokes the session, and a /auth/me endpoint in
+NestJS/MongoDB.
+How the output was used:
+Used the refresh/logout/me implementation and tests, reviewed and verified
+through Swagger against Atlas. Kept the same refresh token and slid its expiry
+instead of rotating it, to avoid logouts when two tabs refresh at once.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ACC-11, FLT-02, FLT-11, FLT-22, FLT-25, FLT-26
+Prompt:
+Integrate global auth guards and ownership helpers into flight search and booking modules. Mark public search endpoints with @Public(), inject @CurrentUser(), enforce ownership checks with assertOwnerOrAdmin, validate departure and arrival airports against the seeded Airport reference collection, and add unit test coverage.
+How the output was used:
+Updated FlightsController with @Public(), injected Airport model to validate routes against seeded airports (FLT-02), integrated @CurrentUser() and assertOwnerOrAdmin in FlightBookingsController/Service, and added unit tests in flights.service.spec.ts and flight-bookings.service.spec.ts.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-26
+Prompt:
+Connect live Flight schema to flight search and bookings. Implement local timezone-aware date filtering, one-way and round-trip searches, concurrency-safe atomic seat holds via findOneAndUpdate, cabin price calculation, extra baggage fee rules, and cancellation refund tier evaluation with automatic seat release.
+How the output was used:
+Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
+================================================
+>>>>>>> origin/develop

@@ -13,3 +13,6 @@ export const REFRESH_COOKIE = 'refresh_token';
 export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 export const PASSWORD_MESSAGE =
   'Password must be at least 8 characters and contain a letter and a digit';
+
+// Access JWT lifetime; the refresh token (30 min sliding) renews it
+export const ACCESS_TOKEN_MINUTES = 15;

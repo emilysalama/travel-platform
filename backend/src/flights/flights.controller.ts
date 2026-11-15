@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/decorators';
 import { FlightsService } from './flights.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
@@ -9,6 +10,7 @@ import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 export class FlightsController {
   constructor(private readonly flightsService: FlightsService) {}
 
+  @Public()
   @Get('search')
   @ApiOperation({
     summary: 'Search scheduled flights',
@@ -23,6 +25,7 @@ export class FlightsController {
     return this.flightsService.searchFlights(query);
   }
 
+  @Public()
   @Get(':id')
   @ApiOperation({
     summary: 'Get flight details',
