@@ -131,19 +131,63 @@ export class AuthService {
 
     const { accessToken, refreshToken } = await this.issueTokens(user);
 
-    return {
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        mustChangePassword: user.mustChangePassword,
-        providerType: user.providerType,
-        providerId: user.providerId,
+    return { user: this.toSessionUser(user), accessToken, refreshToken };
+  }
+
+  // ACC-19: renew the session. Sliding 30-minute window: each successful refresh
+  // pushes the refresh token's expiry forward; the same token keeps being used.
+  async refresh(rawRefreshToken?: string) {
+    if (!rawRefreshToken) throw new UnauthorizedException('Invalid or expired session');
+
+    const now = new Date();
+    const match = {
+      refreshTokens: {
+        $elemMatch: { tokenHash: sha256(rawRefreshToken), expiresAt: { $gt: now } },
       },
-      accessToken,
-      refreshToken,
+    };
+
+    const user = await this.userModel.findOne(match);
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+    if (user.status === AccountStatus.SUSPENDED) {
+      throw new ForbiddenException('Account suspended');
+    }
+
+    // Slide only this session's expiry (positional operator). If it vanished in the
+    // meantime (logout, expiry), nothing matches and the refresh is refused.
+    const slid = await this.userModel.updateOne(match, {
+      $set: {
+        'refreshTokens.$.expiresAt': new Date(now.getTime() + SESSION_INACTIVITY_MINUTES * 60_000),
+      },
+    });
+    if (slid.matchedCount === 0) throw new UnauthorizedException('Invalid or expired session');
+
+    // Role comes from the database, so promotions/demotions apply at the next refresh
+    const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role });
+    return { user: this.toSessionUser(user), accessToken, refreshToken: rawRefreshToken };
+  }
+
+  // ACC-06: end this session. Always succeeds, even with an expired or missing cookie.
+  async logout(rawRefreshToken?: string): Promise<void> {
+    if (!rawRefreshToken) return;
+    const tokenHash = sha256(rawRefreshToken);
+    await this.userModel.updateOne(
+      { 'refreshTokens.tokenHash': tokenHash },
+      { $pull: { refreshTokens: { tokenHash } } },
+    );
+  }
+
+  private toSessionUser(user: UserDocument) {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      mustChangePassword: user.mustChangePassword,
+      providerType: user.providerType,
+      providerId: user.providerId,
     };
   }
 

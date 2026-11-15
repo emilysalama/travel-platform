@@ -1,19 +1,32 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
+  ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
-import { setAuthCookies } from './auth.cookies';
-import { Public } from './decorators';
+import type { Request, Response } from 'express';
+import { clearAuthCookies, setAuthCookies } from './auth.cookies';
 import { AuthService } from './auth.service';
+import type { AuthUser } from './auth-user.interface';
+import { REFRESH_COOKIE } from '../common/constants';
+import { AllowPasswordChange, CurrentUser, Public } from './decorators';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -48,6 +61,52 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const { user, accessToken, refreshToken } = await this.authService.login(dto);
     setAuthCookies(res, accessToken, refreshToken);
+    return { user };
+  }
+
+  // ACC-19. Public because the access cookie has usually expired by the time this is called;
+  // the refresh cookie (sent only to /api/auth/*) is what proves the session.
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Renew the session using the refresh_token cookie (sliding 30-minute window)',
+  })
+  @ApiOkResponse({ description: 'New access_token cookie set; refresh window extended' })
+  @ApiUnauthorizedResponse({ description: 'Missing, unknown or expired refresh token' })
+  @ApiForbiddenResponse({ description: 'Account suspended' })
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    try {
+      const { user, accessToken, refreshToken } = await this.authService.refresh(
+        req.cookies?.[REFRESH_COOKIE],
+      );
+      setAuthCookies(res, accessToken, refreshToken);
+      return { user };
+    } catch (err) {
+      clearAuthCookies(res); // a dead session should not keep sending dead cookies
+      throw err;
+    }
+  }
+
+  // ACC-06. Public so it also works when the access cookie has expired.
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Log out: revoke this session and clear the cookies (ACC-06)' })
+  @ApiNoContentResponse({ description: 'Logged out (also when there was no session)' })
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(req.cookies?.[REFRESH_COOKIE]);
+    clearAuthCookies(res);
+  }
+
+  // ACC-04, ACC-19. Reachable even while mustChangePassword is set.
+  @AllowPasswordChange()
+  @Get('me')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'The currently logged-in user (role, provider, mustChangePassword)' })
+  @ApiOkResponse({ description: 'Current user' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in' })
+  me(@CurrentUser() user: AuthUser) {
     return { user };
   }
 }
