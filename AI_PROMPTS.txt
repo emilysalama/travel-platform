@@ -123,6 +123,15 @@ Reviewed the code and the tests, ran them locally, and used the service as the b
 ================================================
 
 ================================================
+Date: 2026-11-15
+Student: Halla Mohamed Nabil
+Tool: ChatGPT
+Related Requirement: GEN-12, FLT-01, FLT-02
+Prompt:
+Requested guidance to implement reference data seeding for countries, cities, airports, and attractions, including schema design, CSV mapping and validation, idempotent MongoDB Atlas seeding, and a public airports API endpoint.
+How the output was used:
+Used the guidance to implement the reference schemas, CSV seeder, ReferenceService, ReferenceController, and GET /api/airports endpoint. Added the seed:reference script, validated the supplied CSV records and IANA airport time zones, and tested the endpoint against MongoDB Atlas.
+================================================
 Date: 2026-11-13
 Student: Abdelrahman
 Tool: Gemini
