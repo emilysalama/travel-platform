@@ -1,16 +1,55 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Airport, AirportDocument } from '../reference/schemas/airport.schema';
+import { Flight, FlightDocument } from './schemas/flight.schema';
 import { SearchFlightsDto } from './dto/search-flights.dto';
-import { FlightDetailsResponseDto } from './dto/flight-response.dto';
+import {
+  FlightDetailsResponseDto,
+  RoundTripSearchResponseDto,
+} from './dto/flight-response.dto';
 import { Paginated, buildPage } from '../common/utils/paginate';
+import { PAGE_SIZE } from '../common/constants';
+import { FlightStatus } from '../common/enums';
+import { FlightSortBy, SortOrder } from './enums/flight-sort.enum';
+
+function formatInTimeZone(date: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+      .format(date)
+      .replace(',', '');
+  } catch {
+    return date.toISOString().substring(0, 16).replace('T', ' ');
+  }
+}
+
+function formatDuration(departure: Date, arrival: Date): string {
+  const diffMs = arrival.getTime() - departure.getTime();
+  const totalMinutes = Math.floor(diffMs / (1000 * 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${hours}h ${minutes}m`;
+}
 
 @Injectable()
 export class FlightsService {
   constructor(
     @InjectModel(Airport.name)
     private readonly airportModel: Model<AirportDocument>,
+    @InjectModel(Flight.name)
+    private readonly flightModel: Model<FlightDocument>,
   ) {}
 
   /**
@@ -18,10 +57,16 @@ export class FlightsService {
    * passenger seat availability, pricing, filters, sorting, and pagination.
    * FLT-02: Accept only airports from the predefined airports list.
    */
-  async searchFlights(query: SearchFlightsDto): Promise<Paginated<FlightDetailsResponseDto>> {
+  async searchFlights(
+    query: SearchFlightsDto,
+  ): Promise<Paginated<FlightDetailsResponseDto> | RoundTripSearchResponseDto> {
+    const depAirportCode = query.departureAirport.toUpperCase();
+    const arrAirportCode = query.arrivalAirport.toUpperCase();
+
+    // FLT-02: Validate both airports exist in reference data
     const [depAirport, arrAirport] = await Promise.all([
-      this.airportModel.findOne({ iataCode: query.departureAirport.toUpperCase() }).lean().exec(),
-      this.airportModel.findOne({ iataCode: query.arrivalAirport.toUpperCase() }).lean().exec(),
+      this.airportModel.findOne({ iataCode: depAirportCode }).lean().exec(),
+      this.airportModel.findOne({ iataCode: arrAirportCode }).lean().exec(),
     ]);
 
     if (!depAirport) {
@@ -35,8 +80,109 @@ export class FlightsService {
       );
     }
 
-    // When Member 2 merges the Flight schema, the live flight query connects here.
-    return buildPage([], 0, query.page);
+    const requiredSeats = (query.adults || 1) + (query.children || 0);
+
+    const outboundPaginated = await this.searchOneWay(
+      depAirport,
+      arrAirport,
+      query.departureDate,
+      requiredSeats,
+      query,
+    );
+
+    // FLT-12: Round-trip search returning outbound and return options
+    if (query.returnDate) {
+      const returnPaginated = await this.searchOneWay(
+        arrAirport,
+        depAirport,
+        query.returnDate,
+        requiredSeats,
+        query,
+      );
+
+      return {
+        outbound: outboundPaginated,
+        returnFlights: returnPaginated,
+      };
+    }
+
+    return outboundPaginated;
+  }
+
+  private async searchOneWay(
+    originAirport: Airport,
+    destAirport: Airport,
+    localDateStr: string,
+    requiredSeats: number,
+    query: SearchFlightsDto,
+  ): Promise<Paginated<FlightDetailsResponseDto>> {
+    // Broad UTC search window (-14h to +26h) to leverage departureTimeUtc index
+    const dateStartUtc = new Date(`${localDateStr}T00:00:00Z`);
+    dateStartUtc.setHours(dateStartUtc.getHours() - 14);
+
+    const dateEndUtc = new Date(`${localDateStr}T23:59:59.999Z`);
+    dateEndUtc.setHours(dateEndUtc.getHours() + 14);
+
+    const mongoFilter: Record<string, any> = {
+      departureAirport: originAirport.iataCode,
+      arrivalAirport: destAirport.iataCode,
+      status: FlightStatus.SCHEDULED,
+      departureTimeUtc: { $gte: dateStartUtc, $lte: dateEndUtc },
+    };
+
+    const flights = await this.flightModel.find(mongoFilter).lean().exec();
+
+    // Filter by exact departure date in origin airport's local timezone (GEN-06, FLT-11)
+    const matchingDateFlights = flights.filter((flight) => {
+      const localDeparture = formatInTimeZone(flight.departureTimeUtc, originAirport.timeZone);
+      return localDeparture.startsWith(localDateStr);
+    });
+
+    // Filter by available seats and cabin class (FLT-11, FLT-12) & price range (FLT-15)
+    const filteredFlights: { flight: any; minCabinPrice: number }[] = [];
+
+    for (const flight of matchingDateFlights) {
+      const validCabins = flight.cabins.filter((c) => {
+        if (query.cabinClass && c.cabinClass !== query.cabinClass) return false;
+        if (c.availableSeats < requiredSeats) return false;
+        if (query.minPrice !== undefined && c.price < query.minPrice) return false;
+        if (query.maxPrice !== undefined && c.price > query.maxPrice) return false;
+        return true;
+      });
+
+      if (validCabins.length > 0) {
+        const minCabinPrice = Math.min(...validCabins.map((c) => c.price));
+        filteredFlights.push({ flight, minCabinPrice });
+      }
+    }
+
+    // Sort results (FLT-15)
+    const sortField = query.sortBy || FlightSortBy.PRICE;
+    const isAsc = (query.sortOrder || SortOrder.ASC) === SortOrder.ASC;
+
+    filteredFlights.sort((a, b) => {
+      let comparison = 0;
+      if (sortField === FlightSortBy.PRICE) {
+        comparison = a.minCabinPrice - b.minCabinPrice;
+      } else if (sortField === FlightSortBy.DURATION) {
+        const durA = new Date(a.flight.arrivalTimeUtc).getTime() - new Date(a.flight.departureTimeUtc).getTime();
+        const durB = new Date(b.flight.arrivalTimeUtc).getTime() - new Date(b.flight.departureTimeUtc).getTime();
+        comparison = durA - durB;
+      } else if (sortField === FlightSortBy.DEPARTURE_TIME) {
+        comparison = new Date(a.flight.departureTimeUtc).getTime() - new Date(b.flight.departureTimeUtc).getTime();
+      }
+      return isAsc ? comparison : -comparison;
+    });
+
+    const total = filteredFlights.length;
+    const page = query.page || 1;
+    const pageSlice = filteredFlights.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+    const data: FlightDetailsResponseDto[] = pageSlice.map(({ flight }) =>
+      this.mapToResponse(flight, originAirport, destAirport),
+    );
+
+    return buildPage(data, total, page);
   }
 
   /**
@@ -44,7 +190,65 @@ export class FlightsService {
    * and the airline cancellation policy.
    */
   async getFlightById(id: string): Promise<FlightDetailsResponseDto> {
-    // Member 2's Flight schema integration point
-    throw new NotFoundException(`Flight with ID ${id} not found`);
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid flight ID');
+    }
+
+    const flight = await this.flightModel.findById(id).lean().exec();
+    if (!flight) {
+      throw new NotFoundException(`Flight with ID ${id} not found`);
+    }
+
+    const [depAirport, arrAirport] = await Promise.all([
+      this.airportModel.findOne({ iataCode: flight.departureAirport }).lean().exec(),
+      this.airportModel.findOne({ iataCode: flight.arrivalAirport }).lean().exec(),
+    ]);
+
+    return this.mapToResponse(
+      flight,
+      depAirport || { iataCode: flight.departureAirport, name: flight.departureAirport, timeZone: 'UTC' } as any,
+      arrAirport || { iataCode: flight.arrivalAirport, name: flight.arrivalAirport, timeZone: 'UTC' } as any,
+    );
+  }
+
+  private mapToResponse(
+    flight: any,
+    depAirport: Airport,
+    arrAirport: Airport,
+  ): FlightDetailsResponseDto {
+    const depTimeLocal = formatInTimeZone(flight.departureTimeUtc, depAirport.timeZone);
+    const arrTimeLocal = formatInTimeZone(flight.arrivalTimeUtc, arrAirport.timeZone);
+    const duration = formatDuration(flight.departureTimeUtc, flight.arrivalTimeUtc);
+
+    return {
+      id: flight._id.toString(),
+      flightNumber: flight.flightNumber,
+      airlineName: flight.airlineName,
+      airlineLogo: flight.airlineLogo,
+      departureAirport: flight.departureAirport,
+      departureAirportName: depAirport.name,
+      arrivalAirport: flight.arrivalAirport,
+      arrivalAirportName: arrAirport.name,
+      departureTimeUtc: flight.departureTimeUtc,
+      departureTimeLocal: depTimeLocal,
+      arrivalTimeUtc: flight.arrivalTimeUtc,
+      arrivalTimeLocal: arrTimeLocal,
+      duration,
+      status: flight.status,
+      cabins: (flight.cabins || []).map((c: any) => ({
+        cabinClass: c.cabinClass,
+        price: c.price,
+        totalSeats: c.totalSeats,
+        availableSeats: c.availableSeats,
+        freeBaggageCount: c.freeBaggageCount,
+        baggageMaxWeightKg: c.baggageMaxWeightKg,
+      })),
+      extraBagPrice: flight.extraBagPrice || 0,
+      maxExtraBagsPerPassenger: flight.maxExtraBagsPerPassenger || 0,
+      cancellationPolicy: (flight.cancellationPolicy || []).map((p: any) => ({
+        daysBeforeDeparture: p.daysBeforeDeparture,
+        refundPercentage: p.refundPercentage,
+      })),
+    };
   }
 }

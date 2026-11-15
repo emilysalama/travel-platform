@@ -1,9 +1,10 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { FlightBookingsService } from './flight-bookings.service';
 import { FlightBooking } from './schemas/flight-booking.schema';
-import { BookingStatus, Role } from '../common/enums';
+import { Flight } from '../flights/schemas/flight.schema';
+import { BookingStatus, FlightStatus, Role } from '../common/enums';
 import { CabinClass } from '../flights/enums/cabin-class.enum';
 import { PassengerType } from './enums/passenger-type.enum';
 import type { AuthUser } from '../auth/auth-user.interface';
@@ -11,6 +12,7 @@ import type { AuthUser } from '../auth/auth-user.interface';
 describe('FlightBookingsService', () => {
   let service: FlightBookingsService;
   let mockModel: any;
+  let mockFlightModel: any;
 
   const mockUser: AuthUser = {
     id: '672fd3456789abcd12345678',
@@ -36,6 +38,31 @@ describe('FlightBookingsService', () => {
     mustChangePassword: false,
   };
 
+  const sampleFlight = {
+    _id: '672fd3456789abcd12345678',
+    flightNumber: 'MS 777',
+    airlineName: 'EgyptAir',
+    departureAirport: 'CAI',
+    arrivalAirport: 'LHR',
+    departureTimeUtc: new Date(Date.now() + 86400000 * 10),
+    arrivalTimeUtc: new Date(Date.now() + 86400000 * 10 + 3600000 * 5),
+    status: FlightStatus.SCHEDULED,
+    cabins: [
+      {
+        cabinClass: CabinClass.ECONOMY,
+        price: 400,
+        totalSeats: 100,
+        availableSeats: 50,
+      },
+    ],
+    extraBagPrice: 50,
+    maxExtraBagsPerPassenger: 2,
+    cancellationPolicy: [
+      { daysBeforeDeparture: 7, refundPercentage: 80 },
+      { daysBeforeDeparture: 2, refundPercentage: 50 },
+    ],
+  };
+
   beforeEach(async () => {
     mockModel = jest.fn().mockImplementation((data) => ({
       ...data,
@@ -49,12 +76,24 @@ describe('FlightBookingsService', () => {
     mockModel.findById = jest.fn();
     mockModel.find = jest.fn();
 
+    mockFlightModel = {
+      findById: jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(sampleFlight),
+      }),
+      findOneAndUpdate: jest.fn().mockResolvedValue(sampleFlight),
+      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FlightBookingsService,
         {
           provide: getModelToken(FlightBooking.name),
           useValue: mockModel,
+        },
+        {
+          provide: getModelToken(Flight.name),
+          useValue: mockFlightModel,
         },
       ],
     }).compile();
@@ -63,7 +102,7 @@ describe('FlightBookingsService', () => {
   });
 
   describe('holdSeats (FLT-22)', () => {
-    it('creates booking with Pending Payment and 10-minute hold expiry', async () => {
+    it('atomically reserves seats and creates booking with Pending Payment', async () => {
       const result = await service.holdSeats(
         {
           flightId: '672fd3456789abcd12345678',
@@ -80,6 +119,7 @@ describe('FlightBookingsService', () => {
         mockUser.id,
       );
 
+      expect(mockFlightModel.findOneAndUpdate).toHaveBeenCalled();
       expect(result.status).toBe(BookingStatus.PENDING_PAYMENT);
       expect(result.bookingReference).toMatch(/^FB-[A-Z0-9]{6}$/);
       expect(result.expiresAt.getTime()).toBeGreaterThan(Date.now());
@@ -160,6 +200,44 @@ describe('FlightBookingsService', () => {
       await expect(
         service.cancelBooking('672fd3456789abcd12345678', mockUser, {}),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('cancels confirmed booking and computes refund according to airline cancellation tiers (FLT-26, FLT-09)', async () => {
+      const futureDeparture = new Date(Date.now() + 86400000 * 10); // 10 days ahead -> >= 7 days tier = 80%
+      const bookingData: any = {
+        _id: '672fd3456789abcd12345678',
+        user: mockUser.id,
+        status: BookingStatus.CONFIRMED,
+        totalAmount: 500,
+        currency: 'USD',
+        segments: [
+          {
+            flightId: '672fd3456789abcd12345678',
+            cabinClass: CabinClass.ECONOMY,
+            seatCount: 1,
+            departureTime: futureDeparture,
+          },
+        ],
+        passengers: [],
+        save: jest.fn().mockImplementation(function () {
+          return Promise.resolve(this);
+        }),
+      };
+
+      mockModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(bookingData),
+      });
+
+      const cancelled = await service.cancelBooking(
+        '672fd3456789abcd12345678',
+        mockUser,
+        { reason: 'Change of schedule' },
+      );
+
+      expect(cancelled.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelled.cancellation?.refundPercentage).toBe(80);
+      expect(cancelled.cancellation?.refundAmount).toBe(400);
+      expect(mockFlightModel.updateOne).toHaveBeenCalled(); // returned seats back to inventory
     });
   });
 });
