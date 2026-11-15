@@ -6,7 +6,6 @@ import {
   Patch,
   Post,
   Query,
-  Req,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
@@ -15,7 +14,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { FlightBookingsService } from './flight-bookings.service';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
 import { HoldFlightBookingDto } from './dto/hold-flight.dto';
@@ -26,21 +24,14 @@ import {
   FlightBookingResponseDto,
 } from './dto/booking-response.dto';
 import { ACCESS_COOKIE } from '../common/constants';
+import { CurrentUser } from '../auth/decorators';
+import type { AuthUser } from '../auth/auth-user.interface';
 
 @ApiTags('Flight Bookings')
 @ApiCookieAuth(ACCESS_COOKIE)
 @Controller('flight-bookings')
 export class FlightBookingsController {
   constructor(private readonly flightBookingsService: FlightBookingsService) {}
-
-  private extractUserId(req: Request): string {
-    return (
-      (req as any).user?.id ||
-      (req as any).user?._id?.toString() ||
-      (req.headers['x-user-id'] as string) ||
-      '672fd3456789abcd12345678'
-    );
-  }
 
   @Post()
   @ApiOperation({
@@ -70,9 +61,11 @@ export class FlightBookingsController {
     type: FlightBookingResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Insufficient seats or validation error' })
-  async holdSeats(@Body() dto: HoldFlightBookingDto, @Req() req: Request) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.holdSeats(dto, userId);
+  async holdSeats(
+    @Body() dto: HoldFlightBookingDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.holdSeats(dto, user.id);
   }
 
   @Get()
@@ -93,11 +86,10 @@ export class FlightBookingsController {
     type: [FlightBookingResponseDto],
   })
   async getUserBookings(
-    @Req() req: Request,
+    @CurrentUser() user: AuthUser,
     @Query('category') category?: 'upcoming' | 'past' | 'cancelled',
   ) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.getUserBookings(userId, category);
+    return this.flightBookingsService.getUserBookings(user.id, category);
   }
 
   @Get(':id')
@@ -113,9 +105,11 @@ export class FlightBookingsController {
   })
   @ApiResponse({ status: 403, description: 'Access forbidden: not the owner' })
   @ApiResponse({ status: 404, description: 'Booking not found' })
-  async getBookingById(@Param('id') id: string, @Req() req: Request) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.getBookingById(id, userId);
+  async getBookingById(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.getBookingById(id, user);
   }
 
   @Post(':id/cancel')
@@ -134,10 +128,9 @@ export class FlightBookingsController {
   async cancelBooking(
     @Param('id') id: string,
     @Body() dto: CancelFlightBookingDto,
-    @Req() req: Request,
+    @CurrentUser() user: AuthUser,
   ) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.cancelBooking(id, userId, dto);
+    return this.flightBookingsService.cancelBooking(id, user, dto);
   }
 
   @Get(':id/e-ticket')
@@ -152,9 +145,11 @@ export class FlightBookingsController {
   })
   @ApiResponse({ status: 400, description: 'E-ticket only available for Confirmed bookings' })
   @ApiResponse({ status: 404, description: 'Booking not found' })
-  async getETicket(@Param('id') id: string, @Req() req: Request) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.getETicket(id, userId);
+  async getETicket(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.getETicket(id, user);
   }
 
   @Patch(':id/change-flight')
@@ -166,10 +161,9 @@ export class FlightBookingsController {
   async changeFlight(
     @Param('id') id: string,
     @Body() dto: ChangeFlightDto,
-    @Req() req: Request,
+    @CurrentUser() user: AuthUser,
   ) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.changeFlight(id, userId, dto);
+    return this.flightBookingsService.changeFlight(id, user, dto);
   }
 
   @Patch(':id/seat')
@@ -181,9 +175,8 @@ export class FlightBookingsController {
   async selectSeat(
     @Param('id') id: string,
     @Body() dto: SelectSeatDto,
-    @Req() req: Request,
+    @CurrentUser() user: AuthUser,
   ) {
-    const userId = this.extractUserId(req);
-    return this.flightBookingsService.selectSeat(id, userId, dto);
+    return this.flightBookingsService.selectSeat(id, user, dto);
   }
 }

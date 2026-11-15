@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -20,6 +19,8 @@ import {
 } from './dto/booking-response.dto';
 import { BookingStatus } from '../common/enums';
 import { HOLD_MINUTES } from '../common/constants';
+import { assertOwnerOrAdmin } from '../auth/ownership';
+import type { AuthUser } from '../auth/auth-user.interface';
 
 @Injectable()
 export class FlightBookingsService {
@@ -46,8 +47,6 @@ export class FlightBookingsService {
   async createSummary(
     dto: CreateFlightBookingDto,
   ): Promise<BookingSummaryResponseDto> {
-    // When Member 2 merges the Flight schema, base fares and extra baggage pricing
-    // will be fetched directly from the flight's cabin and airline policies.
     const adultCount = dto.passengers.filter((p) => p.type === 'adult').length;
     const childCount = dto.passengers.filter((p) => p.type === 'child').length;
     const infantCount = dto.passengers.filter((p) => p.type === 'infant').length;
@@ -168,7 +167,7 @@ export class FlightBookingsService {
   /**
    * FLT-25, ACC-11: Booking detail by ID with ownership verification
    */
-  async getBookingById(id: string, userId: string): Promise<FlightBookingResponseDto> {
+  async getBookingById(id: string, user: AuthUser): Promise<FlightBookingResponseDto> {
     if (!Types.ObjectId.isValid(id)) {
       throw new BadRequestException('Invalid booking ID');
     }
@@ -178,10 +177,8 @@ export class FlightBookingsService {
       throw new NotFoundException(`Booking with ID ${id} not found`);
     }
 
-    // Ownership check (ACC-11)
-    if (booking.user.toString() !== userId) {
-      throw new ForbiddenException('You do not have permission to view this booking');
-    }
+    // ACC-11: Ownership check
+    assertOwnerOrAdmin(user, booking.user);
 
     return this.mapToResponse(booking);
   }
@@ -191,7 +188,7 @@ export class FlightBookingsService {
    */
   async cancelBooking(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: CancelFlightBookingDto,
   ): Promise<FlightBookingResponseDto> {
     if (!Types.ObjectId.isValid(id)) {
@@ -203,9 +200,8 @@ export class FlightBookingsService {
       throw new NotFoundException(`Booking with ID ${id} not found`);
     }
 
-    if (booking.user.toString() !== userId) {
-      throw new ForbiddenException('You do not have permission to cancel this booking');
-    }
+    // ACC-11: Ownership check
+    assertOwnerOrAdmin(user, booking.user);
 
     if (booking.status !== BookingStatus.CONFIRMED) {
       throw new BadRequestException('Only Confirmed bookings can be cancelled');
@@ -244,8 +240,8 @@ export class FlightBookingsService {
   /**
    * FLT-23: Downloadable e-ticket representation
    */
-  async getETicket(id: string, userId: string): Promise<Record<string, any>> {
-    const booking = await this.getBookingById(id, userId);
+  async getETicket(id: string, user: AuthUser): Promise<Record<string, any>> {
+    const booking = await this.getBookingById(id, user);
     if (booking.status !== BookingStatus.CONFIRMED) {
       throw new BadRequestException('E-ticket is only available for Confirmed bookings');
     }
@@ -265,12 +261,12 @@ export class FlightBookingsService {
    */
   async changeFlight(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: ChangeFlightDto,
   ): Promise<FlightBookingResponseDto> {
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.user.toString() !== userId) throw new ForbiddenException('Forbidden');
+    assertOwnerOrAdmin(user, booking.user);
     return this.mapToResponse(booking);
   }
 
@@ -279,12 +275,12 @@ export class FlightBookingsService {
    */
   async selectSeat(
     id: string,
-    userId: string,
+    user: AuthUser,
     dto: SelectSeatDto,
   ): Promise<FlightBookingResponseDto> {
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.user.toString() !== userId) throw new ForbiddenException('Forbidden');
+    assertOwnerOrAdmin(user, booking.user);
 
     const passenger = booking.passengers.find(
       (p) => p.passportNumber.toUpperCase() === dto.passengerPassport.toUpperCase(),

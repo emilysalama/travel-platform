@@ -178,3 +178,14 @@ Used the refresh/logout/me implementation and tests, reviewed and verified
 through Swagger against Atlas. Kept the same refresh token and slid its expiry
 instead of rotating it, to avoid logouts when two tabs refresh at once.
 ================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ACC-11, FLT-02, FLT-11, FLT-22, FLT-25, FLT-26
+Prompt:
+Integrate global auth guards and ownership helpers into flight search and booking modules. Mark public search endpoints with @Public(), inject @CurrentUser(), enforce ownership checks with assertOwnerOrAdmin, validate departure and arrival airports against the seeded Airport reference collection, and add unit test coverage.
+How the output was used:
+Updated FlightsController with @Public(), injected Airport model to validate routes against seeded airports (FLT-02), integrated @CurrentUser() and assertOwnerOrAdmin in FlightBookingsController/Service, and added unit tests in flights.service.spec.ts and flight-bookings.service.spec.ts.
+================================================
