@@ -163,3 +163,18 @@ Asked for help implementing the ACC-17 admin booking inspection endpoint (unifie
 How the output was used:
 Implemented AdminBookingsController, AdminBookingsService, AdminBookingsQueryDto, and HoldExpiryService inside src/payments/ with safe dynamic Hotel model lookup, Swagger decorators, and ScheduleModule.forRoot(). Verified with ESLint, Jest, and Nest build.
 ================================================
+
+================================================
+Date: 2026-11-15
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-06, ACC-19, ACC-04
+Prompt:
+Implement session refresh with a sliding 30-minute window and hashed refresh
+tokens, logout that revokes the session, and a /auth/me endpoint in
+NestJS/MongoDB.
+How the output was used:
+Used the refresh/logout/me implementation and tests, reviewed and verified
+through Swagger against Atlas. Kept the same refresh token and slid its expiry
+instead of rotating it, to avoid logouts when two tabs refresh at once.
+================================================
