@@ -132,3 +132,34 @@ Requested guidance to implement reference data seeding for countries, cities, ai
 How the output was used:
 Used the guidance to implement the reference schemas, CSV seeder, ReferenceService, ReferenceController, and GET /api/airports endpoint. Added the seed:reference script, validated the supplied CSV records and IANA airport time zones, and tested the endpoint against MongoDB Atlas.
 ================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, FLT-09, HTL-10
+Prompt:
+Asked for help planning Member 6's Payment, Refund, and PolicyAcceptance Mongoose schemas, a Stripe wrapper service that safely checks keys lazily, and the shared cancellation-tier refund calculator with unit tests.
+How the output was used:
+Reviewed and implemented the schemas, StripeService, and calculateRefund utility inside src/payments/. Verified with Jest unit tests (6/6 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03
+Prompt:
+Asked for help implementing the PaymentsController, PaymentsService, and DTOs for policy acceptance, Stripe PaymentIntent creation/retry, webhook handling, and refund execution, along with unit tests mocking Mongoose models and StripeService.
+How the output was used:
+Reviewed and implemented all 7 endpoints in PaymentsController and PaymentsService with Swagger decorators, ownership checks (assertOwnerOrAdmin), and validation DTOs. Verified with Jest unit tests (13/13 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: ACC-17, FLT-22, HTL-18, PAY-01
+Prompt:
+Asked for help implementing the ACC-17 admin booking inspection endpoint (unified flight and hotel booking list with type/status/date-range filters and pagination) and the scheduled hold-expiry cron job that expires Pending Payment holds and cancels unpaid Stripe PaymentIntents.
+How the output was used:
+Implemented AdminBookingsController, AdminBookingsService, AdminBookingsQueryDto, and HoldExpiryService inside src/payments/ with safe dynamic Hotel model lookup, Swagger decorators, and ScheduleModule.forRoot(). Verified with ESLint, Jest, and Nest build.
+================================================
