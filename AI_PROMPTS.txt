@@ -178,3 +178,25 @@ Used the refresh/logout/me implementation and tests, reviewed and verified
 through Swagger against Atlas. Kept the same refresh token and slid its expiry
 instead of rotating it, to avoid logouts when two tabs refresh at once.
 ================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ACC-11, FLT-02, FLT-11, FLT-22, FLT-25, FLT-26
+Prompt:
+Integrate global auth guards and ownership helpers into flight search and booking modules. Mark public search endpoints with @Public(), inject @CurrentUser(), enforce ownership checks with assertOwnerOrAdmin, validate departure and arrival airports against the seeded Airport reference collection, and add unit test coverage.
+How the output was used:
+Updated FlightsController with @Public(), injected Airport model to validate routes against seeded airports (FLT-02), integrated @CurrentUser() and assertOwnerOrAdmin in FlightBookingsController/Service, and added unit tests in flights.service.spec.ts and flight-bookings.service.spec.ts.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-26
+Prompt:
+Connect live Flight schema to flight search and bookings. Implement local timezone-aware date filtering, one-way and round-trip searches, concurrency-safe atomic seat holds via findOneAndUpdate, cabin price calculation, extra baggage fee rules, and cancellation refund tier evaluation with automatic seat release.
+How the output was used:
+Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
+================================================
