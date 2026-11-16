@@ -1,0 +1,145 @@
+import { BadRequestException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { getModelToken } from '@nestjs/mongoose';
+import { FlightsService } from './flights.service';
+import { Airport } from '../reference/schemas/airport.schema';
+import { Flight } from './schemas/flight.schema';
+import { SearchFlightsDto } from './dto/search-flights.dto';
+import { CabinClass } from './enums/cabin-class.enum';
+import { FlightStatus } from '../common/enums';
+
+describe('FlightsService', () => {
+  let service: FlightsService;
+  let mockAirportModel: any;
+  let mockFlightModel: any;
+
+  beforeEach(async () => {
+    mockAirportModel = {
+      findOne: jest.fn(),
+    };
+    mockFlightModel = {
+      find: jest.fn(),
+      findById: jest.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FlightsService,
+        {
+          provide: getModelToken(Airport.name),
+          useValue: mockAirportModel,
+        },
+        {
+          provide: getModelToken(Flight.name),
+          useValue: mockFlightModel,
+        },
+      ],
+    }).compile();
+
+    service = module.get<FlightsService>(FlightsService);
+  });
+
+  describe('searchFlights airport validation (FLT-02)', () => {
+    it('throws BadRequestException if departure airport does not exist', async () => {
+      mockAirportModel.findOne.mockImplementation(({ iataCode }: { iataCode: string }) => ({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue(iataCode === 'LHR' ? { iataCode: 'LHR', timeZone: 'Europe/London' } : null),
+        }),
+      }));
+
+      const query: SearchFlightsDto = {
+        departureAirport: 'XYZ',
+        arrivalAirport: 'LHR',
+        departureDate: '2026-12-01',
+        adults: 1,
+        children: 0,
+        infants: 0,
+        page: 1,
+        sortBy: undefined as any,
+        sortOrder: undefined as any,
+      };
+
+      await expect(service.searchFlights(query)).rejects.toThrow(BadRequestException);
+    });
+
+    it('throws BadRequestException if arrival airport does not exist', async () => {
+      mockAirportModel.findOne.mockImplementation(({ iataCode }: { iataCode: string }) => ({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue(iataCode === 'CAI' ? { iataCode: 'CAI', timeZone: 'Africa/Cairo' } : null),
+        }),
+      }));
+
+      const query: SearchFlightsDto = {
+        departureAirport: 'CAI',
+        arrivalAirport: 'XYZ',
+        departureDate: '2026-12-01',
+        adults: 1,
+        children: 0,
+        infants: 0,
+        page: 1,
+        sortBy: undefined as any,
+        sortOrder: undefined as any,
+      };
+
+      await expect(service.searchFlights(query)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('searchFlights matching logic (FLT-11, FLT-15)', () => {
+    it('returns matching scheduled flights with sufficient seats', async () => {
+      mockAirportModel.findOne.mockImplementation(({ iataCode }: { iataCode: string }) => ({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            iataCode,
+            name: `${iataCode} Airport`,
+            timeZone: 'UTC',
+          }),
+        }),
+      }));
+
+      const sampleFlight = {
+        _id: '672fd3456789abcd12345678',
+        flightNumber: 'MS 777',
+        airlineName: 'EgyptAir',
+        departureAirport: 'CAI',
+        arrivalAirport: 'LHR',
+        departureTimeUtc: new Date('2026-12-01T10:00:00Z'),
+        arrivalTimeUtc: new Date('2026-12-01T15:00:00Z'),
+        status: FlightStatus.SCHEDULED,
+        cabins: [
+          {
+            cabinClass: CabinClass.ECONOMY,
+            price: 500,
+            totalSeats: 100,
+            availableSeats: 50,
+          },
+        ],
+        extraBagPrice: 50,
+        maxExtraBagsPerPassenger: 2,
+        cancellationPolicy: [],
+      };
+
+      mockFlightModel.find.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue([sampleFlight]),
+        }),
+      });
+
+      const query: SearchFlightsDto = {
+        departureAirport: 'CAI',
+        arrivalAirport: 'LHR',
+        departureDate: '2026-12-01',
+        adults: 2,
+        children: 0,
+        infants: 0,
+        page: 1,
+        sortBy: undefined as any,
+        sortOrder: undefined as any,
+      };
+
+      const result: any = await service.searchFlights(query);
+      expect(result.data.length).toBe(1);
+      expect(result.data[0].flightNumber).toBe('MS 777');
+    });
+  });
+});

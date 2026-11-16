@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -19,6 +20,7 @@ import {
 } from '../common/constants';
 import { AccountStatus, Role } from '../common/enums';
 import { User, UserDocument } from '../users/schemas/user.schema';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -131,19 +133,105 @@ export class AuthService {
 
     const { accessToken, refreshToken } = await this.issueTokens(user);
 
-    return {
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        status: user.status,
-        mustChangePassword: user.mustChangePassword,
-        providerType: user.providerType,
-        providerId: user.providerId,
+    return { user: this.toSessionUser(user), accessToken, refreshToken };
+  }
+
+  // ACC-19: renew the session. Sliding 30-minute window: each successful refresh
+  // pushes the refresh token's expiry forward; the same token keeps being used.
+  async refresh(rawRefreshToken?: string) {
+    if (!rawRefreshToken) throw new UnauthorizedException('Invalid or expired session');
+
+    const now = new Date();
+    const match = {
+      refreshTokens: {
+        $elemMatch: { tokenHash: sha256(rawRefreshToken), expiresAt: { $gt: now } },
       },
-      accessToken,
-      refreshToken,
+    };
+
+    const user = await this.userModel.findOne(match);
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+    if (user.status === AccountStatus.SUSPENDED) {
+      throw new ForbiddenException('Account suspended');
+    }
+
+    // Slide only this session's expiry (positional operator). If it vanished in the
+    // meantime (logout, expiry), nothing matches and the refresh is refused.
+    const slid = await this.userModel.updateOne(match, {
+      $set: {
+        'refreshTokens.$.expiresAt': new Date(now.getTime() + SESSION_INACTIVITY_MINUTES * 60_000),
+      },
+    });
+    if (slid.matchedCount === 0) throw new UnauthorizedException('Invalid or expired session');
+
+    // Role comes from the database, so promotions/demotions apply at the next refresh
+    const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role });
+    return { user: this.toSessionUser(user), accessToken, refreshToken: rawRefreshToken };
+  }
+
+  // ACC-06: end this session. Always succeeds, even with an expired or missing cookie.
+  async logout(rawRefreshToken?: string): Promise<void> {
+    if (!rawRefreshToken) return;
+    const tokenHash = sha256(rawRefreshToken);
+    await this.userModel.updateOne(
+      { 'refreshTokens.tokenHash': tokenHash },
+      { $pull: { refreshTokens: { tokenHash } } },
+    );
+  }
+
+  // ACC-08: change own password. Keeps the current session, revokes all others.
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    rawRefreshToken?: string,
+  ): Promise<void> {
+    const user = await this.userModel
+      .findById(userId)
+      .select('+passwordHash +refreshTokens');
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException({
+        message: 'Current password is incorrect',
+        errors: [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+      });
+    }
+    if (await bcrypt.compare(dto.newPassword, user.passwordHash)) {
+      throw new BadRequestException({
+        message: 'New password must be different from the current password',
+        errors: [
+          { field: 'newPassword', message: 'New password must be different from the current password' },
+        ],
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+
+    // Keep only the session making this request (if its refresh cookie is still valid)
+    const currentHash = rawRefreshToken ? sha256(rawRefreshToken) : undefined;
+    const keptSessions = (user.refreshTokens ?? [])
+      .filter((t) => t.tokenHash === currentHash && t.expiresAt.getTime() > Date.now())
+      .map((t) => ({ tokenHash: t.tokenHash, expiresAt: t.expiresAt }));
+
+    await this.userModel.updateOne(
+      { _id: user._id },
+      { $set: { passwordHash, mustChangePassword: false, refreshTokens: keptSessions } },
+    );
+  }
+
+  private toSessionUser(user: UserDocument) {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      mustChangePassword: user.mustChangePassword,
+      providerType: user.providerType,
+      providerId: user.providerId,
     };
   }
 
