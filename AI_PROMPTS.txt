@@ -200,3 +200,15 @@ Connect live Flight schema to flight search and bookings. Implement local timezo
 How the output was used:
 Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
 ================================================
+
+
+================================================
+Date: 2026-11-16
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-08
+Prompt:
+Implement PATCH /api/auth/change-password for my NestJS auth module: verify the current password, enforce the password rules, reject a new password equal to the current one, clear mustChangePassword, and revoke other sessions while keeping the current one. Include a Jest spec with a fake model.
+How the output was used:
+Used the generated DTO, service method, controller route and spec, adapted to the existing auth code. Verified in Swagger against Atlas: wrong current password, same password, weak password, success (204), old password rejected after logout.
+================================================
