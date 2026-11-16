@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -19,6 +20,7 @@ import {
 } from '../common/constants';
 import { AccountStatus, Role } from '../common/enums';
 import { User, UserDocument } from '../users/schemas/user.schema';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -175,6 +177,48 @@ export class AuthService {
     await this.userModel.updateOne(
       { 'refreshTokens.tokenHash': tokenHash },
       { $pull: { refreshTokens: { tokenHash } } },
+    );
+  }
+
+  // ACC-08: change own password. Keeps the current session, revokes all others.
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    rawRefreshToken?: string,
+  ): Promise<void> {
+    const user = await this.userModel
+      .findById(userId)
+      .select('+passwordHash +refreshTokens');
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
+      throw new BadRequestException({
+        message: 'Current password is incorrect',
+        errors: [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+      });
+    }
+    if (await bcrypt.compare(dto.newPassword, user.passwordHash)) {
+      throw new BadRequestException({
+        message: 'New password must be different from the current password',
+        errors: [
+          { field: 'newPassword', message: 'New password must be different from the current password' },
+        ],
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+
+    // Keep only the session making this request (if its refresh cookie is still valid)
+    const currentHash = rawRefreshToken ? sha256(rawRefreshToken) : undefined;
+    const keptSessions = (user.refreshTokens ?? [])
+      .filter((t) => t.tokenHash === currentHash && t.expiresAt.getTime() > Date.now())
+      .map((t) => ({ tokenHash: t.tokenHash, expiresAt: t.expiresAt }));
+
+    await this.userModel.updateOne(
+      { _id: user._id },
+      { $set: { passwordHash, mustChangePassword: false, refreshTokens: keptSessions } },
     );
   }
 
