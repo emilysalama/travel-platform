@@ -212,3 +212,14 @@ Implement PATCH /api/auth/change-password for my NestJS auth module: verify the 
 How the output was used:
 Used the generated DTO, service method, controller route and spec, adapted to the existing auth code. Verified in Swagger against Atlas: wrong current password, same password, weak password, success (204), old password rejected after logout.
 ================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-09 (and the GET /users/me profile endpoint listed under ACC-11 in the PDF)
+Prompt:
+Implement GET and PATCH /api/users/me in my NestJS users module: the user can edit name, phone and preferred currency only, everything is validated before saving, preferredCurrency must be a currency from the seeded Country collection, and email/role must not be editable. Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service, controller, module wiring and spec, adapted to the existing User schema and ReferenceModule. Checked the Excel sheet: ACC-11 is actually the ownership rule (already covered by the guards and ownership helpers), so this step is ACC-09. Verified in Swagger against Atlas: valid update, unsupported currency (400), non-editable email (400), empty body (400), clearing the phone, GET profile without secrets.
+================================================
