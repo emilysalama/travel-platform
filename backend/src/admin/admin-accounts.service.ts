@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
@@ -15,6 +16,10 @@ import { paginate } from '../common/utils/paginate';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { ListAccountsQueryDto } from './dto/list-accounts-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { AuditService } from '../audit/audit.service';
+import { AuditAction, AuditTargetType } from '../audit/schemas/audit-log.schema';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const DIGITS = '23456789';
@@ -36,7 +41,11 @@ const LIST_FIELDS = 'name email role status createdAt providerType providerId';
 
 @Injectable()
 export class AdminAccountsService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @Optional() private readonly auditService?: AuditService,
+    @Optional() private readonly notificationsService?: NotificationsService,
+  ) {}
 
   // ACC-14
   async listAccounts(query: ListAccountsQueryDto) {
@@ -68,12 +77,12 @@ export class AdminAccountsService {
   }
 
   // ACC-15 (moderators) + ACC-16 (users). Sessions are revoked so a suspended account is logged out everywhere.
-  suspend(id: string) {
-    return this.changeStatus(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED);
+  suspend(id: string, adminId?: string) {
+    return this.changeStatus(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED, adminId);
   }
 
-  reactivate(id: string) {
-    return this.changeStatus(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE);
+  reactivate(id: string, adminId?: string) {
+    return this.changeStatus(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE, adminId);
   }
 
   // ACC-07a: reset a user's or moderator's password to a temporary one
@@ -104,14 +113,41 @@ export class AdminAccountsService {
     return { id, mustChangePassword: true, ...(generated ? { temporaryPassword } : {}) };
   }
 
-  private async changeStatus(id: string, from: AccountStatus, to: AccountStatus) {
+  private async changeStatus(
+    id: string,
+    from: AccountStatus,
+    to: AccountStatus,
+    adminId?: string,
+  ) {
     this.assertId(id);
+    if (adminId !== undefined) this.assertId(adminId);
     const user = await this.userModel.findOneAndUpdate(
       { _id: id, role: { $ne: Role.ADMIN }, status: from },
       { $set: { status: to, refreshTokens: [] } },
       { new: true },
     );
-    if (user) return this.toSummary(user);
+    if (user) {
+      if (adminId) {
+        await this.auditService?.recordAdminAction({
+          actorId: new Types.ObjectId(adminId),
+          action: to === AccountStatus.SUSPENDED
+            ? AuditAction.ACCOUNT_SUSPENDED
+            : AuditAction.ACCOUNT_REACTIVATED,
+          targetType: AuditTargetType.USER,
+          targetId: user._id as Types.ObjectId,
+        });
+        if (to === AccountStatus.SUSPENDED) {
+          await this.notificationsService?.createForUser({
+            recipientId: user._id as Types.ObjectId,
+            type: NotificationType.ACCOUNT_SUSPENDED,
+            title: 'Account suspended',
+            message: 'Your account has been suspended. You cannot sign in until an admin reactivates it.',
+            data: { accountId: String(user._id), status: to },
+          });
+        }
+      }
+      return this.toSummary(user);
+    }
 
     // Nothing matched: work out why, so the answer is specific
     const current = await this.userModel.findById(id);

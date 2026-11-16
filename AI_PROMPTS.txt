@@ -383,3 +383,13 @@ Implement the admin account actions in my NestJS admin module: paginated account
 How the output was used:
 Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
 ================================================
+================================================
+Date: 2026-11-17
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-01, GEN-07
+Prompt:
+Asked to continue Member 8 cross-cutting features using the newly merged account, flight-booking, and payment code.
+How the output was used:
+Connected account suspension/reactivation to audit logging, and wired notifications for account suspensions, successful flight/hotel payment confirmations, flight-booking cancellations, and refund status.
+================================================

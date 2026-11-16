@@ -94,12 +94,13 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/notifications?page=1` lists the authenticated user's notifications, newest first.
 - `GET /api/notifications/unread-count` returns `{ "count": n }`.
 - `PATCH /api/notifications/:id/read` marks one of that user's notifications as read.
-- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for booking confirmations/cancellations, refunds, schedule changes, and account/provider suspensions.
+- Flight and hotel payment confirmations, flight-booking cancellations, refunds, and account suspensions now create in-app notifications. Flight schedule changes, hotel cancellation, and provider suspension notifications still need their owning modules.
+- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events.
 ## Member 8: Admin audit log (GEN-07)
 
 - `GET /api/audit?page=1` lists admin audit entries, newest first. Optional `action` and `targetType` filters are available.
 - `GET /api/audit/:id` returns one audit entry. Both endpoints require the admin role.
-- Admin action handlers should call `AuditService.recordAdminAction` for suspensions and deletions; the audit module exports this service for those modules.
+- Account suspend/reactivate actions are audited. Provider actions and account deletions still need their owning modules to call `AuditService.recordAdminAction`; the audit module exports the service for those modules.
 ## Member 8: Report content (GEN-09)
 
 - `POST /api/reports` lets an authenticated user report a post, comment, review, or itinerary with a reason.

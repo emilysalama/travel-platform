@@ -7,9 +7,11 @@ import {
   FlightBookingSchema,
 } from './schemas/flight-booking.schema';
 import { Flight, FlightSchema } from '../flights/schemas/flight.schema';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
+    NotificationsModule,
     MongooseModule.forFeature([
       { name: FlightBooking.name, schema: FlightBookingSchema },
       { name: Flight.name, schema: FlightSchema },

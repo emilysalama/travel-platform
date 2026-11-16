@@ -17,12 +17,14 @@ import {
 } from './schemas/policy-acceptance.schema';
 import { Refund, RefundSchema } from './schemas/refund.schema';
 import { StripeService } from './stripe.service';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
     ConfigModule,
     ScheduleModule.forRoot(),
     UsersModule,
+    NotificationsModule,
     FlightBookingsModule,
     HotelBookingsModule,
     MongooseModule.forFeature([

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -26,6 +27,8 @@ import type { AuthUser } from '../auth/auth-user.interface';
 import { PassengerType } from './enums/passenger-type.enum';
 import { RefundStatus } from './enums/refund-status.enum';
 import { calculateRefund } from '../payments/utils/refund-calculator';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 @Injectable()
 export class FlightBookingsService {
@@ -34,6 +37,7 @@ export class FlightBookingsService {
     private readonly flightBookingModel: Model<FlightBookingDocument>,
     @InjectModel(Flight.name)
     private readonly flightModel: Model<FlightDocument>,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   /**
@@ -405,6 +409,19 @@ export class FlightBookingsService {
     };
 
     const saved = await booking.save();
+    await this.notificationsService?.createForUser({
+      recipientId: saved.user,
+      type: NotificationType.BOOKING_CANCELLED,
+      title: 'Flight booking cancelled',
+      message: `Your flight booking ${saved.bookingReference} was cancelled.`,
+      data: {
+        bookingType: 'flight',
+        bookingId: String(saved._id),
+        bookingReference: saved.bookingReference,
+        refundAmount: refundResult.refundAmount,
+        refundPercentage: refundResult.refundPercentage,
+      },
+    });
     return this.mapToResponse(saved);
   }
 
