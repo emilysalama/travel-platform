@@ -15,34 +15,100 @@ import {
 
 type CsvRow = Record<string, string>;
 
-function parseCsv(fileName: string): CsvRow[] {
-  const filePath = join(__dirname, '..', 'reference', 'data', fileName);
-  const content = readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+export function parseCsvContent(content: string, fileName: string): CsvRow[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let inQuotes = false;
+  let quoteClosed = false;
+  const text = content.replace(/^\uFEFF/, '');
 
-  const lines = content.trim().split(/\r?\n/);
+  const finishRow = () => {
+    row.push(value.trim());
+    if (row.some((cell) => cell !== '')) rows.push(row);
+    row = [];
+    value = '';
+    quoteClosed = false;
+  };
 
-  if (lines.length < 2) {
-    throw new Error(`${fileName} contains no data rows.`);
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+
+    if (inQuotes) {
+      if (character === '"') {
+        if (text[index + 1] === '"') {
+          value += '"';
+          index += 1;
+        } else {
+          inQuotes = false;
+          quoteClosed = true;
+        }
+      } else {
+        value += character;
+      }
+      continue;
+    }
+
+    if (quoteClosed) {
+      if (character === ',') {
+        row.push(value.trim());
+        value = '';
+        quoteClosed = false;
+      } else if (character === '\r' || character === '\n') {
+        finishRow();
+        if (character === '\r' && text[index + 1] === '\n') index += 1;
+      } else if (!/\s/.test(character)) {
+        throw new Error(`Unexpected character after a quoted field in ${fileName}.`);
+      }
+      continue;
+    }
+
+    if (character === '"') {
+      if (value.length !== 0) {
+        throw new Error(`Unexpected quote in an unquoted field in ${fileName}.`);
+      }
+      inQuotes = true;
+    } else if (character === ',') {
+      row.push(value.trim());
+      value = '';
+    } else if (character === '\r' || character === '\n') {
+      finishRow();
+      if (character === '\r' && text[index + 1] === '\n') index += 1;
+    } else {
+      value += character;
+    }
   }
 
-  const headers = lines[0].split(',').map((header) => header.trim());
+  if (inQuotes) throw new Error(`Unclosed quoted field in ${fileName}.`);
+  if (value !== '' || row.length > 0 || quoteClosed) finishRow();
+  if (rows.length < 2) throw new Error(`${fileName} contains no data rows.`);
 
-  return lines.slice(1).map((line, index) => {
-    const values = line.split(',').map((value) => value.trim());
+  const headers = rows[0].map((header) => header.trim());
+  if (headers.some((header) => !header)) {
+    throw new Error(`${fileName} contains an empty column header.`);
+  }
+  if (new Set(headers).size !== headers.length) {
+    throw new Error(`${fileName} contains duplicate column headers.`);
+  }
 
+  return rows.slice(1).map((values, index) => {
     if (values.length !== headers.length) {
       throw new Error(
         `Invalid CSV row ${index + 2} in ${fileName}: expected ${headers.length} columns, received ${values.length}.`,
       );
     }
-
     return Object.fromEntries(
       headers.map((header, columnIndex) => [header, values[columnIndex]]),
     );
   });
 }
 
-function validateRows(
+export function parseCsv(fileName: string): CsvRow[] {
+  const filePath = join(__dirname, '..', 'reference', 'data', fileName);
+  return parseCsvContent(readFileSync(filePath, 'utf8'), fileName);
+}
+
+export function validateRows(
   rows: CsvRow[],
   requiredHeaders: string[],
   fileName: string,
@@ -62,7 +128,25 @@ function validateRows(
   }
 }
 
-function validateReferences(
+export function validateUniqueIdentifiers(
+  rows: CsvRow[],
+  idField: string,
+  fileName: string,
+): void {
+  const seen = new Set<string>();
+  for (const [index, row] of rows.entries()) {
+    const identifier = row[idField]?.trim().toUpperCase();
+    if (!identifier) continue;
+    if (seen.has(identifier)) {
+      throw new Error(
+        `Duplicate "${idField}" value "${row[idField]}" in ${fileName}, data row ${index + 1}.`,
+      );
+    }
+    seen.add(identifier);
+  }
+}
+
+export function validateReferences(
   countries: CsvRow[],
   cities: CsvRow[],
   airports: CsvRow[],
@@ -112,7 +196,7 @@ function validateReferences(
   }
 }
 
-async function seedCollection(
+export async function seedCollection(
   model: mongoose.Model<any>,
   rows: CsvRow[],
   idField: string,
@@ -166,6 +250,11 @@ async function main(): Promise<void> {
     ['attraction_id', 'name', 'city_id'],
     'attractions.csv',
   );
+
+  validateUniqueIdentifiers(countriesCsv, 'code', 'countries.csv');
+  validateUniqueIdentifiers(citiesCsv, 'city_id', 'cities.csv');
+  validateUniqueIdentifiers(airportsCsv, 'iata_code', 'airports.csv');
+  validateUniqueIdentifiers(attractionsCsv, 'attraction_id', 'attractions.csv');
 
   validateReferences(
     countriesCsv,

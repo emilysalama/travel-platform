@@ -96,6 +96,10 @@ export class Flight {
   @Prop({ type: Date, required: true, index: true })
   departureTimeUtc: Date;
 
+  // Departure calendar day in the origin airport's local time zone (FLT-03).
+  @Prop({ required: true, match: /^\d{4}-\d{2}-\d{2}$/ })
+  departureLocalDate: string;
+
   @Prop({ type: Date, required: true })
   arrivalTimeUtc: Date;
 
@@ -129,6 +133,15 @@ FlightSchema.index({
   departureTimeUtc: 1,
   status: 1,
 });
+
+FlightSchema.index(
+  { airlineId: 1, flightNumber: 1, departureLocalDate: 1 },
+  {
+    unique: true,
+    name: 'unique_airline_flight_number_local_date',
+    partialFilterExpression: { departureLocalDate: { $type: 'string' } },
+  },
+);
 
 FlightSchema.pre('validate', function () {
   if (
