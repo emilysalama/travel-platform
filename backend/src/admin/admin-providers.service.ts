@@ -46,7 +46,7 @@ export class AdminProvidersService {
   ) {}
 
   // ==========================================
-  // ACC-13 — CREATE PROVIDER MODERATOR
+  // ACC-13 - CREATE PROVIDER MODERATOR
   // ==========================================
 
   async createModerator(dto: CreateProviderModeratorDto) {
@@ -58,9 +58,7 @@ export class AdminProvidersService {
     } = dto;
 
     if (!/^[0-9a-fA-F]{24}$/.test(providerId)) {
-      throw new BadRequestException(
-        'Invalid provider ID',
-      );
+      throw new BadRequestException('Invalid provider ID');
     }
 
     if (providerType === ProviderType.HOTEL) {
@@ -69,9 +67,7 @@ export class AdminProvidersService {
         .exec();
 
       if (!hotel) {
-        throw new NotFoundException(
-          'Hotel not found',
-        );
+        throw new NotFoundException('Hotel not found');
       }
 
       if (!hotel.isActive) {
@@ -85,14 +81,17 @@ export class AdminProvidersService {
         .exec();
 
       if (!airline) {
-        throw new NotFoundException(
-          'Airline not found',
+        throw new NotFoundException('Airline not found');
+      }
+
+      // Legacy airlines without isActive are treated as active.
+      if (airline.isActive === false) {
+        throw new ConflictException(
+          'Cannot assign a moderator to an inactive airline',
         );
       }
     } else {
-      throw new BadRequestException(
-        'Invalid provider type',
-      );
+      throw new BadRequestException('Invalid provider type');
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -161,14 +160,12 @@ export class AdminProvidersService {
   }
 
   // ==========================================
-  // ACC-15 — HOTEL PROVIDER MANAGEMENT
+  // ACC-15 - HOTEL PROVIDER MANAGEMENT
   // ==========================================
 
   private validateHotelId(hotelId: string): void {
     if (!/^[0-9a-fA-F]{24}$/.test(hotelId)) {
-      throw new BadRequestException(
-        'Invalid hotel ID',
-      );
+      throw new BadRequestException('Invalid hotel ID');
     }
   }
 
@@ -180,9 +177,7 @@ export class AdminProvidersService {
       .exec();
 
     if (!hotel) {
-      throw new NotFoundException(
-        'Hotel not found',
-      );
+      throw new NotFoundException('Hotel not found');
     }
 
     if (!hotel.isActive) {
@@ -228,9 +223,7 @@ export class AdminProvidersService {
       .exec();
 
     if (!hotel) {
-      throw new NotFoundException(
-        'Hotel not found',
-      );
+      throw new NotFoundException('Hotel not found');
     }
 
     if (hotel.isActive) {
@@ -265,6 +258,110 @@ export class AdminProvidersService {
       message: 'Hotel reactivated successfully',
       hotelId: updatedHotel._id.toString(),
       isActive: updatedHotel.isActive,
+    };
+  }
+
+  // ==========================================
+  // ACC-15 - AIRLINE PROVIDER MANAGEMENT
+  // ==========================================
+
+  private validateAirlineId(airlineId: string): void {
+    if (!/^[0-9a-fA-F]{24}$/.test(airlineId)) {
+      throw new BadRequestException('Invalid airline ID');
+    }
+  }
+
+  async deactivateAirline(airlineId: string) {
+    this.validateAirlineId(airlineId);
+
+    const airline = await this.airlineModel
+      .findById(airlineId)
+      .exec();
+
+    if (!airline) {
+      throw new NotFoundException('Airline not found');
+    }
+
+    if (airline.isActive === false) {
+      throw new ConflictException(
+        'Airline is already deactivated',
+      );
+    }
+
+    // $ne: false supports legacy airlines with no isActive field.
+    const updatedAirline = await this.airlineModel
+      .findOneAndUpdate(
+        {
+          _id: airlineId,
+          isActive: { $ne: false },
+        },
+        {
+          $set: { isActive: false },
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      )
+      .exec();
+
+    if (!updatedAirline) {
+      throw new ConflictException(
+        'Airline status changed. Please try again',
+      );
+    }
+
+    return {
+      message: 'Airline deactivated successfully',
+      airlineId: updatedAirline._id.toString(),
+      isActive: updatedAirline.isActive,
+    };
+  }
+
+  async reactivateAirline(airlineId: string) {
+    this.validateAirlineId(airlineId);
+
+    const airline = await this.airlineModel
+      .findById(airlineId)
+      .exec();
+
+    if (!airline) {
+      throw new NotFoundException('Airline not found');
+    }
+
+    // Missing isActive means active, not inactive.
+    if (airline.isActive !== false) {
+      throw new ConflictException(
+        'Airline is already active',
+      );
+    }
+
+    const updatedAirline = await this.airlineModel
+      .findOneAndUpdate(
+        {
+          _id: airlineId,
+          isActive: false,
+        },
+        {
+          $set: { isActive: true },
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      )
+      .exec();
+
+    if (!updatedAirline) {
+      throw new ConflictException(
+        'Airline status changed. Please try again',
+      );
+    }
+
+    return {
+      message: 'Airline reactivated successfully',
+      airlineId: updatedAirline._id.toString(),
+      isActive: updatedAirline.isActive,
     };
   }
 }
