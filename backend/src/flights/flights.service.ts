@@ -1,12 +1,18 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { Airline, AirlineDocument } from '../airlines/schemas/airline.schema';
 import { Airport, AirportDocument } from '../reference/schemas/airport.schema';
+import { ProviderType } from '../common/enums';
+import type { AuthUser } from '../auth/auth-user.interface';
+import { assertModeratorOf } from '../auth/ownership';
 import { Flight, FlightDocument } from './schemas/flight.schema';
+import { CreateFlightDto } from './dto/create-flight.dto';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import {
   FlightDetailsResponseDto,
@@ -16,6 +22,7 @@ import { Paginated, buildPage } from '../common/utils/paginate';
 import { PAGE_SIZE } from '../common/constants';
 import { FlightStatus } from '../common/enums';
 import { FlightSortBy, SortOrder } from './enums/flight-sort.enum';
+import { localAirportTimeToUtc } from './utils/local-time';
 
 function formatInTimeZone(date: Date, timeZone: string): string {
   try {
@@ -46,11 +53,131 @@ function formatDuration(departure: Date, arrival: Date): string {
 @Injectable()
 export class FlightsService {
   constructor(
+    @InjectModel(Airline.name)
+    private readonly airlineModel: Model<AirlineDocument>,
+
     @InjectModel(Airport.name)
     private readonly airportModel: Model<AirportDocument>,
     @InjectModel(Flight.name)
     private readonly flightModel: Model<FlightDocument>,
   ) {}
+
+  /** FLT-03: create a flight for the airline assigned to the moderator. */
+  async createFlight(dto: CreateFlightDto, user: AuthUser) {
+    const airlineId = user.providerId;
+    assertModeratorOf(user, ProviderType.AIRLINE, airlineId);
+
+    if (dto.departureAirport === dto.arrivalAirport) {
+      throw new BadRequestException(
+        'Departure and arrival airports must be different',
+      );
+    }
+
+    const airline = await this.airlineModel.findById(airlineId).lean().exec();
+    if (!airline) throw new NotFoundException('Assigned airline not found');
+
+    const [departureAirport, arrivalAirport] = await Promise.all([
+      this.airportModel
+        .findOne({ iataCode: dto.departureAirport })
+        .lean()
+        .exec(),
+      this.airportModel
+        .findOne({ iataCode: dto.arrivalAirport })
+        .lean()
+        .exec(),
+    ]);
+
+    if (!departureAirport) {
+      throw new BadRequestException(
+        `Departure airport '${dto.departureAirport}' is not in the airport reference list`,
+      );
+    }
+    if (!arrivalAirport) {
+      throw new BadRequestException(
+        `Arrival airport '${dto.arrivalAirport}' is not in the airport reference list`,
+      );
+    }
+
+    const departureTimeUtc = localAirportTimeToUtc(
+      dto.departureLocalDateTime,
+      departureAirport.timeZone,
+    );
+    const arrivalTimeUtc = localAirportTimeToUtc(
+      dto.arrivalLocalDateTime,
+      arrivalAirport.timeZone,
+    );
+
+    if (arrivalTimeUtc <= departureTimeUtc) {
+      throw new BadRequestException(
+        'Arrival time must be after departure time in UTC',
+      );
+    }
+    if (departureTimeUtc.getTime() <= Date.now()) {
+      throw new BadRequestException('Departure time must be in the future');
+    }
+
+    const flightNumber = dto.flightNumber.trim().toUpperCase();
+    const departureLocalDate = dto.departureLocalDateTime.slice(0, 10);
+    const duplicate = await this.flightModel
+      .findOne({
+        airlineId: airline._id,
+        flightNumber,
+        departureLocalDate,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (duplicate) {
+      throw new ConflictException(
+        'This flight number is already scheduled for this airline on that local departure date',
+      );
+    }
+
+    try {
+      const flight = await this.flightModel.create({
+        flightNumber,
+        airlineId: airline._id,
+        airlineName: airline.name,
+        airlineLogo: airline.logo,
+        departureAirport: departureAirport.iataCode,
+        arrivalAirport: arrivalAirport.iataCode,
+        departureTimeUtc,
+        departureLocalDate,
+        arrivalTimeUtc,
+      });
+      return flight.toObject();
+    } catch (error) {
+      if (this.isDuplicateFlight(error)) {
+        throw new ConflictException(
+          'This flight number is already scheduled for this airline on that local departure date',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private isDuplicateFlight(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: number }).code === 11000
+    );
+  }
+
+  /** FLT-30: persist Departed for flights whose UTC departure time has passed. */
+  async markFlightsDeparted(): Promise<number> {
+    const result = await this.flightModel
+      .updateMany(
+        {
+          status: FlightStatus.SCHEDULED,
+          departureTimeUtc: { $lte: new Date() },
+        },
+        { $set: { status: FlightStatus.DEPARTED } },
+      )
+      .exec();
+    return result.modifiedCount;
+  }
 
   /**
    * FLT-11, FLT-12, FLT-15: Search scheduled flights with one-way and round-trip support,
@@ -60,6 +187,7 @@ export class FlightsService {
   async searchFlights(
     query: SearchFlightsDto,
   ): Promise<Paginated<FlightDetailsResponseDto> | RoundTripSearchResponseDto> {
+    const searchTime = new Date();
     const depAirportCode = query.departureAirport.toUpperCase();
     const arrAirportCode = query.arrivalAirport.toUpperCase();
 
@@ -88,6 +216,7 @@ export class FlightsService {
       query.departureDate,
       requiredSeats,
       query,
+      searchTime,
     );
 
     // FLT-12: Round-trip search returning outbound and return options
@@ -98,6 +227,7 @@ export class FlightsService {
         query.returnDate,
         requiredSeats,
         query,
+        searchTime,
       );
 
       return {
@@ -115,6 +245,7 @@ export class FlightsService {
     localDateStr: string,
     requiredSeats: number,
     query: SearchFlightsDto,
+    searchTime: Date,
   ): Promise<Paginated<FlightDetailsResponseDto>> {
     // Broad UTC search window (-14h to +26h) to leverage departureTimeUtc index
     const dateStartUtc = new Date(`${localDateStr}T00:00:00Z`);
@@ -127,7 +258,11 @@ export class FlightsService {
       departureAirport: originAirport.iataCode,
       arrivalAirport: destAirport.iataCode,
       status: FlightStatus.SCHEDULED,
-      departureTimeUtc: { $gte: dateStartUtc, $lte: dateEndUtc },
+      departureTimeUtc: {
+        $gte: dateStartUtc,
+        $lte: dateEndUtc,
+        $gt: searchTime,
+      },
     };
 
     const flights = await this.flightModel.find(mongoFilter).lean().exec();

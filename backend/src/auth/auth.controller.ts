@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -27,6 +28,7 @@ import { AuthService } from './auth.service';
 import type { AuthUser } from './auth-user.interface';
 import { REFRESH_COOKIE } from '../common/constants';
 import { AllowPasswordChange, CurrentUser, Public } from './decorators';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 
@@ -97,6 +99,26 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.authService.logout(req.cookies?.[REFRESH_COOKIE]);
     clearAuthCookies(res);
+  }
+
+  // ACC-08. Reachable while mustChangePassword is set (that is how the flag gets cleared).
+  // The refresh cookie is sent here because its path is /api/auth.
+  @AllowPasswordChange()
+  @Patch('change-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: 'Change own password (ACC-08). Other sessions are logged out; this one stays',
+  })
+  @ApiNoContentResponse({ description: 'Password changed' })
+  @ApiBadRequestResponse({ description: 'Wrong current password, weak new password, or same as current' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in' })
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+  ) {
+    await this.authService.changePassword(user.id, dto, req.cookies?.[REFRESH_COOKIE]);
   }
 
   // ACC-04, ACC-19. Reachable even while mustChangePassword is set.

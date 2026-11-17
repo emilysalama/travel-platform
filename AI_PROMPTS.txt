@@ -3,6 +3,8 @@ Every member adds an entry for each prompt that materially contributed to the pr
 
 Format per entry:
 ================================================
+
+================================================
 Date:
 Student:
 Tool:
@@ -57,6 +59,16 @@ Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFligh
 
 ================================================
 Date: 2026-11-12
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-09, HTL-10
+
+Prompt:
+Design and implement the foundational Hotel Management MongoDB schemas using NestJS and Mongoose, including hotel profiles, rooms, room availability, check-in/check-out times, and cancellation policies. Ensure proper schema relationships, unique room names within each hotel, room occupancy and pricing constraints, and cancellation tier validation.
+
+How the output was used:
+Created the Hotel, Room, RoomAvailability, and HotelPolicy schemas with Mongoose decorators. Registered all four schemas in hotels.module.ts, added required room fields and cancellation threshold validation, fixed TypeScript compilation errors, and verified successful compilation using npm run build.
+================================================
 Student: Emily
 Tool: Claude
 Related Requirement: ACC-04, ACC-05, ACC-19
@@ -210,4 +222,80 @@ Prompt:
 Help me design and build itinerary CRUD with ownership checks in NestJS, using the team's existing auth guards and @CurrentUser().
 How the output was used:
 Used the schema, DTOs, service and controller as a starting point. I added a trim transform to the DTO after testing, and tested everything in Swagger (create, list, update, validation errors, and 404 for another user's itinerary).
+
+================================================
+Date: 2026-11-16
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-08
+Prompt:
+Implement PATCH /api/auth/change-password for my NestJS auth module: verify the current password, enforce the password rules, reject a new password equal to the current one, clear mustChangePassword, and revoke other sessions while keeping the current one. Include a Jest spec with a fake model.
+How the output was used:
+Used the generated DTO, service method, controller route and spec, adapted to the existing auth code. Verified in Swagger against Atlas: wrong current password, same password, weak password, success (204), old password rejected after logout.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-09 (and the GET /users/me profile endpoint listed under ACC-11 in the PDF)
+Prompt:
+Implement GET and PATCH /api/users/me in my NestJS users module: the user can edit name, phone and preferred currency only, everything is validated before saving, preferredCurrency must be a currency from the seeded Country collection, and email/role must not be editable. Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service, controller, module wiring and spec, adapted to the existing User schema and ReferenceModule. Checked the Excel sheet: ACC-11 is actually the ownership rule (already covered by the guards and ownership helpers), so this step is ACC-09. Verified in Swagger against Atlas: valid update, unsupported currency (400), non-editable email (400), empty body (400), clearing the phone, GET profile without secrets.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-14, ACC-15 (moderator suspend/reactivate), ACC-16, ACC-07a
+Prompt:
+Implement the admin account actions in my NestJS admin module: paginated account list with search by name/email and role/status filters, suspend and reactivate for users and moderators (admin accounts protected, sessions revoked on suspend), and admin password reset to a temporary password (admin-chosen or generated, forces a password change at next login). Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-12
+Prompt:
+Implement account deactivation in my NestJS users module: DELETE /api/users/me for registered users, confirmed with their password, blocked while they have upcoming Confirmed flight or hotel bookings, ending all sessions and clearing cookies. Also provide helpers for other modules to hide a deactivated user's content and show "Deleted user". Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service method, controller route, module wiring, helpers and spec, adapted to the existing flight-booking (user, segments.departureTime) and hotel-booking (userId, checkOut) schemas. Decided: password confirmation, "upcoming" = Confirmed flights with a future departure and Confirmed stays whose check-out is in the future, only the user role can deactivate. Verified in Swagger against Atlas: wrong password (400), successful deactivation (204), session ended (401), login refused, account visible to the admin as deactivated.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: GEN-12 setup docs, ACC-18, ACC-19 (documentation)
+Prompt:
+Update the README setup instructions and .env.example so an evaluator can run the backend from a fresh clone: seed scripts, environment variables actually read by the code, how cookie authentication works in Swagger, and a Swagger test flow for the auth, users and admin account endpoints.
+How the output was used:
+Added the setup steps, environment variable table, seeding and authentication sections and the Member 1 test flow to the README without touching other members' sections. Removed JWT_REFRESH_SECRET from .env.example because the code does not read it.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Halla Mohamed Nabil
+Tool: Codex
+Related Requirement: GEN-12, FLT-01, FLT-02, FLT-03, FLT-30
+Prompt:
+Implement airline profile creation and assigned-airline moderator edits, create flights using each airport's local time and store UTC, complete the public airports response documentation, and validate/reference-seed the supplied datasets without inventing records. Ensure elapsed Scheduled flights transition to Departed. Add focused tests and preserve the existing auth, ownership, Swagger, and module patterns.
+How the output was used:
+Reviewed and integrated the airline profile, flight creation, airport response, reference-data validation, and flight lifecycle implementations. Added and ran focused tests; the final verification passed 17 test suites (77 tests), and the backend build passed. The supplied CSV files were not modified, and no database seed was run. Actual airline logo upload remains dependent on GEN-08 and is not yet implemented.
+================================================
+
+================================================
+Date: 2026-11-18
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-02, FLT-22
+Prompt:
+Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allowance, extraBagPrice, maxExtraBagsPerPassenger) into GET /api/bookings/flight/:id/policies, restoring held cabin seats when HoldExpiryService expires a Pending Payment flight hold, and adding dynamic HotelPolicy lookup support.
+How the output was used:
+Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
 ================================================

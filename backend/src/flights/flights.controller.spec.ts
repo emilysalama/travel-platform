@@ -1,0 +1,12 @@
+import 'reflect-metadata';
+import { ROLES_KEY } from '../auth/decorators';
+import { Role } from '../common/enums';
+import { FlightsController } from './flights.controller';
+
+describe('FlightsController authorization metadata', () => {
+  it('restricts flight creation to airline moderators', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, FlightsController.prototype.create)).toEqual([
+      Role.AIRLINE_MODERATOR,
+    ]);
+  });
+});
