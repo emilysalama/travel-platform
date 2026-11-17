@@ -5,6 +5,7 @@ import { User } from '../users/schemas/user.schema';
 import { AccountStatus } from '../common/enums';
 import { UsersService } from '../users/users.service';
 import { publicUserName } from '../users/user-display';
+import { Itinerary } from '../itineraries/schemas/itinerary.schema';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
@@ -23,6 +24,7 @@ export class BlogService {
     @InjectModel(BlogPost.name) private readonly blogPostModel: Model<BlogPost>,
     @InjectModel(BlogComment.name) private readonly blogCommentModel: Model<BlogComment>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
+    @InjectModel(Itinerary.name) private readonly itineraryModel: Model<Itinerary>,
     private readonly uploadsService: UploadsService,
     private readonly usersService: UsersService,
   ) {}
@@ -232,12 +234,21 @@ export class BlogService {
       query.page,
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
     );
+    const deactivatedOwnerIds = await this.usersService.deactivatedUserIds();
+    const publicItineraries = await paginate(
+      this.itineraryModel,
+      {
+        owner: { $eq: author._id, $nin: deactivatedOwnerIds },
+        isPublic: true,
+      },
+      query.page,
+      { select: 'title country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },
+    );
 
     return {
       author: { id: author._id, name: author.name, joinedAt: author.createdAt },
       publishedPosts,
-      // ITN-20 is not implemented in this clone yet; replace with M7's public itinerary query.
-      publicItineraries: [],
+      publicItineraries,
     };
   }
 

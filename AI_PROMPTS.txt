@@ -468,3 +468,14 @@ Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allo
 How the output was used:
 Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Member 8
+Tool: Codex
+Related Requirement: BLG-12, ACC-12
+Prompt:
+Complete BLG-12's public author page by including the author's public itineraries using M7's landed itinerary schema, while excluding deactivated owners and preserving paginated responses.
+How the output was used:
+Imported ItinerariesModule into BlogModule, injected the Itinerary model, and added a shared paginate() query for public itineraries owned by the active author. The query selects public display fields and excludes deactivated owners.
+================================================
