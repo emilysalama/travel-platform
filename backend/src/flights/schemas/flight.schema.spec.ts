@@ -15,6 +15,7 @@ const validFlight = {
   departureAirport: 'CAI',
   arrivalAirport: 'DXB',
   departureTimeUtc: new Date('2026-12-01T08:00:00Z'),
+  departureLocalDate: '2026-12-01',
   arrivalTimeUtc: new Date('2026-12-01T12:00:00Z'),
   status: FlightStatus.SCHEDULED,
   cabins: [
@@ -102,5 +103,15 @@ describe('Flight schema validation', () => {
     const error = await validateFlight(flightWithoutNumber);
 
     expect(error?.errors.flightNumber).toBeDefined();
+  });
+
+  it('enforces a unique airline, flight number, and local departure date index', () => {
+    const uniqueIndex = FlightSchema.indexes().find(
+      ([fields, options]) =>
+        Object.keys(fields).join(',') ===
+          'airlineId,flightNumber,departureLocalDate' &&
+        options.unique === true,
+    );
+    expect(uniqueIndex).toBeDefined();
   });
 });

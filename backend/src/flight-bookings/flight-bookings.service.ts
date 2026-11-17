@@ -53,13 +53,18 @@ export class FlightBookingsService {
    */
   async createSummary(
     dto: CreateFlightBookingDto,
+    asOf: Date = new Date(),
   ): Promise<BookingSummaryResponseDto> {
     if (!Types.ObjectId.isValid(dto.flightId)) {
       throw new BadRequestException('Invalid flight ID');
     }
 
     const outboundFlight = await this.flightModel.findById(dto.flightId).exec();
-    if (!outboundFlight || outboundFlight.status !== FlightStatus.SCHEDULED) {
+    if (
+      !outboundFlight ||
+      outboundFlight.status !== FlightStatus.SCHEDULED ||
+      outboundFlight.departureTimeUtc <= asOf
+    ) {
       throw new BadRequestException('Outbound flight is not available for booking');
     }
 
@@ -80,7 +85,11 @@ export class FlightBookingsService {
         throw new BadRequestException('Invalid return flight ID');
       }
       returnFlight = await this.flightModel.findById(dto.returnFlightId).exec();
-      if (!returnFlight || returnFlight.status !== FlightStatus.SCHEDULED) {
+      if (
+        !returnFlight ||
+        returnFlight.status !== FlightStatus.SCHEDULED ||
+        returnFlight.departureTimeUtc <= asOf
+      ) {
         throw new BadRequestException('Return flight is not available for booking');
       }
       returnCabin = returnFlight.cabins.find(
@@ -191,7 +200,8 @@ export class FlightBookingsService {
     dto: HoldFlightBookingDto,
     userId: string,
   ): Promise<FlightBookingResponseDto> {
-    const summary = await this.createSummary(dto);
+    const holdTime = new Date();
+    const summary = await this.createSummary(dto, holdTime);
     const totalSeats = summary.totalSeats;
 
     // Concurrency-safe atomic seat reservation on outbound flight (FLT-22)
@@ -199,6 +209,7 @@ export class FlightBookingsService {
       {
         _id: new Types.ObjectId(dto.flightId),
         status: FlightStatus.SCHEDULED,
+        departureTimeUtc: { $gt: holdTime },
         'cabins.cabinClass': dto.cabinClass,
         'cabins.availableSeats': { $gte: totalSeats },
       },
@@ -220,6 +231,7 @@ export class FlightBookingsService {
         {
           _id: new Types.ObjectId(dto.returnFlightId),
           status: FlightStatus.SCHEDULED,
+          departureTimeUtc: { $gt: holdTime },
           'cabins.cabinClass': dto.cabinClass,
           'cabins.availableSeats': { $gte: totalSeats },
         },

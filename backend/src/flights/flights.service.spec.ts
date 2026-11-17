@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
+import { Airline } from '../airlines/schemas/airline.schema';
 import { FlightsService } from './flights.service';
 import { Airport } from '../reference/schemas/airport.schema';
 import { Flight } from './schemas/flight.schema';
@@ -10,6 +11,7 @@ import { FlightStatus } from '../common/enums';
 
 describe('FlightsService', () => {
   let service: FlightsService;
+  let mockAirlineModel: any;
   let mockAirportModel: any;
   let mockFlightModel: any;
 
@@ -17,14 +19,23 @@ describe('FlightsService', () => {
     mockAirportModel = {
       findOne: jest.fn(),
     };
+    mockAirlineModel = {
+      findById: jest.fn(),
+    };
     mockFlightModel = {
       find: jest.fn(),
       findById: jest.fn(),
+      findOne: jest.fn(),
+      create: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FlightsService,
+        {
+          provide: getModelToken(Airline.name),
+          useValue: mockAirlineModel,
+        },
         {
           provide: getModelToken(Airport.name),
           useValue: mockAirportModel,
@@ -140,6 +151,74 @@ describe('FlightsService', () => {
       const result: any = await service.searchFlights(query);
       expect(result.data.length).toBe(1);
       expect(result.data[0].flightNumber).toBe('MS 777');
+      const filter = mockFlightModel.find.mock.calls[0][0];
+      expect(filter.departureTimeUtc.$gt).toBeInstanceOf(Date);
+      expect(filter.departureTimeUtc.$gt.getTime()).toBeLessThan(
+        sampleFlight.departureTimeUtc.getTime(),
+      );
+    });
+
+    it('does not return a Scheduled flight whose departure is at or before search time', async () => {
+      mockAirportModel.findOne.mockImplementation(({ iataCode }: { iataCode: string }) => ({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            iataCode,
+            name: `${iataCode} Airport`,
+            timeZone: 'UTC',
+          }),
+        }),
+      }));
+      const pastFlight = {
+        _id: '672fd3456789abcd12345678',
+        flightNumber: 'MS 777',
+        airlineName: 'EgyptAir',
+        departureAirport: 'CAI',
+        arrivalAirport: 'LHR',
+        departureTimeUtc: new Date(Date.now() - 1000),
+        arrivalTimeUtc: new Date(Date.now() + 3600000),
+        status: FlightStatus.SCHEDULED,
+        cabins: [
+          {
+            cabinClass: CabinClass.ECONOMY,
+            price: 500,
+            totalSeats: 100,
+            availableSeats: 50,
+          },
+        ],
+        extraBagPrice: 50,
+        maxExtraBagsPerPassenger: 2,
+        cancellationPolicy: [],
+      };
+      mockFlightModel.find.mockImplementation((filter: any) => ({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue(
+            pastFlight.departureTimeUtc > filter.departureTimeUtc.$gt
+              ? [pastFlight]
+              : [],
+          ),
+        }),
+      }));
+
+      const query: SearchFlightsDto = {
+        departureAirport: 'CAI',
+        arrivalAirport: 'LHR',
+        departureDate: pastFlight.departureTimeUtc.toISOString().slice(0, 10),
+        adults: 1,
+        children: 0,
+        infants: 0,
+        page: 1,
+        sortBy: undefined as any,
+        sortOrder: undefined as any,
+      };
+
+      const result: any = await service.searchFlights(query);
+      expect(result.data).toHaveLength(0);
+      const filter = mockFlightModel.find.mock.calls[0][0];
+      expect(filter.status).toBe(FlightStatus.SCHEDULED);
+      expect(filter.departureTimeUtc.$gt).toBeInstanceOf(Date);
+      expect(filter.departureTimeUtc.$gt.getTime()).toBeGreaterThanOrEqual(
+        pastFlight.departureTimeUtc.getTime(),
+      );
     });
   });
 });
