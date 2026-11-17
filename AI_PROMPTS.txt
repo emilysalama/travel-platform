@@ -213,6 +213,15 @@ How the output was used:
 Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
 ================================================
 
+================================================
+Date: 2026-11-17
+Student: Arwa Wahba 
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me design and build itinerary CRUD with ownership checks in NestJS, using the team's existing auth guards and @CurrentUser().
+How the output was used:
+Used the schema, DTOs, service and controller as a starting point. I added a trim transform to the DTO after testing, and tested everything in Swagger (create, list, update, validation errors, and 404 for another user's itinerary).
 
 ================================================
 Date: 2026-11-16
