@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   Inject,
   NotFoundException,
@@ -24,30 +23,12 @@ import { CreateRoomAvailabilityDto } from './dto/create-room-availability.dto';
 import { UpdateRoomAvailabilityDto } from './dto/update-room-availability.dto';
 import { UpdateHotelPolicyDto } from './dto/update-hotel-policy.dto';
 
-// Contract to connect with Member 5's hotel booking module.
-// Member 5 will provide the actual implementation.
+import type {
+  HotelReservationReader,
+} from '../hotel-bookings/rules/hotel-reservation-reader';
+
 export const HOTEL_RESERVATION_READER =
   'HOTEL_RESERVATION_READER';
-
-export interface HotelReservationReader {
-  hasReservations(roomId: string): Promise<boolean>;
-
-  hasConflictingReservations(
-    roomId: string,
-    startDate: Date,
-    endDate: Date,
-  ): Promise<boolean>;
-
-  getReservationsForHotel(
-    hotelId: string,
-  ): Promise<unknown[]>;
-
-  getReservationsForRoom(
-    roomId: string,
-    startDate: Date,
-    endDate: Date,
-  ): Promise<unknown[]>;
-}
 
 @Injectable()
 export class HotelsService {
@@ -142,6 +123,10 @@ export class HotelsService {
     return room;
   }
 
+  // ==========================================
+  // RESERVATION CONFLICT CHECKS
+  // ==========================================
+
   private async assertNoReservationConflict(
     roomId: string,
     startDate: Date,
@@ -149,7 +134,7 @@ export class HotelsService {
   ): Promise<void> {
     const reader = this.getReservationReader();
 
-    const conflict = await reader.hasConflictingReservations(
+    const conflict = await reader.hasBlockingReservation(
       roomId,
       startDate,
       endDate,
@@ -167,7 +152,7 @@ export class HotelsService {
   ): Promise<void> {
     const reader = this.getReservationReader();
 
-    if (await reader.hasReservations(roomId)) {
+    if (await reader.hasEverBeenReserved(roomId)) {
       throw new ConflictException(
         'A room with reservation history cannot be deleted',
       );
@@ -177,17 +162,25 @@ export class HotelsService {
   private async assertNoActiveRoomReservations(
     roomId: string,
   ): Promise<void> {
-    // The reservation reader must check all current/future
-    // Pending Payment and Confirmed reservations.
     const reader = this.getReservationReader();
 
-    const reservations = await reader.getReservationsForRoom(
-      roomId,
-      new Date(),
-      new Date('9999-12-31T00:00:00.000Z'),
+    // Start at midnight UTC today so reservations
+    // that began earlier today are also checked.
+    const startDate = new Date();
+    startDate.setUTCHours(0, 0, 0, 0);
+
+    const endDate = new Date(
+      '9999-12-31T00:00:00.000Z',
     );
 
-    if (reservations.length > 0) {
+    const hasReservations =
+      await reader.hasBlockingReservation(
+        roomId,
+        startDate,
+        endDate,
+      );
+
+    if (hasReservations) {
       throw new ConflictException(
         'Room has active or upcoming reservations',
       );
@@ -327,76 +320,77 @@ export class HotelsService {
   // EDIT ROOM — HTL-05
   // ==========================================
 
-
-async updateRoom(
-  hotelId: string,
-  roomId: string,
-  dto: UpdateRoomDto,
-) {
-  const room = await this.getRoomOrThrow(
-    hotelId,
-    roomId,
-  );
-
-  // Prevent duplicate room names within the same hotel.
-  if (dto.name !== undefined && dto.name !== room.name) {
-    const existingRoom = await this.roomModel
-      .findOne({
-        hotelId: room.hotelId,
-        name: dto.name,
-        _id: { $ne: room._id },
-      })
-      .exec();
-
-    if (existingRoom) {
-      throw new ConflictException(
-        'A room with this name already exists in the hotel',
-      );
-    }
-  }
-
-  // Preserve reservations when occupancy/beds change.
-  // Price updates do not modify existing booking snapshots.
-  if (
-    dto.maxOccupancy !== undefined ||
-    dto.numberOfBeds !== undefined
+  async updateRoom(
+    hotelId: string,
+    roomId: string,
+    dto: UpdateRoomDto,
   ) {
-    await this.assertNoActiveRoomReservations(roomId);
-  }
+    const room = await this.getRoomOrThrow(
+      hotelId,
+      roomId,
+    );
 
-  try {
-    const updated = await this.roomModel
-      .findByIdAndUpdate(
-        room._id,
-        { $set: dto },
-        {
-          new: true,
-          runValidators: true,
-        },
-      )
-      .exec();
-
-    if (!updated) {
-      throw new NotFoundException('Room not found');
-    }
-
-    return updated;
-  } catch (error: unknown) {
+    // Prevent duplicate room names within the same hotel.
     if (
-      error &&
-      typeof error === 'object' &&
-      'code' in error &&
-      error.code === 11000
+      dto.name !== undefined &&
+      dto.name !== room.name
     ) {
-      throw new ConflictException(
-        'Room name must be unique within the hotel',
-      );
+      const existingRoom = await this.roomModel
+        .findOne({
+          hotelId: room.hotelId,
+          name: dto.name,
+          _id: { $ne: room._id },
+        })
+        .exec();
+
+      if (existingRoom) {
+        throw new ConflictException(
+          'A room with this name already exists in the hotel',
+        );
+      }
     }
 
-    throw error;
-  }
-}
+    // Preserve reservations when occupancy/beds change.
+    // Price updates do not modify existing booking snapshots.
+    if (
+      dto.maxOccupancy !== undefined ||
+      dto.numberOfBeds !== undefined
+    ) {
+      await this.assertNoActiveRoomReservations(roomId);
+    }
 
+    try {
+      const updated = await this.roomModel
+        .findByIdAndUpdate(
+          room._id,
+          { $set: dto },
+          {
+            new: true,
+            runValidators: true,
+          },
+        )
+        .exec();
+
+      if (!updated) {
+        throw new NotFoundException('Room not found');
+      }
+
+      return updated;
+    } catch (error: unknown) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 11000
+      ) {
+        throw new ConflictException(
+          'Room name must be unique within the hotel',
+        );
+      }
+
+      throw error;
+    }
+  }
 
   // ==========================================
   // DEACTIVATE ROOM — HTL-06
@@ -532,6 +526,12 @@ async updateRoom(
       roomId,
     );
 
+    if (!room.isActive) {
+      throw new ConflictException(
+        'Cannot modify availability of an inactive room',
+      );
+    }
+
     this.validateId(availabilityId);
 
     const availability = await this.availabilityModel
@@ -656,7 +656,11 @@ async updateRoom(
     start: string,
     end: string,
   ) {
-    await this.getHotelById(hotelId);
+    const hotel = await this.getHotelById(hotelId);
+
+    if (!hotel.isActive) {
+      throw new NotFoundException('Hotel not found');
+    }
 
     const startDate = this.parseDate(start);
     const endDate = this.parseDate(end);
@@ -665,25 +669,35 @@ async updateRoom(
 
     const rooms = await this.roomModel.find({
       hotelId: new Types.ObjectId(hotelId),
+      isActive: true,
     }).exec();
 
-    const reader = this.getReservationReader();
+    const bookedRooms = await this.getReservationReader()
+      .findBookedRooms(hotelId, startDate, endDate);
 
     return Promise.all(
       rooms.map(async (room) => {
-        const [ranges, bookings] = await Promise.all([
-          this.availabilityModel.find({
+        const ranges = await this.availabilityModel
+          .find({
             roomId: room._id,
             startDate: { $lt: endDate },
             endDate: { $gt: startDate },
-          }).sort({ startDate: 1 }).exec(),
+          })
+          .sort({ startDate: 1 })
+          .exec();
 
-          reader.getReservationsForRoom(
-            room._id.toString(),
-            startDate,
-            endDate,
-          ),
-        ]);
+        // Public endpoint: return booking time windows and status only.
+        // Do not expose reservation IDs or references to guests.
+        const bookings = bookedRooms
+          .filter(
+            (booking) =>
+              booking.roomId === room._id.toString(),
+          )
+          .map((booking) => ({
+            status: booking.status,
+            checkIn: booking.checkIn,
+            checkOut: booking.checkOut,
+          }));
 
         return {
           roomId: room._id,
@@ -778,7 +792,7 @@ async updateRoom(
 
     const reader = this.getReservationReader();
 
-    return reader.getReservationsForHotel(hotelId);
+    return reader.findHotelReservations(hotelId);
   }
 
   // ==========================================
