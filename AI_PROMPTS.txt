@@ -234,3 +234,14 @@ Implement the admin account actions in my NestJS admin module: paginated account
 How the output was used:
 Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
 ================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-12
+Prompt:
+Implement account deactivation in my NestJS users module: DELETE /api/users/me for registered users, confirmed with their password, blocked while they have upcoming Confirmed flight or hotel bookings, ending all sessions and clearing cookies. Also provide helpers for other modules to hide a deactivated user's content and show "Deleted user". Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service method, controller route, module wiring, helpers and spec, adapted to the existing flight-booking (user, segments.departureTime) and hotel-booking (userId, checkOut) schemas. Decided: password confirmation, "upcoming" = Confirmed flights with a future departure and Confirmed stays whose check-out is in the future, only the user role can deactivate. Verified in Swagger against Atlas: wrong password (400), successful deactivation (204), session ended (401), login refused, account visible to the admin as deactivated.
+================================================
