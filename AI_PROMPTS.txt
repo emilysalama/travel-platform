@@ -269,3 +269,14 @@ Implement airline profile creation and assigned-airline moderator edits, create 
 How the output was used:
 Reviewed and integrated the airline profile, flight creation, airport response, reference-data validation, and flight lifecycle implementations. Added and ran focused tests; the final verification passed 17 test suites (77 tests), and the backend build passed. The supplied CSV files were not modified, and no database seed was run. Actual airline logo upload remains dependent on GEN-08 and is not yet implemented.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-02, FLT-22
+Prompt:
+Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allowance, extraBagPrice, maxExtraBagsPerPassenger) into GET /api/bookings/flight/:id/policies, restoring held cabin seats when HoldExpiryService expires a Pending Payment flight hold, and adding dynamic HotelPolicy lookup support.
+How the output was used:
+Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
+================================================

@@ -1,10 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Types } from 'mongoose';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { BookingStatus, Role } from '../common/enums';
 import { FlightBooking } from '../flight-bookings/schemas/flight-booking.schema';
+import { Flight } from '../flights/schemas/flight.schema';
 import { HotelBooking } from '../hotel-bookings/schemas/hotel-booking.schema';
 import { PaymentBookingType, RefundStatus } from './enums/payment.enums';
 import { PaymentsService } from './payments.service';
@@ -65,10 +66,18 @@ describe('PaymentsService', () => {
     findOneAndUpdate: jest.fn(),
   };
 
+  const flightModel = {
+    find: jest.fn(),
+  };
+
   const hotelBookingModel = {
     findById: jest.fn(),
     updateOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
+  };
+
+  const connection = {
+    models: {} as Record<string, unknown>,
   };
 
   const stripeService = {
@@ -95,15 +104,75 @@ describe('PaymentsService', () => {
           provide: getModelToken(FlightBooking.name),
           useValue: flightBookingModel,
         },
+        { provide: getModelToken(Flight.name), useValue: flightModel },
         {
           provide: getModelToken(HotelBooking.name),
           useValue: hotelBookingModel,
         },
+        { provide: getConnectionToken(), useValue: connection },
         { provide: StripeService, useValue: stripeService },
       ],
     }).compile();
 
     service = module.get<PaymentsService>(PaymentsService);
+  });
+
+  it('loads real cancellation tiers and baggage allowance for a flight booking (PAY-02)', async () => {
+    const flightId = new Types.ObjectId();
+    flightBookingModel.findById.mockReturnValue(
+      makeQuery({
+        _id: new Types.ObjectId(bookingId),
+        user: new Types.ObjectId(userId),
+        status: BookingStatus.PENDING_PAYMENT,
+        totalAmount: 450,
+        currency: 'USD',
+        expiresAt: new Date(Date.now() + 5 * 60_000),
+        segments: [{ flightId, cabinClass: 'Economy' }],
+      }),
+    );
+    policyAcceptanceModel.findOne.mockReturnValue(makeQuery(null));
+    flightModel.find.mockReturnValue(
+      makeQuery([
+        {
+          _id: flightId,
+          flightNumber: 'CA101',
+          cabins: [
+            {
+              cabinClass: 'Economy',
+              freeBaggageCount: 1,
+              baggageMaxWeightKg: 23,
+            },
+          ],
+          extraBagPrice: 40,
+          maxExtraBagsPerPassenger: 2,
+          cancellationPolicy: [
+            { daysBeforeDeparture: 2, refundPercentage: 25 },
+            { daysBeforeDeparture: 7, refundPercentage: 80 },
+          ],
+        },
+      ]),
+    );
+
+    const res = await service.getBookingPolicies(
+      PaymentBookingType.FLIGHT,
+      bookingId,
+      traveler,
+    );
+
+    expect(res.accepted).toBe(false);
+    expect(res.policies).toMatchObject({
+      cancellationTiers: [
+        { daysBefore: 7, refundPercentage: 80 },
+        { daysBefore: 2, refundPercentage: 25 },
+      ],
+      baggagePolicy: {
+        cabinClass: 'Economy',
+        freeBaggageCount: 1,
+        baggageMaxWeightKg: 23,
+        extraBagPrice: 40,
+        maxExtraBagsPerPassenger: 2,
+      },
+    });
   });
 
   it('blocks createPayment when policies have not been accepted (PAY-02)', async () => {
@@ -116,6 +185,7 @@ describe('PaymentsService', () => {
         currency: 'USD',
         expiresAt: new Date(Date.now() + 5 * 60_000),
         bookingReference: 'FB-123456',
+        segments: [],
       }),
     );
     policyAcceptanceModel.findOne.mockReturnValue(makeQuery(null));
@@ -138,6 +208,7 @@ describe('PaymentsService', () => {
         totalAmount: 450,
         currency: 'USD',
         expiresAt: new Date(Date.now() - 10_000),
+        segments: [],
       }),
     );
 
@@ -158,6 +229,7 @@ describe('PaymentsService', () => {
         totalAmount: 450,
         currency: 'USD',
         expiresAt: new Date(Date.now() + 5 * 60_000),
+        segments: [],
       }),
     );
 
@@ -179,6 +251,7 @@ describe('PaymentsService', () => {
         currency: 'USD',
         expiresAt: new Date(Date.now() + 5 * 60_000),
         policyAcceptedAt: new Date(),
+        segments: [],
       }),
     );
     policyAcceptanceModel.findOne.mockReturnValue(

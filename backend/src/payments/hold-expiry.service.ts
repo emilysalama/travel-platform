@@ -7,6 +7,7 @@ import {
   FlightBooking,
   FlightBookingDocument,
 } from '../flight-bookings/schemas/flight-booking.schema';
+import { Flight, FlightDocument } from '../flights/schemas/flight.schema';
 import {
   HotelBooking,
   HotelBookingDocument,
@@ -22,6 +23,8 @@ export class HoldExpiryService {
   constructor(
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel: Model<FlightBookingDocument>,
+    @InjectModel(Flight.name)
+    private readonly flightModel: Model<FlightDocument>,
     @InjectModel(HotelBooking.name)
     private readonly hotelBookingModel: Model<HotelBookingDocument>,
     @InjectModel(Payment.name)
@@ -58,7 +61,17 @@ export class HoldExpiryService {
         { $set: { status: BookingStatus.EXPIRED } },
       );
       if (updated) {
-        // TODO(Phase B - M3): Also trigger FlightBookingsService.releaseSeats() if needed
+        for (const segment of updated.segments) {
+          await this.flightModel.updateOne(
+            {
+              _id: segment.flightId,
+              'cabins.cabinClass': segment.cabinClass,
+            },
+            {
+              $inc: { 'cabins.$.availableSeats': segment.seatCount },
+            },
+          );
+        }
         await this.cancelUnpaidPaymentIntent(
           PaymentBookingType.FLIGHT,
           booking._id,
