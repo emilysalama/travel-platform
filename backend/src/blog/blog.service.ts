@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { User } from '../users/schemas/user.schema';
 import { AccountStatus } from '../common/enums';
+import { UsersService } from '../users/users.service';
+import { publicUserName } from '../users/user-display';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
@@ -22,6 +24,7 @@ export class BlogService {
     @InjectModel(BlogComment.name) private readonly blogCommentModel: Model<BlogComment>,
     @InjectModel(User.name) private readonly userModel: Model<User>,
     private readonly uploadsService: UploadsService,
+    private readonly usersService: UsersService,
   ) {}
 
   async createPost(authorId: Types.ObjectId, dto: CreateBlogPostDto): Promise<BlogPostDocument> {
@@ -49,7 +52,11 @@ export class BlogService {
   }
 
   async listPublishedPosts(query: QueryBlogPostsDto, viewerId?: Types.ObjectId, isAdmin = false) {
-    const filter: Record<string, unknown> = { status: BlogPostStatus.PUBLISHED };
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
+    const filter: Record<string, unknown> = {
+      status: BlogPostStatus.PUBLISHED,
+      author: { $nin: hiddenAuthorIds },
+    };
     if (!isAdmin) {
       filter.$or = viewerId
         ? [{ isHidden: { $ne: true } }, { author: viewerId }]
@@ -83,6 +90,7 @@ export class BlogService {
                 { tags: keywordPattern },
                 { 'authorProfile.name': keywordPattern },
               ],
+              'authorProfile.status': { $ne: AccountStatus.DEACTIVATED },
             },
           },
           {
@@ -155,7 +163,12 @@ export class BlogService {
   async getPublishedPost(id: string, viewerId?: Types.ObjectId, isAdmin = false) {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
 
-    const filter: Record<string, unknown> = { _id: id, status: BlogPostStatus.PUBLISHED };
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
+    const filter: Record<string, unknown> = {
+      _id: id,
+      status: BlogPostStatus.PUBLISHED,
+      author: { $nin: hiddenAuthorIds },
+    };
     if (!isAdmin) {
       filter.$or = viewerId
         ? [{ isHidden: { $ne: true } }, { author: viewerId }]
@@ -163,7 +176,7 @@ export class BlogService {
     }
     const post = await this.blogPostModel
       .findOne(filter)
-      .populate({ path: 'author', select: 'name' })
+      .populate({ path: 'author', select: 'name status' })
       .exec();
     if (!post) throw new NotFoundException('Post not found');
 
@@ -176,12 +189,20 @@ export class BlogService {
     const comments = await this.blogCommentModel
       .find(commentFilter)
       .sort({ createdAt: 1 })
-      .populate({ path: 'author', select: 'name' })
+      .populate({ path: 'author', select: 'name status' })
       .lean()
       .exec();
 
     const { likes = [], ...publicPost } = post.toObject();
-    return { ...publicPost, likeCount: likes.length, comments };
+    return {
+      ...publicPost,
+      author: this.publicAuthor(post.author),
+      likeCount: likes.length,
+      comments: comments.map((comment: any) => ({
+        ...comment,
+        author: this.publicAuthor(comment.author),
+      })),
+    };
   }
 
   async getPublicAuthorPage(
@@ -221,11 +242,13 @@ export class BlogService {
   }
 
   async reportTargetExists(targetType: 'post' | 'comment', targetId: Types.ObjectId): Promise<boolean> {
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
     if (targetType === 'post') {
       return !!(await this.blogPostModel.exists({
         _id: targetId,
         status: BlogPostStatus.PUBLISHED,
         isHidden: { $ne: true },
+        author: { $nin: hiddenAuthorIds },
       }).exec());
     }
 
@@ -239,14 +262,21 @@ export class BlogService {
       _id: comment.post,
       status: BlogPostStatus.PUBLISHED,
       isHidden: { $ne: true },
+      author: { $nin: hiddenAuthorIds },
     }).exec());
   }
 
   async createComment(authorId: Types.ObjectId, postId: string, dto: CreateBlogCommentDto) {
     if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
 
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
     const post = await this.blogPostModel
-      .findOne({ _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } })
+      .findOne({
+        _id: postId,
+        status: BlogPostStatus.PUBLISHED,
+        isHidden: { $ne: true },
+        author: { $nin: hiddenAuthorIds },
+      })
       .select('_id')
       .exec();
     if (!post) throw new NotFoundException('Published post not found');
@@ -256,15 +286,22 @@ export class BlogService {
       author: authorId,
       body: dto.body.trim(),
     });
-    return comment.populate({ path: 'author', select: 'name' });
+    await comment.populate({ path: 'author', select: 'name status' });
+    return { ...comment.toObject(), author: this.publicAuthor(comment.author) };
   }
 
   async likePost(userId: Types.ObjectId, postId: string) {
     if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
 
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
     const post = await this.blogPostModel
       .findOneAndUpdate(
-        { _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } },
+        {
+          _id: postId,
+          status: BlogPostStatus.PUBLISHED,
+          isHidden: { $ne: true },
+          author: { $nin: hiddenAuthorIds },
+        },
         { $addToSet: { likes: userId } },
         { new: true, projection: { likes: 1 } },
       )
@@ -278,9 +315,15 @@ export class BlogService {
   async unlikePost(userId: Types.ObjectId, postId: string) {
     if (!Types.ObjectId.isValid(postId)) throw new NotFoundException('Published post not found');
 
+    const hiddenAuthorIds = await this.usersService.deactivatedUserIds();
     const post = await this.blogPostModel
       .findOneAndUpdate(
-        { _id: postId, status: BlogPostStatus.PUBLISHED, isHidden: { $ne: true } },
+        {
+          _id: postId,
+          status: BlogPostStatus.PUBLISHED,
+          isHidden: { $ne: true },
+          author: { $nin: hiddenAuthorIds },
+        },
         { $pull: { likes: userId } },
         { new: true, projection: { likes: 1 } },
       )
@@ -300,10 +343,10 @@ export class BlogService {
         { $set: { body: dto.body.trim() } },
         { new: true, runValidators: true },
       )
-      .populate({ path: 'author', select: 'name' })
+      .populate({ path: 'author', select: 'name status' })
       .exec();
     if (!comment) throw new NotFoundException('Comment not found');
-    return comment;
+    return { ...comment.toObject(), author: this.publicAuthor(comment.author) };
   }
 
   async deleteOwnComment(authorId: Types.ObjectId, commentId: string): Promise<{ deleted: true }> {
@@ -460,6 +503,11 @@ export class BlogService {
     if (new Set(images).size !== images.length) {
       throw new BadRequestException('A post cannot attach the same image more than once');
     }
+  }
+
+  private publicAuthor(author: any): { _id?: Types.ObjectId; name: string } {
+    if (!author || !author._id) return { name: publicUserName(null) };
+    return { _id: author._id, name: publicUserName(author) };
   }
 
   private assertStoredImages(images: string[]): void {

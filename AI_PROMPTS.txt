@@ -415,3 +415,14 @@ Update the README setup instructions and .env.example so an evaluator can run th
 How the output was used:
 Added the setup steps, environment variable table, seeding and authentication sections and the Member 1 test flow to the README without touching other members' sections. Removed JWT_REFRESH_SECRET from .env.example because the code does not read it.
 ================================================
+
+================================================
+Date: 2026-11-17
+Student: Member 8
+Tool: Codex
+Related Requirement: ACC-12, GEN-07
+Prompt:
+Apply the Member 1 review: hide blog posts from deactivated authors across public routes, render deactivated comment authors as "Deleted user", and correct the audit log route and authorization to use the shared admin role guard.
+How the output was used:
+Injected UsersService into BlogService, filtered deactivated authors from public blog queries and interactions, formatted comment author names through publicUserName, and changed the audit controller to /admin/audit-logs with @Roles(Role.ADMIN). Removed the overlapping account-action audit calls so Member 1 can add them after merging the audit module.
+================================================

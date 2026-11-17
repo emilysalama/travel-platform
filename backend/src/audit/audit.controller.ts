@@ -1,4 +1,4 @@
-import { Controller, ForbiddenException, Get, Param, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiForbiddenResponse,
@@ -10,17 +10,15 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Types } from 'mongoose';
 import { Role } from '../common/enums';
 import { Roles } from '../auth/decorators';
-import type { AuthenticatedRequest } from '../auth/auth-user.interface';
 import { AuditService } from './audit.service';
 import { QueryAuditLogsDto } from './dto/query-audit-logs.dto';
 
 @ApiTags('audit')
 @ApiCookieAuth()
 @Roles(Role.ADMIN)
-@Controller('audit')
+@Controller('admin/audit-logs')
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 
@@ -30,8 +28,7 @@ export class AuditController {
   @ApiOkResponse({ description: 'Audit entries ordered newest first, with pagination metadata' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
   @ApiForbiddenResponse({ description: 'Admin role is required' })
-  async list(@Req() request: AuthenticatedRequest, @Query() query: QueryAuditLogsDto) {
-    this.assertAdmin(request);
+  async list(@Query() query: QueryAuditLogsDto) {
     return this.auditService.list(query);
   }
 
@@ -42,18 +39,7 @@ export class AuditController {
   @ApiNotFoundResponse({ description: 'Audit entry not found' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
   @ApiForbiddenResponse({ description: 'Admin role is required' })
-  async getEntry(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    this.assertAdmin(request);
+  async getEntry(@Param('id') id: string) {
     return this.auditService.getEntry(id);
-  }
-
-  private assertAdmin(request: AuthenticatedRequest): void {
-    const userId = request.user?.id;
-    if (!userId || !Types.ObjectId.isValid(userId)) {
-      throw new UnauthorizedException('Authentication is required');
-    }
-    if (request.user?.role !== Role.ADMIN) {
-      throw new ForbiddenException('Admin role is required');
-    }
   }
 }
