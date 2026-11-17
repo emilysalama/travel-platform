@@ -120,9 +120,91 @@ describe('FlightBookingsService', () => {
       );
 
       expect(mockFlightModel.findOneAndUpdate).toHaveBeenCalled();
+      const outboundFilter = mockFlightModel.findOneAndUpdate.mock.calls[0][0];
+      expect(outboundFilter.departureTimeUtc.$gt).toBeInstanceOf(Date);
+      expect(outboundFilter.departureTimeUtc.$gt.getTime()).toBeLessThan(
+        sampleFlight.departureTimeUtc.getTime(),
+      );
       expect(result.status).toBe(BookingStatus.PENDING_PAYMENT);
       expect(result.bookingReference).toMatch(/^FB-[A-Z0-9]{6}$/);
       expect(result.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it('does not hold outbound seats if the Scheduled flight has departed', async () => {
+      const pastDeparture = new Date(Date.now() - 1000);
+      const summarySpy = jest
+        .spyOn(service, 'createSummary')
+        .mockResolvedValue({ totalSeats: 1 } as any);
+      mockFlightModel.findOneAndUpdate.mockResolvedValue(null);
+      try {
+        await expect(
+          service.holdSeats(
+            {
+              flightId: sampleFlight._id,
+              cabinClass: CabinClass.ECONOMY,
+              passengers: [
+                {
+                  fullName: 'Ziad Islam',
+                  dateOfBirth: '1995-01-01',
+                  passportNumber: 'A12345678',
+                  type: PassengerType.ADULT,
+                },
+              ],
+            },
+            mockUser.id,
+          ),
+        ).rejects.toThrow(BadRequestException);
+      } finally {
+        summarySpy.mockRestore();
+      }
+
+      const outboundFilter = mockFlightModel.findOneAndUpdate.mock.calls[0][0];
+      expect(outboundFilter.departureTimeUtc.$gt).toBeInstanceOf(Date);
+      expect(outboundFilter.departureTimeUtc.$gt.getTime()).toBeGreaterThanOrEqual(
+        pastDeparture.getTime(),
+      );
+    });
+
+    it('does not hold return seats if the Scheduled return flight has departed', async () => {
+      const pastReturnDeparture = new Date(Date.now() - 1000);
+      const summarySpy = jest
+        .spyOn(service, 'createSummary')
+        .mockResolvedValue({ totalSeats: 1 } as any);
+      mockFlightModel.findOneAndUpdate
+        .mockResolvedValueOnce(sampleFlight)
+        .mockResolvedValueOnce(null);
+      const dto = {
+        flightId: sampleFlight._id,
+        returnFlightId: '672fd3456789abcd87654321',
+        cabinClass: CabinClass.ECONOMY,
+        passengers: [
+          {
+            fullName: 'Ziad Islam',
+            dateOfBirth: '1995-01-01',
+            passportNumber: 'A12345678',
+            type: PassengerType.ADULT,
+          },
+        ],
+      };
+
+      try {
+        await expect(service.holdSeats(dto, mockUser.id)).rejects.toThrow(
+          BadRequestException,
+        );
+      } finally {
+        summarySpy.mockRestore();
+      }
+
+      const outboundFilter = mockFlightModel.findOneAndUpdate.mock.calls[0][0];
+      const returnFilter = mockFlightModel.findOneAndUpdate.mock.calls[1][0];
+      expect(outboundFilter.departureTimeUtc.$gt).toBeInstanceOf(Date);
+      expect(returnFilter.departureTimeUtc.$gt).toEqual(
+        outboundFilter.departureTimeUtc.$gt,
+      );
+      expect(returnFilter.departureTimeUtc.$gt.getTime()).toBeGreaterThanOrEqual(
+        pastReturnDeparture.getTime(),
+      );
+      expect(mockFlightModel.updateOne).toHaveBeenCalled();
     });
   });
 
