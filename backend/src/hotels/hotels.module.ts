@@ -1,12 +1,23 @@
+
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { HotelsService } from './hotels.service';
 import { HotelsController } from './hotels.controller';
-import { HotelRoomInventoryService } from './hotel-room-inventory.service';
 
-import { Hotel, HotelSchema } from './schemas/hotel.schema';
-import { Room, RoomSchema } from './schemas/room.schema';
+import {
+  HotelRoomInventoryService,
+} from './hotel-room-inventory.service';
+
+import {
+  Hotel,
+  HotelSchema,
+} from './schemas/hotel.schema';
+
+import {
+  Room,
+  RoomSchema,
+} from './schemas/room.schema';
 
 import {
   RoomAvailability,
@@ -18,7 +29,21 @@ import {
   HotelPolicySchema,
 } from './schemas/hotel-policy.schema';
 
-import { ROOM_INVENTORY } from '../hotel-bookings/rules/room-inventory.port';
+import {
+  ROOM_INVENTORY,
+} from '../hotel-bookings/rules/room-inventory.port';
+
+import {
+  HotelBookingsModule,
+} from '../hotel-bookings/hotel-bookings.module';
+
+import {
+  HotelBookingsService,
+} from '../hotel-bookings/hotel-bookings.service';
+
+import {
+  HOTEL_RESERVATION_READER,
+} from './hotels.service';
 
 @Module({
   imports: [
@@ -40,16 +65,27 @@ import { ROOM_INVENTORY } from '../hotel-bookings/rules/room-inventory.port';
         schema: HotelPolicySchema,
       },
     ]),
+
+    HotelBookingsModule,
   ],
 
-  controllers: [HotelsController],
+  controllers: [
+    HotelsController,
+  ],
 
   providers: [
     HotelsService,
+
     HotelRoomInventoryService,
+
     {
       provide: ROOM_INVENTORY,
       useExisting: HotelRoomInventoryService,
+    },
+
+    {
+      provide: HOTEL_RESERVATION_READER,
+      useExisting: HotelBookingsService,
     },
   ],
 
