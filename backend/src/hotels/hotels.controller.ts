@@ -12,6 +12,7 @@ import {
 } from '@nestjs/swagger';
 
 import { HotelsService } from './hotels.service';
+import { Public } from '../auth/decorators';
 
 @ApiTags('Hotels')
 @Controller('hotels')
@@ -24,6 +25,7 @@ export class HotelsController {
   // HTL-02: GET HOTEL DETAILS
   // =====================================
 
+  @Public()
   @Get(':id')
   @ApiOperation({
     summary: 'HTL-02: Get hotel details',
@@ -56,6 +58,7 @@ export class HotelsController {
   // HTL-03: GET HOTEL ROOMS
   // =====================================
 
+  @Public()
   @Get(':id/rooms')
   @ApiOperation({
     summary: 'HTL-03: Get rooms for a hotel',
@@ -90,6 +93,7 @@ export class HotelsController {
   // HTL-09 / HTL-10: GET HOTEL POLICIES
   // =====================================
 
+  @Public()
   @Get(':id/policies')
   @ApiOperation({
     summary: 'HTL-09/10: Get hotel policies',
