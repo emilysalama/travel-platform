@@ -6,8 +6,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import type Stripe from 'stripe';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { assertOwnerOrAdmin } from '../auth/ownership';
@@ -16,16 +16,17 @@ import {
   FlightBooking,
   FlightBookingDocument,
 } from '../flight-bookings/schemas/flight-booking.schema';
+import { Flight, FlightDocument } from '../flights/schemas/flight.schema';
 import {
   HotelBooking,
   HotelBookingDocument,
 } from '../hotel-bookings/schemas/hotel-booking.schema';
+import { CreatePaymentDto } from './dto/create-payment.dto';
 import {
   PaymentBookingType,
   RefundReason,
   RefundStatus,
 } from './enums/payment.enums';
-import { CreatePaymentDto } from './dto/create-payment.dto';
 import { Payment, PaymentDocument } from './schemas/payment.schema';
 import {
   PolicyAcceptance,
@@ -47,6 +48,14 @@ interface NormalizedBooking {
   expiresAt?: Date;
   reference?: string;
   policyAcceptedAt?: Date;
+  flightSegments?: Array<{ flightId: Types.ObjectId; cabinClass: string }>;
+  hotelId?: Types.ObjectId;
+}
+
+interface HotelPolicyLean {
+  checkInTime?: string;
+  checkOutTime?: string;
+  cancellationTiers?: CancellationTier[];
 }
 
 @Injectable()
@@ -62,8 +71,12 @@ export class PaymentsService {
     private readonly policyAcceptanceModel: Model<PolicyAcceptanceDocument>,
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel: Model<FlightBookingDocument>,
+    @InjectModel(Flight.name)
+    private readonly flightModel: Model<FlightDocument>,
     @InjectModel(HotelBooking.name)
     private readonly hotelBookingModel: Model<HotelBookingDocument>,
+    @InjectConnection()
+    private readonly connection: Connection,
     private readonly stripeService: StripeService,
   ) {}
 
@@ -93,6 +106,10 @@ export class PaymentsService {
         expiresAt: doc.expiresAt,
         reference: doc.bookingReference,
         policyAcceptedAt: doc.policyAcceptedAt,
+        flightSegments: doc.segments.map((s) => ({
+          flightId: s.flightId,
+          cabinClass: s.cabinClass,
+        })),
       };
     }
 
@@ -108,6 +125,7 @@ export class PaymentsService {
       expiresAt: doc.holdExpiresAt,
       reference: doc.reference,
       policyAcceptedAt: doc.policiesAcceptedAt,
+      hotelId: doc.hotelId,
     };
   }
 
@@ -124,8 +142,6 @@ export class PaymentsService {
 
   /**
    * PAY-02: Display provider policies before payment.
-   * Phase B (M2/M4): Once Airlines and Hotels schemas merge, populate real
-   * cancellation tiers, baggage rules, and check-in/check-out times here.
    */
   async getBookingPolicies(
     bookingType: PaymentBookingType,
@@ -143,31 +159,106 @@ export class PaymentsService {
       .lean()
       .exec();
 
+    const accepted = Boolean(acceptance || booking.policyAcceptedAt);
+    const acceptedAt =
+      acceptance?.acceptedAt ?? booking.policyAcceptedAt ?? null;
+
+    if (bookingType === PaymentBookingType.FLIGHT) {
+      const policies = await this.loadFlightPolicies(
+        booking.flightSegments ?? [],
+      );
+      return {
+        bookingType,
+        bookingId: booking.id,
+        accepted,
+        acceptedAt,
+        policies,
+      };
+    }
+
+    const policies = await this.loadHotelPolicies(booking.hotelId);
     return {
       bookingType,
       bookingId: booking.id,
-      accepted: Boolean(acceptance || booking.policyAcceptedAt),
-      acceptedAt: acceptance?.acceptedAt ?? booking.policyAcceptedAt ?? null,
-      // TODO(Phase B - M2/M4): Load real provider cancellation/baggage/check-in policies
-      policies:
-        bookingType === PaymentBookingType.FLIGHT
-          ? {
-              cancellationTiers: [],
-              baggagePolicy: null,
-              note: 'Awaiting Airlines module integration',
-            }
-          : {
-              cancellationTiers: [],
-              checkInTime: null,
-              checkOutTime: null,
-              note: 'Awaiting Hotels module integration',
-            },
+      accepted,
+      acceptedAt,
+      policies,
     };
   }
 
-  /**
-   * PAY-02: Record policy acceptance with a timestamp before payment.
-   */
+  private async loadFlightPolicies(
+    segments: Array<{ flightId: Types.ObjectId; cabinClass: string }>,
+  ) {
+    if (segments.length === 0) {
+      return { cancellationTiers: [], baggagePolicy: null };
+    }
+
+    const flights = await this.flightModel
+      .find({ _id: { $in: segments.map((s) => s.flightId) } })
+      .lean()
+      .exec();
+    const flightMap = new Map(flights.map((f) => [f._id.toString(), f]));
+
+    const outboundSeg = segments[0];
+    const outboundFlight = flightMap.get(outboundSeg.flightId.toString());
+
+    const cancellationTiers = (outboundFlight?.cancellationPolicy ?? [])
+      .map((t) => ({
+        daysBefore: t.daysBeforeDeparture,
+        refundPercentage: t.refundPercentage,
+      }))
+      .sort((a, b) => b.daysBefore - a.daysBefore);
+
+    const segmentBaggage = segments.map((seg, index) => {
+      const flight = flightMap.get(seg.flightId.toString());
+      const cabin = flight?.cabins.find(
+        (c) => String(c.cabinClass) === seg.cabinClass,
+      );
+      return {
+        segment: index === 0 ? 'outbound' : 'return',
+        flightNumber: flight?.flightNumber ?? null,
+        cabinClass: seg.cabinClass,
+        freeBaggageCount: cabin?.freeBaggageCount ?? 0,
+        baggageMaxWeightKg: cabin?.baggageMaxWeightKg ?? 0,
+        extraBagPrice: flight?.extraBagPrice ?? 0,
+        maxExtraBagsPerPassenger: flight?.maxExtraBagsPerPassenger ?? 0,
+      };
+    });
+
+    return {
+      cancellationTiers,
+      baggagePolicy: segmentBaggage[0] ?? null,
+      segmentBaggage,
+    };
+  }
+
+  private async loadHotelPolicies(hotelId?: Types.ObjectId) {
+    const policyModel = this.connection.models['HotelPolicy'];
+    if (!policyModel || !hotelId) {
+      return {
+        cancellationTiers: [],
+        checkInTime: null,
+        checkOutTime: null,
+        note: 'Awaiting HotelPolicy module integration',
+      };
+    }
+
+    const doc = (await policyModel
+      .findOne({ hotelId })
+      .lean()
+      .exec()) as HotelPolicyLean | null;
+
+    const cancellationTiers = [...(doc?.cancellationTiers ?? [])].sort(
+      (a, b) => b.daysBefore - a.daysBefore,
+    );
+
+    return {
+      cancellationTiers,
+      checkInTime: doc?.checkInTime ?? null,
+      checkOutTime: doc?.checkOutTime ?? null,
+    };
+  }
+
   async acceptPolicies(
     bookingType: PaymentBookingType,
     bookingId: string,
@@ -211,9 +302,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-01: Create a Stripe PaymentIntent for a Pending Payment booking.
-   */
   async createPayment(dto: CreatePaymentDto, user: AuthUser) {
     const booking = await this.getBookingOrThrow(
       dto.bookingType,
@@ -244,7 +332,6 @@ export class PaymentsService {
       throw new ConflictException('This booking has already been paid');
     }
 
-    // If an active unpaid PaymentIntent already exists, reuse it cleanly
     if (
       existing &&
       [
@@ -312,9 +399,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-01: Retry a failed/unpaid payment while the hold is still active.
-   */
   async retryPayment(paymentId: string, user: AuthUser) {
     const paymentObjectId = this.assertValidObjectId(paymentId, 'payment ID');
     const payment = await this.paymentModel.findById(paymentObjectId).exec();
@@ -357,7 +441,6 @@ export class PaymentsService {
       };
     }
 
-    // Previous PI was canceled; issue a fresh one
     const freshPi = await this.stripeService.createPaymentIntent({
       amountMajorUnits: booking.totalAmount,
       currency: PLATFORM_CURRENCY,
@@ -384,9 +467,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-01: Inspect payment status (no raw card data stored).
-   */
   async getPaymentById(paymentId: string, user: AuthUser) {
     const paymentObjectId = this.assertValidObjectId(paymentId, 'payment ID');
     const payment = await this.paymentModel
@@ -410,9 +490,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-01: Stripe webhook endpoint handler (verifies signature & confirms bookings).
-   */
   async handleWebhook(
     rawBody: Buffer | undefined,
     signature: string | undefined,
@@ -430,8 +507,7 @@ export class PaymentsService {
 
     switch (event.type) {
       case 'payment_intent.succeeded': {
-        const pi = event.data.object;
-        await this.onPaymentSucceeded(pi);
+        await this.onPaymentSucceeded(event.data.object);
         break;
       }
       case 'payment_intent.payment_failed': {
@@ -486,10 +562,6 @@ export class PaymentsService {
       await payment.save();
     }
 
-    // Confirm booking atomically ONLY if it is still Pending Payment.
-    // TODO(Phase B - M3/M5/M8): Replace these direct model transitions with
-    // FlightBookingsService.confirmBooking() / HotelBookingsService.confirmBooking()
-    // so held inventory converts, hotel reference generates, and M8 sends notifications.
     const now = new Date();
     if (payment.bookingType === PaymentBookingType.FLIGHT) {
       await this.flightBookingModel.findOneAndUpdate(
@@ -514,11 +586,10 @@ export class PaymentsService {
         },
       );
     }
+
+    // TODO(Phase B - M8): Send booking confirmation notification once NotificationsModule is merged
   }
 
-  /**
-   * PAY-03: Issue a Stripe refund for a cancelled booking (called by M2/M3/M5).
-   */
   async issueRefund(params: {
     bookingType: PaymentBookingType;
     bookingId: string;
@@ -596,7 +667,7 @@ export class PaymentsService {
       await refundDoc.save();
     }
 
-    // TODO(Phase B - M8): Send in-app notification for refund status
+    // TODO(Phase B - M8): Send refund notification once NotificationsModule is merged
 
     return {
       refundRequired: true,
@@ -606,9 +677,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-03: Get refund status by refund ID.
-   */
   async getRefundById(refundId: string, user: AuthUser) {
     const objectId = this.assertValidObjectId(refundId, 'refund ID');
     const refund = await this.refundModel.findById(objectId).lean().exec();
@@ -632,9 +700,6 @@ export class PaymentsService {
     };
   }
 
-  /**
-   * PAY-03 helper for M3/M5 booking detail responses.
-   */
   async getRefundByBooking(bookingType: PaymentBookingType, bookingId: string) {
     if (!Types.ObjectId.isValid(bookingId)) return null;
     return this.refundModel

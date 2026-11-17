@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 import { FlightBookingsModule } from '../flight-bookings/flight-bookings.module';
+import { FlightsModule } from '../flights/flights.module';
 import { HotelBookingsModule } from '../hotel-bookings/hotel-bookings.module';
 import { UsersModule } from '../users/users.module';
 import { AdminBookingsController } from './admin-bookings.controller';
@@ -23,6 +24,7 @@ import { StripeService } from './stripe.service';
     ConfigModule,
     ScheduleModule.forRoot(),
     UsersModule,
+    FlightsModule,
     FlightBookingsModule,
     HotelBookingsModule,
     MongooseModule.forFeature([
