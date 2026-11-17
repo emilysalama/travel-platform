@@ -1,14 +1,20 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Res } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import type { AuthUser } from '../auth/auth-user.interface';
+import { clearAuthCookies } from '../auth/auth.cookies';
 import { CurrentUser } from '../auth/decorators';
+import { DeactivateAccountDto } from './dto/deactivate-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
 
@@ -35,5 +41,25 @@ export class UsersController {
   @ApiUnauthorizedResponse({ description: 'Not logged in' })
   updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateMe(user.id, dto);
+  }
+
+  // ACC-12
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Deactivate my account after confirming my password (ACC-12). Blocked while I have upcoming Confirmed bookings',
+  })
+  @ApiNoContentResponse({ description: 'Account deactivated; all sessions ended' })
+  @ApiBadRequestResponse({ description: 'Wrong password' })
+  @ApiForbiddenResponse({ description: 'Only registered users can deactivate their own account' })
+  @ApiConflictResponse({ description: 'Upcoming Confirmed bookings exist' })
+  async deactivateMe(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeactivateAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.usersService.deactivateMe(user.id, dto);
+    clearAuthCookies(res);
   }
 }

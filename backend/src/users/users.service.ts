@@ -1,8 +1,18 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { AccountStatus } from '../common/enums';
+import * as bcrypt from 'bcrypt';
+import { Model, Types } from 'mongoose';
+import { AccountStatus, BookingStatus, Role } from '../common/enums';
+import { FlightBooking, FlightBookingDocument } from '../flight-bookings/schemas/flight-booking.schema';
+import { HotelBooking, HotelBookingDocument } from '../hotel-bookings/schemas/hotel-booking.schema';
 import { Country, CountryDocument } from '../reference/schemas/country.schema';
+import { DeactivateAccountDto } from './dto/deactivate-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { User, UserDocument } from './schemas/user.schema';
 
@@ -11,6 +21,8 @@ export class UsersService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(Country.name) private readonly countryModel: Model<CountryDocument>,
+    @InjectModel(FlightBooking.name) private readonly flightBookingModel: Model<FlightBookingDocument>,
+    @InjectModel(HotelBooking.name) private readonly hotelBookingModel: Model<HotelBookingDocument>,
   ) {}
 
   // GET /users/me
@@ -64,6 +76,62 @@ export class UsersService {
     );
     if (!user) throw new UnauthorizedException('Invalid or expired session');
     return this.toProfile(user);
+  }
+
+  // ACC-12: a registered user deactivates their own account (confirmed with their password).
+  // Blocked while they still have upcoming Confirmed bookings (flights not yet departed, stays not yet over).
+  async deactivateMe(userId: string, dto: DeactivateAccountDto): Promise<void> {
+    const user = await this.userModel.findById(userId).select('+passwordHash');
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+    if (user.role !== Role.USER) {
+      throw new ForbiddenException('Only registered users can deactivate their own account');
+    }
+    if (!(await bcrypt.compare(dto.password, user.passwordHash))) {
+      throw new BadRequestException({
+        message: 'Password is incorrect',
+        errors: [{ field: 'password', message: 'Password is incorrect' }],
+      });
+    }
+
+    const now = new Date();
+    const [flights, hotels] = await Promise.all([
+      this.flightBookingModel.countDocuments({
+        user: user._id,
+        status: BookingStatus.CONFIRMED,
+        'segments.departureTime': { $gt: now },
+      }),
+      this.hotelBookingModel.countDocuments({
+        userId: user._id,
+        status: BookingStatus.CONFIRMED,
+        checkOut: { $gt: now },
+      }),
+    ]);
+    if (flights + hotels > 0) {
+      const message =
+        'You have upcoming confirmed bookings. Cancel them before deactivating your account.';
+      throw new ConflictException({
+        message,
+        errors: [
+          { field: 'bookings', message: `${flights} flight booking(s) and ${hotels} hotel booking(s) are still upcoming` },
+        ],
+      });
+    }
+
+    // Keeps all data (bookings, posts, itineraries) but ends every session; login is refused from now on
+    const updated = await this.userModel.findOneAndUpdate(
+      { _id: user._id, role: Role.USER, status: AccountStatus.ACTIVE },
+      { $set: { status: AccountStatus.DEACTIVATED, refreshTokens: [] } },
+    );
+    if (!updated) throw new UnauthorizedException('Invalid or expired session');
+  }
+
+  // For other modules (posts, public itineraries): ids of deactivated users, to hide their content (ACC-12)
+  async deactivatedUserIds(): Promise<Types.ObjectId[]> {
+    return (await this.userModel.distinct('_id', {
+      status: AccountStatus.DEACTIVATED,
+    })) as unknown as Types.ObjectId[];
   }
 
   private toProfile(user: UserDocument) {
