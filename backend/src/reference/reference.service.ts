@@ -28,7 +28,38 @@ export class ReferenceService {
   ) {}
 
   async getAirports() {
-    return this.airportModel.find().sort({ iataCode: 1 }).lean().exec();
+    const airports = await this.airportModel
+      .find()
+      .sort({ iataCode: 1 })
+      .lean()
+      .exec();
+
+    const cityIds = [...new Set(airports.map((airport) => airport.cityId))];
+    const countryCodes = [
+      ...new Set(airports.map((airport) => airport.countryCode)),
+    ];
+    const [cities, countries] = await Promise.all([
+      this.cityModel
+        .find({ cityId: { $in: cityIds } })
+        .lean()
+        .exec(),
+      this.countryModel
+        .find({ code: { $in: countryCodes } })
+        .lean()
+        .exec(),
+    ]);
+    const cityNames = new Map(cities.map((city) => [city.cityId, city.name]));
+    const countryNames = new Map(
+      countries.map((country) => [country.code, country.name]),
+    );
+
+    return airports.map((airport) => ({
+      iataCode: airport.iataCode,
+      name: airport.name,
+      city: cityNames.get(airport.cityId) ?? airport.cityId,
+      country: countryNames.get(airport.countryCode) ?? airport.countryCode,
+      timeZone: airport.timeZone,
+    }));
   }
 
   async getAirportByCode(iataCode: string) {
@@ -47,12 +78,10 @@ export class ReferenceService {
   }
 
   async getCurrencies(): Promise<string[]> {
-  const currencies = await this.countryModel
-    .distinct('currency')
-    .exec();
+    const currencies = await this.countryModel.distinct('currency').exec();
 
-  return currencies.sort();
-}
+    return currencies.sort();
+  }
   async getAttractions() {
     return this.attractionModel
       .find()

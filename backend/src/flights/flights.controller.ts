@@ -1,6 +1,21 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Public } from '../auth/decorators';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { ACCESS_COOKIE } from '../common/constants';
+import { Role } from '../common/enums';
+import { CurrentUser, Public, Roles } from '../auth/decorators';
+import type { AuthUser } from '../auth/auth-user.interface';
+import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightsService } from './flights.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
@@ -9,6 +24,21 @@ import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 @Controller('flights')
 export class FlightsController {
   constructor(private readonly flightsService: FlightsService) {}
+
+  @Post()
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Create a flight for the moderator’s airline (FLT-03)' })
+  @ApiCreatedResponse({ description: 'Flight created with times stored in UTC' })
+  @ApiBadRequestResponse({ description: 'Invalid airports, times, or chronology' })
+  @ApiConflictResponse({ description: 'Flight number already used for that local date' })
+  @ApiNotFoundResponse({ description: 'Assigned airline not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only the assigned airline moderator may create flights' })
+  create(@Body() dto: CreateFlightDto, @CurrentUser() user: AuthUser) {
+    // The airline is derived from the authenticated user, never from the body.
+    return this.flightsService.createFlight(dto, user);
+  }
 
   @Public()
   @Get('search')

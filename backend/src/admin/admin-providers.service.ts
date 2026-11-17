@@ -1,0 +1,270 @@
+
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import * as bcrypt from 'bcrypt';
+import { Model, Types } from 'mongoose';
+
+import { BCRYPT_ROUNDS } from '../common/constants';
+import {
+  AccountStatus,
+  ProviderType,
+  Role,
+} from '../common/enums';
+
+import {
+  User,
+  UserDocument,
+} from '../users/schemas/user.schema';
+
+import { Hotel } from '../hotels/schemas/hotel.schema';
+import { Airline } from '../airlines/schemas/airline.schema';
+
+import {
+  CreateProviderModeratorDto,
+} from './dto/create-provider-moderator.dto';
+
+import {
+  generateTemporaryPassword,
+} from './admin-accounts.service';
+
+@Injectable()
+export class AdminProvidersService {
+  constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
+
+    @InjectModel(Hotel.name)
+    private readonly hotelModel: Model<Hotel>,
+
+    @InjectModel(Airline.name)
+    private readonly airlineModel: Model<Airline>,
+  ) {}
+
+  // ==========================================
+  // ACC-13 — CREATE PROVIDER MODERATOR
+  // ==========================================
+
+  async createModerator(dto: CreateProviderModeratorDto) {
+    const {
+      name,
+      email,
+      providerType,
+      providerId,
+    } = dto;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(providerId)) {
+      throw new BadRequestException(
+        'Invalid provider ID',
+      );
+    }
+
+    if (providerType === ProviderType.HOTEL) {
+      const hotel = await this.hotelModel
+        .findById(providerId)
+        .exec();
+
+      if (!hotel) {
+        throw new NotFoundException(
+          'Hotel not found',
+        );
+      }
+
+      if (!hotel.isActive) {
+        throw new ConflictException(
+          'Cannot assign a moderator to an inactive hotel',
+        );
+      }
+    } else if (providerType === ProviderType.AIRLINE) {
+      const airline = await this.airlineModel
+        .findById(providerId)
+        .exec();
+
+      if (!airline) {
+        throw new NotFoundException(
+          'Airline not found',
+        );
+      }
+    } else {
+      throw new BadRequestException(
+        'Invalid provider type',
+      );
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await this.userModel
+      .findOne({ email: normalizedEmail })
+      .exec();
+
+    if (existingUser) {
+      throw new ConflictException(
+        'An account with this email already exists',
+      );
+    }
+
+    const role =
+      providerType === ProviderType.HOTEL
+        ? Role.HOTEL_MODERATOR
+        : Role.AIRLINE_MODERATOR;
+
+    const temporaryPassword = generateTemporaryPassword();
+
+    const passwordHash = await bcrypt.hash(
+      temporaryPassword,
+      BCRYPT_ROUNDS,
+    );
+
+    try {
+      const moderator = await this.userModel.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role,
+        status: AccountStatus.ACTIVE,
+        providerType,
+        providerId: new Types.ObjectId(providerId),
+        mustChangePassword: true,
+        failedLoginAttempts: 0,
+        refreshTokens: [],
+      });
+
+      return {
+        id: moderator._id.toString(),
+        name: moderator.name,
+        email: moderator.email,
+        role: moderator.role,
+        status: moderator.status,
+        providerType: moderator.providerType,
+        providerId: moderator.providerId?.toString(),
+        mustChangePassword: moderator.mustChangePassword,
+        temporaryPassword,
+      };
+    } catch (error: unknown) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 11000
+      ) {
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  // ==========================================
+  // ACC-15 — HOTEL PROVIDER MANAGEMENT
+  // ==========================================
+
+  private validateHotelId(hotelId: string): void {
+    if (!/^[0-9a-fA-F]{24}$/.test(hotelId)) {
+      throw new BadRequestException(
+        'Invalid hotel ID',
+      );
+    }
+  }
+
+  async deactivateHotel(hotelId: string) {
+    this.validateHotelId(hotelId);
+
+    const hotel = await this.hotelModel
+      .findById(hotelId)
+      .exec();
+
+    if (!hotel) {
+      throw new NotFoundException(
+        'Hotel not found',
+      );
+    }
+
+    if (!hotel.isActive) {
+      throw new ConflictException(
+        'Hotel is already deactivated',
+      );
+    }
+
+    const updatedHotel = await this.hotelModel
+      .findOneAndUpdate(
+        {
+          _id: hotelId,
+          isActive: true,
+        },
+        {
+          $set: { isActive: false },
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      )
+      .exec();
+
+    if (!updatedHotel) {
+      throw new ConflictException(
+        'Hotel status changed. Please try again',
+      );
+    }
+
+    return {
+      message: 'Hotel deactivated successfully',
+      hotelId: updatedHotel._id.toString(),
+      isActive: updatedHotel.isActive,
+    };
+  }
+
+  async reactivateHotel(hotelId: string) {
+    this.validateHotelId(hotelId);
+
+    const hotel = await this.hotelModel
+      .findById(hotelId)
+      .exec();
+
+    if (!hotel) {
+      throw new NotFoundException(
+        'Hotel not found',
+      );
+    }
+
+    if (hotel.isActive) {
+      throw new ConflictException(
+        'Hotel is already active',
+      );
+    }
+
+    const updatedHotel = await this.hotelModel
+      .findOneAndUpdate(
+        {
+          _id: hotelId,
+          isActive: false,
+        },
+        {
+          $set: { isActive: true },
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      )
+      .exec();
+
+    if (!updatedHotel) {
+      throw new ConflictException(
+        'Hotel status changed. Please try again',
+      );
+    }
+
+    return {
+      message: 'Hotel reactivated successfully',
+      hotelId: updatedHotel._id.toString(),
+      isActive: updatedHotel.isActive,
+    };
+  }
+}
