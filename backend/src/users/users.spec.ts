@@ -50,7 +50,7 @@ describe('UsersService', () => {
       findOneAndUpdate: jest.fn().mockImplementation(async () => user),
     };
     countryModel = { exists: jest.fn().mockResolvedValue({ _id: 'c1' }) };
-    service = new UsersService(userModel, countryModel);
+    service = new UsersService(userModel, countryModel, {} as any, {} as any);
   });
 
   it('getMe returns the profile without secrets', async () => {
