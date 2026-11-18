@@ -32,6 +32,8 @@ import {
   ROOM_INVENTORY,
 } from './rules/room-inventory.port';
 
+import { HotelBookingsController } from './hotel-bookings.controller';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -54,6 +56,7 @@ import {
     ]),
   ],
 
+  controllers: [HotelBookingsController],
   providers: [
     HotelRoomInventoryService,
 
