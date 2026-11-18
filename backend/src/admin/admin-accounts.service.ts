@@ -18,6 +18,8 @@ import { ListAccountsQueryDto } from './dto/list-accounts-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+import { AuditService } from '../audit/audit.service';
+import { AuditAction, AuditTargetType } from '../audit/schemas/audit-log.schema';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 const DIGITS = '23456789';
@@ -42,6 +44,7 @@ export class AdminAccountsService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @Optional() private readonly notificationsService?: NotificationsService,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   // ACC-14
@@ -74,16 +77,16 @@ export class AdminAccountsService {
   }
 
   // ACC-15 (moderators) + ACC-16 (users). Sessions are revoked so a suspended account is logged out everywhere.
-  suspend(id: string) {
-    return this.changeStatus(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED);
+  suspend(id: string, adminId?: string) {
+    return this.changeStatus(id, AccountStatus.ACTIVE, AccountStatus.SUSPENDED, adminId);
   }
 
-  reactivate(id: string) {
-    return this.changeStatus(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE);
+  reactivate(id: string, adminId?: string) {
+    return this.changeStatus(id, AccountStatus.SUSPENDED, AccountStatus.ACTIVE, adminId);
   }
 
   // ACC-07a: reset a user's or moderator's password to a temporary one
-  async resetPassword(id: string, dto: ResetPasswordDto) {
+  async resetPassword(id: string, dto: ResetPasswordDto, adminId?: string) {
     this.assertId(id);
     const generated = dto.temporaryPassword === undefined;
     const temporaryPassword = dto.temporaryPassword ?? generateTemporaryPassword();
@@ -106,6 +109,17 @@ export class AdminAccountsService {
       throw new ConflictException('Account is deactivated');
     }
 
+    if (adminId && this.auditService) {
+      this.assertId(adminId);
+      await this.auditService.recordAdminAction({
+        actorId: new Types.ObjectId(adminId),
+        action: AuditAction.ACCOUNT_PASSWORD_RESET,
+        targetType: AuditTargetType.USER,
+        targetId: new Types.ObjectId(id),
+        details: { mustChangePassword: true, temporaryPasswordGenerated: generated },
+      });
+    }
+
     // The generated password is returned once; a password the admin chose is not echoed back
     return { id, mustChangePassword: true, ...(generated ? { temporaryPassword } : {}) };
   }
@@ -114,6 +128,7 @@ export class AdminAccountsService {
     id: string,
     from: AccountStatus,
     to: AccountStatus,
+    adminId?: string,
   ) {
     this.assertId(id);
     const user = await this.userModel.findOneAndUpdate(
@@ -122,6 +137,18 @@ export class AdminAccountsService {
       { new: true },
     );
     if (user) {
+      if (adminId && this.auditService) {
+        this.assertId(adminId);
+        await this.auditService.recordAdminAction({
+          actorId: new Types.ObjectId(adminId),
+          action: to === AccountStatus.SUSPENDED
+            ? AuditAction.ACCOUNT_SUSPENDED
+            : AuditAction.ACCOUNT_REACTIVATED,
+          targetType: AuditTargetType.USER,
+          targetId: user._id as Types.ObjectId,
+          details: { fromStatus: from, toStatus: to },
+        });
+      }
       if (to === AccountStatus.SUSPENDED) {
         await this.notificationsService?.createForUser({
           recipientId: user._id as Types.ObjectId,

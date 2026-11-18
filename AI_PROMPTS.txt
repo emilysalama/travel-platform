@@ -512,3 +512,14 @@ Ensure a refund notification is sent both when issueRefund creates a refund and 
 How the output was used:
 Factored refund notification formatting into PaymentsService.notifyRefundStatus and used a status-guarded findOneAndUpdate in the charge.refund.updated webhook handler so only actual status changes send a follow-up notification.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-07, ACC-07a, ACC-15, ACC-16, GEN-10
+Prompt:
+Complete GEN-07 audit coverage for existing admin account and hotel-provider actions. Pass the authenticated admin ID from controllers, record suspend/reactivate/password-reset and provider status changes through AuditService, preserve existing audit endpoint and report moderation logs, and never store temporary passwords.
+How the output was used:
+Wired AuditService into the admin module, passed AuthUser.id to the account and provider services, logged account suspend/reactivate/password reset and hotel deactivate/reactivate events with target and status details, added ACCOUNT_PASSWORD_RESET, and retained report-resolution/content-moderation audit records. Updated the provider controller's method-call expectation for the added actor ID.
+================================================

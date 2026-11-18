@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from '../users/users.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AuditModule } from '../audit/audit.module';
 import { Hotel, HotelSchema } from '../hotels/schemas/hotel.schema';
 import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
 import { HotelBooking, HotelBookingSchema } from '../hotel-bookings/schemas/hotel-booking.schema';
@@ -14,6 +15,7 @@ import { AdminProvidersService } from './admin-providers.service';
   imports: [
     UsersModule,
     NotificationsModule,
+    AuditModule,
     MongooseModule.forFeature([
       { name: Hotel.name, schema: HotelSchema },
       { name: Airline.name, schema: AirlineSchema },

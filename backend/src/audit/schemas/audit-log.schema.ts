@@ -7,6 +7,7 @@ export enum AuditAction {
   ACCOUNT_SUSPENDED = 'account_suspended',
   ACCOUNT_REACTIVATED = 'account_reactivated',
   ACCOUNT_DELETED = 'account_deleted',
+  ACCOUNT_PASSWORD_RESET = 'account_password_reset',
   PROVIDER_DEACTIVATED = 'provider_deactivated',
   PROVIDER_REACTIVATED = 'provider_reactivated',
   PROVIDER_DELETED = 'provider_deleted',

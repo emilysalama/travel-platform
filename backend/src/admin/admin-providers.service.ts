@@ -28,6 +28,8 @@ import { Airline } from '../airlines/schemas/airline.schema';
 import { HotelBooking, HotelBookingDocument } from '../hotel-bookings/schemas/hotel-booking.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+import { AuditService } from '../audit/audit.service';
+import { AuditAction, AuditTargetType } from '../audit/schemas/audit-log.schema';
 
 import {
   CreateProviderModeratorDto,
@@ -55,6 +57,9 @@ export class AdminProvidersService {
 
     @Optional()
     private readonly notificationsService?: NotificationsService,
+
+    @Optional()
+    private readonly auditService?: AuditService,
   ) {}
 
   // ==========================================
@@ -184,7 +189,7 @@ export class AdminProvidersService {
     }
   }
 
-  async deactivateHotel(hotelId: string) {
+  async deactivateHotel(hotelId: string, adminId?: string) {
     this.validateHotelId(hotelId);
 
     const hotel = await this.hotelModel
@@ -225,6 +230,16 @@ export class AdminProvidersService {
       );
     }
 
+    if (adminId && this.auditService) {
+      await this.auditService.recordAdminAction({
+        actorId: new Types.ObjectId(adminId),
+        action: AuditAction.PROVIDER_DEACTIVATED,
+        targetType: AuditTargetType.HOTEL,
+        targetId: updatedHotel._id as Types.ObjectId,
+        details: { isActive: false },
+      });
+    }
+
     await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, false);
 
     return {
@@ -234,7 +249,7 @@ export class AdminProvidersService {
     };
   }
 
-  async reactivateHotel(hotelId: string) {
+  async reactivateHotel(hotelId: string, adminId?: string) {
     this.validateHotelId(hotelId);
 
     const hotel = await this.hotelModel
@@ -273,6 +288,16 @@ export class AdminProvidersService {
       throw new ConflictException(
         'Hotel status changed. Please try again',
       );
+    }
+
+    if (adminId && this.auditService) {
+      await this.auditService.recordAdminAction({
+        actorId: new Types.ObjectId(adminId),
+        action: AuditAction.PROVIDER_REACTIVATED,
+        targetType: AuditTargetType.HOTEL,
+        targetId: updatedHotel._id as Types.ObjectId,
+        details: { isActive: true },
+      });
     }
 
     await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, true);
