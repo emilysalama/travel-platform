@@ -10,7 +10,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Role } from '../common/enums';
-import { Roles } from '../auth/decorators';
+import { CurrentUser, Roles } from '../auth/decorators';
+import type { AuthUser } from '../auth/auth-user.interface';
 import { AdminAccountsService } from './admin-accounts.service';
 import { ListAccountsQueryDto } from './dto/list-accounts-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -38,8 +39,8 @@ export class AdminAccountsController {
   @ApiNotFoundResponse({ description: 'Account not found' })
   @ApiForbiddenResponse({ description: 'Admins only; admin accounts cannot be suspended' })
   @ApiConflictResponse({ description: 'Already suspended, or account is deactivated' })
-  suspend(@Param('id') id: string) {
-    return this.accounts.suspend(id);
+  suspend(@Param('id') id: string, @CurrentUser() admin: AuthUser) {
+    return this.accounts.suspend(id, admin.id);
   }
 
   // ACC-15, ACC-16
@@ -49,8 +50,8 @@ export class AdminAccountsController {
   @ApiNotFoundResponse({ description: 'Account not found' })
   @ApiForbiddenResponse({ description: 'Admins only' })
   @ApiConflictResponse({ description: 'Not suspended, or account is deactivated' })
-  reactivate(@Param('id') id: string) {
-    return this.accounts.reactivate(id);
+  reactivate(@Param('id') id: string, @CurrentUser() admin: AuthUser) {
+    return this.accounts.reactivate(id, admin.id);
   }
 
   // ACC-07a
@@ -65,7 +66,11 @@ export class AdminAccountsController {
   @ApiNotFoundResponse({ description: 'Account not found' })
   @ApiForbiddenResponse({ description: 'Admins only; admin passwords cannot be reset here' })
   @ApiConflictResponse({ description: 'Account is deactivated' })
-  resetPassword(@Param('id') id: string, @Body() dto: ResetPasswordDto) {
-    return this.accounts.resetPassword(id, dto);
+  resetPassword(
+    @Param('id') id: string,
+    @Body() dto: ResetPasswordDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.accounts.resetPassword(id, dto, admin.id);
   }
 }
