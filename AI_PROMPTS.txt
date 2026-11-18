@@ -299,3 +299,13 @@ Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allo
 How the output was used:
 Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-17, HTL-20, ACC-11, HTL-23
+Prompt:
+Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated “my reservations” list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
+How the output was used:
+Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
