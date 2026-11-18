@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { CurrentUser } from '../auth/decorators';
+import { Role } from '../common/enums';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { ItinerariesService } from './itineraries.service';
@@ -31,10 +32,10 @@ export class ItinerariesController {
   // NOTE: later, GET 'public/search' and 'public/:id' must be declared ABOVE ':id'
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get one of my itineraries (ITN-03)' })
-  @ApiResponse({ status: 404, description: 'Not found, or not yours' })
+  @ApiOperation({ summary: 'Get one of my itineraries; admins may view hidden reported itineraries (ITN-03, GEN-10)' })
+  @ApiResponse({ status: 404, description: 'Not found, or not visible to this account' })
   findOne(@CurrentUser() user: AuthUser, @Param('id', ParseObjectIdPipe) id: string) {
-    return this.service.findOne(id, user.id);
+    return this.service.findOne(id, user.id, user.role === Role.ADMIN);
   }
 
   @Patch(':id')

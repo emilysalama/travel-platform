@@ -20,7 +20,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-import { Roles } from '../auth/decorators';
+import { CurrentUser, Roles } from '../auth/decorators';
+import type { AuthUser } from '../auth/auth-user.interface';
 import { Role } from '../common/enums';
 
 import {
@@ -107,8 +108,9 @@ export class AdminProvidersController {
   })
   deactivateHotel(
     @Param('id') hotelId: string,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.deactivateHotel(hotelId);
+    return this.providers.deactivateHotel(hotelId, admin.id);
   }
 
   // ==========================================
@@ -144,7 +146,8 @@ export class AdminProvidersController {
   })
   reactivateHotel(
     @Param('id') hotelId: string,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.reactivateHotel(hotelId);
+    return this.providers.reactivateHotel(hotelId, admin.id);
   }
 }
