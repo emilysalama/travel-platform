@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
@@ -27,6 +29,8 @@ import type { AuthUser } from '../auth/auth-user.interface';
 import { PassengerType } from './enums/passenger-type.enum';
 import { RefundStatus } from './enums/refund-status.enum';
 import { calculateRefund } from '../payments/utils/refund-calculator';
+import { PaymentsService } from '../payments/payments.service';
+import { PaymentBookingType } from '../payments/enums/payment.enums';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
 
@@ -38,6 +42,9 @@ export class FlightBookingsService {
     @InjectModel(Flight.name)
     private readonly flightModel: Model<FlightDocument>,
     @Optional() private readonly notificationsService?: NotificationsService,
+    @Optional()
+    @Inject(forwardRef(() => PaymentsService))
+    private readonly paymentsService?: PaymentsService,
   ) {}
 
   /**
@@ -421,6 +428,18 @@ export class FlightBookingsService {
     };
 
     const saved = await booking.save();
+
+    if (this.paymentsService && refundResult.refundAmount > 0) {
+      await this.paymentsService.issueRefund({
+        bookingType: PaymentBookingType.FLIGHT,
+        bookingId: String(saved._id),
+        userId: user.id,
+        totalAmount: saved.totalAmount,
+        eventDate: earliestDeparture,
+        tiers,
+        isProviderCancellation: false,
+      });
+    }
     await this.notificationsService?.createForUser({
       recipientId: saved.user,
       type: NotificationType.BOOKING_CANCELLED,
