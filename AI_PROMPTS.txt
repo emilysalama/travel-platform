@@ -563,3 +563,13 @@ Asked for help wiring M8's NotificationsService (createForUser) for booking conf
 How the output was used:
 Updated PaymentsModule, PaymentsService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
 ================================================
+================================================
+Date: 2026-11-18
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-14, ITN-16
+Prompt:
+Help me build budget entries per day and intercity transport costs for itineraries in NestJS: four-category budget enum, amount and currency validation against the seeded currency list, ownership checks through the parent itinerary, and cascade deletes.
+How the output was used:
+Used the generated schemas, DTOs, service and controller as a starting point and reviewed them. Amounts are stored in the currency the user entered and are only converted in the budget summary (next PR). Currency codes are validated against ReferenceService.getCurrencies() instead of a hardcoded list. Deleting a day, or an itinerary, also deletes its budget entries and transport costs. Tested in Swagger: create, update, delete, invalid category, amount and currency (400), 404 for another user, and the cascade.
+================================================

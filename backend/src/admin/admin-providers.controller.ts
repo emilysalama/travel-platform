@@ -42,7 +42,7 @@ export class AdminProvidersController {
   ) {}
 
   // ==========================================
-  // ACC-13 — CREATE PROVIDER MODERATOR
+  // ACC-13 - CREATE PROVIDER MODERATOR
   // ==========================================
 
   @Post('moderators')
@@ -60,7 +60,7 @@ export class AdminProvidersController {
   })
   @ApiConflictResponse({
     description:
-      'Email already registered or hotel inactive',
+      'Email already registered or provider inactive',
   })
   @ApiNotFoundResponse({
     description:
@@ -76,13 +76,12 @@ export class AdminProvidersController {
   }
 
   // ==========================================
-  // ACC-15 — DEACTIVATE HOTEL PROVIDER
+  // ACC-15 - DEACTIVATE HOTEL PROVIDER
   // ==========================================
 
   @Patch('providers/hotel/:id/deactivate')
   @ApiOperation({
-    summary:
-      'Deactivate a hotel provider (ACC-15)',
+    summary: 'Deactivate a hotel provider (ACC-15)',
     description:
       'Stops the hotel from accepting new reservations. Existing reservations are preserved.',
   })
@@ -91,8 +90,7 @@ export class AdminProvidersController {
     description: 'MongoDB ID of the hotel',
   })
   @ApiOkResponse({
-    description:
-      'Hotel deactivated successfully',
+    description: 'Hotel deactivated successfully',
   })
   @ApiBadRequestResponse({
     description: 'Invalid hotel ID',
@@ -114,23 +112,21 @@ export class AdminProvidersController {
   }
 
   // ==========================================
-  // ACC-15 — REACTIVATE HOTEL PROVIDER
+  // ACC-15 - REACTIVATE HOTEL PROVIDER
   // ==========================================
 
   @Patch('providers/hotel/:id/reactivate')
   @ApiOperation({
-    summary:
-      'Reactivate a hotel provider (ACC-15)',
+    summary: 'Reactivate a hotel provider (ACC-15)',
     description:
-      'Allows an active hotel to become bookable again, subject to room availability.',
+      'Allows the hotel to become bookable again, subject to room availability.',
   })
   @ApiParam({
     name: 'id',
     description: 'MongoDB ID of the hotel',
   })
   @ApiOkResponse({
-    description:
-      'Hotel reactivated successfully',
+    description: 'Hotel reactivated successfully',
   })
   @ApiBadRequestResponse({
     description: 'Invalid hotel ID',
@@ -149,5 +145,75 @@ export class AdminProvidersController {
     @CurrentUser() admin: AuthUser,
   ) {
     return this.providers.reactivateHotel(hotelId, admin.id);
+  }
+
+  // ==========================================
+  // ACC-15 - DEACTIVATE AIRLINE PROVIDER
+  // ==========================================
+
+  @Patch('providers/airline/:id/deactivate')
+  @ApiOperation({
+    summary: 'Deactivate an airline provider (ACC-15)',
+    description:
+      'Sets the airline to inactive. Flight creation and booking restrictions require coordinated FLT integration.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'MongoDB ID of the airline',
+  })
+  @ApiOkResponse({
+    description: 'Airline deactivated successfully',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid airline ID',
+  })
+  @ApiNotFoundResponse({
+    description: 'Airline not found',
+  })
+  @ApiConflictResponse({
+    description: 'Airline is already deactivated',
+  })
+  @ApiForbiddenResponse({
+    description: 'Admins only',
+  })
+  deactivateAirline(
+    @Param('id') airlineId: string,
+  ) {
+    return this.providers.deactivateAirline(airlineId);
+  }
+
+  // ==========================================
+  // ACC-15 - REACTIVATE AIRLINE PROVIDER
+  // ==========================================
+
+  @Patch('providers/airline/:id/reactivate')
+  @ApiOperation({
+    summary: 'Reactivate an airline provider (ACC-15)',
+    description:
+      'Sets the airline to active again.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'MongoDB ID of the airline',
+  })
+  @ApiOkResponse({
+    description: 'Airline reactivated successfully',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid airline ID',
+  })
+  @ApiNotFoundResponse({
+    description: 'Airline not found',
+  })
+  @ApiConflictResponse({
+    description: 'Airline is already active',
+  })
+  @ApiForbiddenResponse({
+    description: 'Admins only',
+  })
+  reactivateAirline(
+    @Param('id') airlineId: string,
+  ) {
+    return this.providers.reactivateAirline(airlineId);
   }
 }

@@ -5,8 +5,10 @@ import { paginate } from '../common/utils/paginate';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { Activity } from './schemas/activity.schema';
+import { BudgetEntry } from './schemas/budget-entry.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { Itinerary, ItineraryDocument } from './schemas/itinerary.schema';
+import { TransportCost } from './schemas/transport-cost.schema';
 
 @Injectable()
 export class ItinerariesService {
@@ -14,6 +16,8 @@ export class ItinerariesService {
     @InjectModel(Itinerary.name) private readonly itineraryModel: Model<Itinerary>,
     @InjectModel(ItineraryDay.name) private readonly dayModel: Model<ItineraryDay>,
     @InjectModel(Activity.name) private readonly activityModel: Model<Activity>,
+    @InjectModel(BudgetEntry.name) private readonly budgetModel: Model<BudgetEntry>,
+    @InjectModel(TransportCost.name) private readonly transportModel: Model<TransportCost>,
   ) {}
 
   /**
@@ -60,8 +64,9 @@ export class ItinerariesService {
   async remove(id: string, userId: string) {
     const itinerary = await this.getOwnedOrFail(id, userId);
     await this.activityModel.deleteMany({ itinerary: itinerary._id });
+    await this.budgetModel.deleteMany({ itinerary: itinerary._id });
+    await this.transportModel.deleteMany({ itinerary: itinerary._id });
     await this.dayModel.deleteMany({ itinerary: itinerary._id });
-    // TODO (budgets PR): also delete budget entries and transport costs here
     await itinerary.deleteOne();
     return { deleted: true };
   }
