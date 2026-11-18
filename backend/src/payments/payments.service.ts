@@ -5,7 +5,6 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
@@ -18,10 +17,16 @@ import {
   FlightBookingDocument,
 } from '../flight-bookings/schemas/flight-booking.schema';
 import { Flight, FlightDocument } from '../flights/schemas/flight.schema';
+import { HotelBookingsService } from '../hotel-bookings/hotel-bookings.service';
 import {
   HotelBooking,
   HotelBookingDocument,
 } from '../hotel-bookings/schemas/hotel-booking.schema';
+import {
+  CreateNotificationInput,
+  NotificationsService,
+} from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import {
   PaymentBookingType,
@@ -36,8 +41,6 @@ import {
 import { Refund, RefundDocument } from './schemas/refund.schema';
 import { StripeService } from './stripe.service';
 import { calculateRefund, CancellationTier } from './utils/refund-calculator';
-import { NotificationsService } from '../notifications/notifications.service';
-import { NotificationType } from '../notifications/schemas/notification.schema';
 
 export const PLATFORM_CURRENCY = 'USD';
 
@@ -81,7 +84,8 @@ export class PaymentsService {
     @InjectConnection()
     private readonly connection: Connection,
     private readonly stripeService: StripeService,
-    @Optional() private readonly notificationsService?: NotificationsService,
+    private readonly hotelBookingsService: HotelBookingsService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private assertValidObjectId(id: string, label = 'ID'): Types.ObjectId {
@@ -243,7 +247,6 @@ export class PaymentsService {
         cancellationTiers: [],
         checkInTime: null,
         checkOutTime: null,
-        note: 'Awaiting HotelPolicy module integration',
       };
     }
 
@@ -538,12 +541,10 @@ export class PaymentsService {
             : refundObj.status === 'failed'
               ? RefundStatus.FAILED
               : RefundStatus.PENDING;
-        const updatedRefund = await this.refundModel.findOneAndUpdate(
-          { stripeRefundId: refundObj.id, status: { $ne: mapped } },
+        await this.refundModel.updateOne(
+          { stripeRefundId: refundObj.id },
           { $set: { status: mapped } },
-          { new: true },
-        ).exec();
-        if (updatedRefund) await this.notifyRefundStatus(updatedRefund);
+        );
         break;
       }
       default:
@@ -563,14 +564,18 @@ export class PaymentsService {
       return;
     }
 
-    if (payment.status !== 'succeeded') {
+    const wasAlreadySucceeded = payment.status === 'succeeded';
+    if (!wasAlreadySucceeded) {
       payment.status = 'succeeded';
       await payment.save();
     }
 
     const now = new Date();
+    let newlyConfirmed = false;
+    let confirmedReference: string | undefined;
+
     if (payment.bookingType === PaymentBookingType.FLIGHT) {
-      const confirmed = await this.flightBookingModel.findOneAndUpdate(
+      const updated = await this.flightBookingModel.findOneAndUpdate(
         { _id: payment.bookingId, status: BookingStatus.PENDING_PAYMENT },
         {
           $set: {
@@ -581,46 +586,51 @@ export class PaymentsService {
         },
         { new: true },
       );
-      if (confirmed?.user) {
-        await this.notificationsService?.createForUser({
-          recipientId: confirmed.user,
-          type: NotificationType.BOOKING_CONFIRMED,
-          title: 'Flight booking confirmed',
-          message: `Your flight booking ${confirmed.bookingReference} is confirmed.`,
-          data: {
-            bookingType: PaymentBookingType.FLIGHT,
-            bookingId: String(confirmed._id),
-            bookingReference: confirmed.bookingReference,
-          },
-        });
+      if (updated) {
+        newlyConfirmed = true;
+        confirmedReference = updated.bookingReference;
       }
     } else {
-      const ref = `HB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      const confirmed = await this.hotelBookingModel.findOneAndUpdate(
-        { _id: payment.bookingId, status: BookingStatus.PENDING_PAYMENT },
-        {
-          $set: {
-            status: BookingStatus.CONFIRMED,
-            reference: ref,
-          },
-        },
-        { new: true },
+      const result = await this.hotelBookingsService.confirmBooking(
+        payment.bookingId.toString(),
       );
-      if (confirmed?.userId) {
-        await this.notificationsService?.createForUser({
-          recipientId: confirmed.userId,
-          type: NotificationType.BOOKING_CONFIRMED,
-          title: 'Hotel reservation confirmed',
-          message: `Your hotel reservation ${confirmed.reference ?? ref} is confirmed.`,
-          data: {
-            bookingType: PaymentBookingType.HOTEL,
-            bookingId: String(confirmed._id),
-            bookingReference: confirmed.reference ?? ref,
-          },
+      if (result && result.status === BookingStatus.CONFIRMED) {
+        if (!wasAlreadySucceeded) {
+          newlyConfirmed = true;
+          confirmedReference = result.reference;
+        }
+      } else if (result && result.status === BookingStatus.EXPIRED) {
+        // Payment landed after the 10-min hold expired: refund automatically
+        this.logger.warn(
+          `PaymentIntent ${pi.id} succeeded after hotel hold ${payment.bookingId.toString()} expired; issuing automatic refund`,
+        );
+        await this.issueRefund({
+          bookingType: PaymentBookingType.HOTEL,
+          bookingId: payment.bookingId.toString(),
+          userId: payment.userId.toString(),
+          totalAmount: payment.amount,
+          eventDate: now,
+          tiers: [],
+          isProviderCancellation: true,
         });
       }
     }
 
+    if (newlyConfirmed) {
+      await this.safeNotify({
+        recipientId: payment.userId,
+        type: NotificationType.BOOKING_CONFIRMED,
+        title: 'Booking Confirmed',
+        message: `Your ${payment.bookingType} booking${confirmedReference ? ` (${confirmedReference})` : ''} has been confirmed.`,
+        data: {
+          bookingType: payment.bookingType,
+          bookingId: payment.bookingId.toString(),
+          reference: confirmedReference,
+          amount: payment.amount,
+          currency: payment.currency,
+        },
+      });
+    }
   }
 
   async issueRefund(params: {
@@ -700,30 +710,27 @@ export class PaymentsService {
       await refundDoc.save();
     }
 
-    await this.notifyRefundStatus(refundDoc);
+    await this.safeNotify({
+      recipientId: new Types.ObjectId(params.userId),
+      type: NotificationType.REFUND,
+      title: 'Refund Update',
+      message: `A refund of ${refundDoc.amount} ${refundDoc.currency} for your ${params.bookingType} booking is ${refundDoc.status}.`,
+      data: {
+        refundId: refundDoc._id.toString(),
+        bookingType: params.bookingType,
+        bookingId: params.bookingId,
+        amount: refundDoc.amount,
+        currency: refundDoc.currency,
+        status: refundDoc.status,
+      },
+    });
+
     return {
       refundRequired: true,
       refundPercentage: calc.refundPercentage,
       refundAmount: calc.refundAmount,
       refund: refundDoc,
     };
-  }
-
-  private async notifyRefundStatus(refund: RefundDocument): Promise<void> {
-    await this.notificationsService?.createForUser({
-      recipientId: refund.userId,
-      type: NotificationType.REFUND,
-      title: 'Refund status updated',
-      message: `Your refund of ${refund.amount} ${refund.currency} is ${refund.status.toLowerCase()}.`,
-      data: {
-        refundId: String(refund._id),
-        bookingType: refund.bookingType,
-        bookingId: String(refund.bookingId),
-        amount: refund.amount,
-        currency: refund.currency,
-        status: refund.status,
-      },
-    });
   }
 
   async getRefundById(refundId: string, user: AuthUser) {
@@ -756,5 +763,17 @@ export class PaymentsService {
       .sort({ createdAt: -1 })
       .lean()
       .exec();
+  }
+
+  private async safeNotify(input: CreateNotificationInput): Promise<void> {
+    try {
+      await this.notificationsService.createForUser(input);
+    } catch (err) {
+      this.logger.warn(
+        `Failed to create notification for user ${input.recipientId.toString()}: ${
+          err instanceof Error ? err.message : 'unknown error'
+        }`,
+      );
+    }
   }
 }
