@@ -1,0 +1,2 @@
+export const ITINERARY_TITLE_MAX = 100;
+export const ITINERARY_COUNTRY_MAX = 100;

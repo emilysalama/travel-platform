@@ -59,6 +59,16 @@ Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFligh
 
 ================================================
 Date: 2026-11-12
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-09, HTL-10
+
+Prompt:
+Design and implement the foundational Hotel Management MongoDB schemas using NestJS and Mongoose, including hotel profiles, rooms, room availability, check-in/check-out times, and cancellation policies. Ensure proper schema relationships, unique room names within each hotel, room occupancy and pricing constraints, and cancellation tier validation.
+
+How the output was used:
+Created the Hotel, Room, RoomAvailability, and HotelPolicy schemas with Mongoose decorators. Registered all four schemas in hotels.module.ts, added required room fields and cancellation threshold validation, fixed TypeScript compilation errors, and verified successful compilation using npm run build.
+================================================
 Student: Emily
 Tool: Claude
 Related Requirement: ACC-04, ACC-05, ACC-19
@@ -203,6 +213,15 @@ How the output was used:
 Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
 ================================================
 
+================================================
+Date: 2026-11-17
+Student: Arwa Wahba 
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me design and build itinerary CRUD with ownership checks in NestJS, using the team's existing auth guards and @CurrentUser().
+How the output was used:
+Used the schema, DTOs, service and controller as a starting point. I added a trim transform to the DTO after testing, and tested everything in Swagger (create, list, update, validation errors, and 404 for another user's itinerary).
 
 ================================================
 Date: 2026-11-16
@@ -268,4 +287,15 @@ Prompt:
 Implement airline profile creation and assigned-airline moderator edits, create flights using each airport's local time and store UTC, complete the public airports response documentation, and validate/reference-seed the supplied datasets without inventing records. Ensure elapsed Scheduled flights transition to Departed. Add focused tests and preserve the existing auth, ownership, Swagger, and module patterns.
 How the output was used:
 Reviewed and integrated the airline profile, flight creation, airport response, reference-data validation, and flight lifecycle implementations. Added and ran focused tests; the final verification passed 17 test suites (77 tests), and the backend build passed. The supplied CSV files were not modified, and no database seed was run. Actual airline logo upload remains dependent on GEN-08 and is not yet implemented.
+================================================
+
+================================================
+Date: 2026-11-18
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-02, FLT-22
+Prompt:
+Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allowance, extraBagPrice, maxExtraBagsPerPassenger) into GET /api/bookings/flight/:id/policies, restoring held cabin seats when HoldExpiryService expires a Pending Payment flight hold, and adding dynamic HotelPolicy lookup support.
+How the output was used:
+Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
 ================================================

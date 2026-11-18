@@ -1,17 +1,73 @@
+
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+
 import {
   HotelBooking,
   HotelBookingSchema,
 } from './schemas/hotel-booking.schema';
 
+import { HotelBookingsService } from './hotel-bookings.service';
+
+import {
+  HotelRoomInventoryService,
+} from '../hotels/hotel-room-inventory.service';
+
+import {
+  Hotel,
+  HotelSchema,
+} from '../hotels/schemas/hotel.schema';
+
+import {
+  Room,
+  RoomSchema,
+} from '../hotels/schemas/room.schema';
+
+import {
+  RoomAvailability,
+  RoomAvailabilitySchema,
+} from '../hotels/schemas/room-availability.schema';
+
+import {
+  ROOM_INVENTORY,
+} from './rules/room-inventory.port';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: HotelBooking.name, schema: HotelBookingSchema },
+      {
+        name: HotelBooking.name,
+        schema: HotelBookingSchema,
+      },
+      {
+        name: Hotel.name,
+        schema: HotelSchema,
+      },
+      {
+        name: Room.name,
+        schema: RoomSchema,
+      },
+      {
+        name: RoomAvailability.name,
+        schema: RoomAvailabilitySchema,
+      },
     ]),
   ],
-  // Exported so other modules can query reservations (ACC-12, ACC-17, HTL-22, ITN)
-  exports: [MongooseModule],
+
+  providers: [
+    HotelRoomInventoryService,
+
+    {
+      provide: ROOM_INVENTORY,
+      useExisting: HotelRoomInventoryService,
+    },
+
+    HotelBookingsService,
+  ],
+
+  exports: [
+    MongooseModule,
+    HotelBookingsService,
+  ],
 })
 export class HotelBookingsModule {}
