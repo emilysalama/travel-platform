@@ -4,6 +4,8 @@ import { getModelToken } from '@nestjs/mongoose';
 import { FlightBookingsService } from './flight-bookings.service';
 import { FlightBooking } from './schemas/flight-booking.schema';
 import { Flight } from '../flights/schemas/flight.schema';
+import { PaymentsService } from '../payments/payments.service';
+import { PaymentBookingType } from '../payments/enums/payment.enums';
 import { BookingStatus, FlightStatus, Role } from '../common/enums';
 import { CabinClass } from '../flights/enums/cabin-class.enum';
 import { PassengerType } from './enums/passenger-type.enum';
@@ -13,6 +15,7 @@ describe('FlightBookingsService', () => {
   let service: FlightBookingsService;
   let mockModel: any;
   let mockFlightModel: any;
+  let mockPaymentsService: any;
 
   const mockUser: AuthUser = {
     id: '672fd3456789abcd12345678',
@@ -84,6 +87,15 @@ describe('FlightBookingsService', () => {
       updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
     };
 
+    mockPaymentsService = {
+      issueRefund: jest.fn().mockResolvedValue({
+        refundRequired: true,
+        refundPercentage: 80,
+        refundAmount: 400,
+        refund: { _id: 'refund-123' },
+      }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FlightBookingsService,
@@ -94,6 +106,10 @@ describe('FlightBookingsService', () => {
         {
           provide: getModelToken(Flight.name),
           useValue: mockFlightModel,
+        },
+        {
+          provide: PaymentsService,
+          useValue: mockPaymentsService,
         },
       ],
     }).compile();
@@ -320,6 +336,53 @@ describe('FlightBookingsService', () => {
       expect(cancelled.cancellation?.refundPercentage).toBe(80);
       expect(cancelled.cancellation?.refundAmount).toBe(400);
       expect(mockFlightModel.updateOne).toHaveBeenCalled(); // returned seats back to inventory
+      expect(mockPaymentsService.issueRefund).toHaveBeenCalledWith({
+        bookingType: PaymentBookingType.FLIGHT,
+        bookingId: '672fd3456789abcd12345678',
+        userId: mockUser.id,
+        totalAmount: 500,
+        eventDate: futureDeparture,
+        tiers: [
+          { daysBefore: 7, refundPercentage: 80 },
+          { daysBefore: 2, refundPercentage: 50 },
+        ],
+        isProviderCancellation: false,
+      });
+    });
+
+    it('does not call issueRefund when refund amount is 0', async () => {
+      const departureSoon = new Date(Date.now() + 3600 * 1000); // 1 hour ahead, 0 days -> 0% refund
+      const bookingData: any = {
+        _id: '672fd3456789abcd12345678',
+        user: mockUser.id,
+        status: BookingStatus.CONFIRMED,
+        totalAmount: 500,
+        currency: 'USD',
+        segments: [
+          {
+            flightId: '672fd3456789abcd12345678',
+            cabinClass: CabinClass.ECONOMY,
+            seatCount: 1,
+            departureTime: departureSoon,
+          },
+        ],
+        passengers: [],
+        save: jest.fn().mockImplementation(function () {
+          return Promise.resolve(this);
+        }),
+      };
+      mockModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(bookingData),
+      });
+
+      const cancelled = await service.cancelBooking(
+        '672fd3456789abcd12345678',
+        mockUser,
+        {},
+      );
+
+      expect(cancelled.cancellation?.refundAmount).toBe(0);
+      expect(mockPaymentsService.issueRefund).not.toHaveBeenCalled();
     });
 
     it('applies the daysBeforeDeparture tier at its exact remaining-day boundary', async () => {

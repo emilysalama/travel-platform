@@ -573,3 +573,12 @@ Help me build budget entries per day and intercity transport costs for itinerari
 How the output was used:
 Used the generated schemas, DTOs, service and controller as a starting point and reviewed them. Amounts are stored in the currency the user entered and are only converted in the budget summary (next PR). Currency codes are validated against ReferenceService.getCurrencies() instead of a hardcoded list. Deleting a day, or an itinerary, also deletes its budget entries and transport costs. Tested in Swagger: create, update, delete, invalid category, amount and currency (400), 404 for another user, and the cascade.
 ================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-26, PAY-03
+Prompt:
+Connect flight cancellation to Stripe refund processing by calling PaymentsService.issueRefund after saving the cancelled flight booking, passing the booking details and the airline cancellation tiers mapped from daysBeforeDeparture. Add a unit test verifying issueRefund is invoked with the exact parameters and refund amount.
+How the output was used:
+Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
+================================================

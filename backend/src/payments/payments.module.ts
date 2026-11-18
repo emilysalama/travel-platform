@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -27,7 +27,7 @@ import { StripeService } from './stripe.service';
     UsersModule,
     NotificationsModule,
     FlightsModule,
-    FlightBookingsModule,
+    forwardRef(() => FlightBookingsModule),
     HotelBookingsModule,
     MongooseModule.forFeature([
       { name: Payment.name, schema: PaymentSchema },
