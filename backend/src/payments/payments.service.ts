@@ -538,10 +538,12 @@ export class PaymentsService {
             : refundObj.status === 'failed'
               ? RefundStatus.FAILED
               : RefundStatus.PENDING;
-        await this.refundModel.updateOne(
-          { stripeRefundId: refundObj.id },
+        const updatedRefund = await this.refundModel.findOneAndUpdate(
+          { stripeRefundId: refundObj.id, status: { $ne: mapped } },
           { $set: { status: mapped } },
-        );
+          { new: true },
+        ).exec();
+        if (updatedRefund) await this.notifyRefundStatus(updatedRefund);
         break;
       }
       default:
@@ -698,26 +700,30 @@ export class PaymentsService {
       await refundDoc.save();
     }
 
-    await this.notificationsService?.createForUser({
-      recipientId: refundDoc.userId,
-      type: NotificationType.REFUND,
-      title: 'Refund status updated',
-      message: `Your refund of ${refundDoc.amount} ${refundDoc.currency} is ${refundDoc.status.toLowerCase()}.`,
-      data: {
-        refundId: String(refundDoc._id),
-        bookingType: refundDoc.bookingType,
-        bookingId: String(refundDoc.bookingId),
-        amount: refundDoc.amount,
-        currency: refundDoc.currency,
-        status: refundDoc.status,
-      },
-    });
+    await this.notifyRefundStatus(refundDoc);
     return {
       refundRequired: true,
       refundPercentage: calc.refundPercentage,
       refundAmount: calc.refundAmount,
       refund: refundDoc,
     };
+  }
+
+  private async notifyRefundStatus(refund: RefundDocument): Promise<void> {
+    await this.notificationsService?.createForUser({
+      recipientId: refund.userId,
+      type: NotificationType.REFUND,
+      title: 'Refund status updated',
+      message: `Your refund of ${refund.amount} ${refund.currency} is ${refund.status.toLowerCase()}.`,
+      data: {
+        refundId: String(refund._id),
+        bookingType: refund.bookingType,
+        bookingId: String(refund.bookingId),
+        amount: refund.amount,
+        currency: refund.currency,
+        status: refund.status,
+      },
+    });
   }
 
   async getRefundById(refundId: string, user: AuthUser) {

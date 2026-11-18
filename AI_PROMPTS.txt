@@ -501,3 +501,14 @@ Wire provider deactivation/reactivation notifications into the existing notifica
 How the output was used:
 Added optional NotificationsService and hotel booking model integration to AdminProvidersService. Hotel deactivation/reactivation now notifies linked active hotel moderators and distinct users with Confirmed reservations; notification records identify the hotel and active status. Added provider-reactivated notification type.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-01, PAY-03
+Prompt:
+Ensure a refund notification is sent both when issueRefund creates a refund and when the Stripe refund webhook later changes its status, while avoiding duplicate notifications for repeated identical status events.
+How the output was used:
+Factored refund notification formatting into PaymentsService.notifyRefundStatus and used a status-guarded findOneAndUpdate in the charge.refund.updated webhook handler so only actual status changes send a follow-up notification.
+================================================
