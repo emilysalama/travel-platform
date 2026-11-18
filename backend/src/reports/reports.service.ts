@@ -10,14 +10,18 @@ import { AuditAction, AuditTargetType } from '../audit/schemas/audit-log.schema'
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { paginate } from '../common/utils/paginate';
 import { Review } from '../reviews/schemas/review.schema';
+import { Itinerary } from '../itineraries/schemas/itinerary.schema';
+import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class ReportsService {
   constructor(
     @InjectModel(Report.name) private readonly reportModel: Model<Report>,
     @InjectModel(Review.name) private readonly reviewModel: Model<Review>,
+    @InjectModel(Itinerary.name) private readonly itineraryModel: Model<Itinerary>,
     private readonly blogService: BlogService,
     private readonly auditService: AuditService,
+    private readonly usersService: UsersService,
   ) {}
 
   async listOpen(query: PaginationQueryDto) {
@@ -39,6 +43,8 @@ export class ReportsService {
         await this.blogService.moderateComment(String(report.targetId), adminId, dto.action);
       } else if (report.targetType === 'review') {
         await this.moderateReview(String(report.targetId), dto.action);
+      } else if (report.targetType === 'itinerary') {
+        await this.moderateItinerary(String(report.targetId), adminId, dto.action);
       } else {
         throw new BadRequestException(`Moderation for ${report.targetType} is unavailable until its module is integrated`);
       }
@@ -69,18 +75,22 @@ export class ReportsService {
     if (targetType === 'post') await this.blogService.moderatePost(targetId, adminId, action);
     else if (targetType === 'comment') await this.blogService.moderateComment(targetId, adminId, action);
     else if (targetType === 'review') await this.moderateReview(targetId, action);
+    else if (targetType === 'itinerary') await this.moderateItinerary(targetId, adminId, action);
     else throw new BadRequestException(`Moderation for ${targetType} is unavailable until its module is integrated`);
 
     const auditAction = targetType === 'post'
       ? action === 'hide' ? AuditAction.BLOG_POST_HIDDEN : AuditAction.BLOG_POST_DELETED
       : targetType === 'comment'
         ? action === 'hide' ? AuditAction.BLOG_COMMENT_HIDDEN : AuditAction.BLOG_COMMENT_DELETED
-        : action === 'hide' ? AuditAction.REVIEW_HIDDEN : AuditAction.REVIEW_DELETED;
+        : targetType === 'review'
+          ? action === 'hide' ? AuditAction.REVIEW_HIDDEN : AuditAction.REVIEW_DELETED
+          : action === 'hide' ? AuditAction.ITINERARY_HIDDEN : AuditAction.ITINERARY_DELETED;
     await this.auditService.recordAdminAction({
       actorId: adminId, action: auditAction,
       targetType: targetType === 'post'
         ? AuditTargetType.BLOG_POST
-        : targetType === 'comment' ? AuditTargetType.BLOG_COMMENT : AuditTargetType.REVIEW,
+        : targetType === 'comment' ? AuditTargetType.BLOG_COMMENT
+          : targetType === 'review' ? AuditTargetType.REVIEW : AuditTargetType.ITINERARY,
       targetId: new Types.ObjectId(targetId),
     });
     return { targetType, targetId, action };
@@ -95,6 +105,22 @@ export class ReportsService {
     return action === 'hide' ? review : { deleted: true as const };
   }
 
+  private async moderateItinerary(id: string, adminId: Types.ObjectId, action: 'hide' | 'delete') {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Itinerary not found');
+    if (action === 'hide') {
+      const itinerary = await this.itineraryModel.findByIdAndUpdate(
+        id,
+        { $set: { isHidden: true, hiddenBy: adminId, hiddenAt: new Date() } },
+        { new: true },
+      ).exec();
+      if (!itinerary) throw new NotFoundException('Itinerary not found');
+      return itinerary;
+    }
+    const itinerary = await this.itineraryModel.findByIdAndDelete(id).exec();
+    if (!itinerary) throw new NotFoundException('Itinerary not found');
+    return { deleted: true as const };
+  }
+
   async create(reporterId: Types.ObjectId, dto: CreateReportDto) {
     const targetId = new Types.ObjectId(dto.targetId);
     if (dto.targetType === 'post' || dto.targetType === 'comment') {
@@ -106,8 +132,17 @@ export class ReportsService {
         .exists({ _id: targetId, hidden: { $ne: true } })
         .exec();
       if (!review) throw new NotFoundException('Report target not found');
+    } else if (dto.targetType === 'itinerary') {
+      const deactivatedOwnerIds = await this.usersService.deactivatedUserIds();
+      const itinerary = await this.itineraryModel.exists({
+        _id: targetId,
+        owner: { $nin: deactivatedOwnerIds },
+        isPublic: true,
+        isHidden: { $ne: true },
+      }).exec();
+      if (!itinerary) throw new NotFoundException('Report target not found');
     } else {
-      throw new BadRequestException('Itinerary reporting is unavailable until the itinerary module is integrated');
+      throw new BadRequestException('Unsupported report target');
     }
 
     const existing = await this.reportModel

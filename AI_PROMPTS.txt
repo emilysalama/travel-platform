@@ -479,3 +479,14 @@ Complete BLG-12's public author page by including the author's public itinerarie
 How the output was used:
 Imported ItinerariesModule into BlogModule, injected the Itinerary model, and added a shared paginate() query for public itineraries owned by the active author. The query selects public display fields and excludes deactivated owners.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-09, GEN-10, ACC-12
+Prompt:
+Complete itinerary support in content reporting and moderation: permit reports of public, non-hidden itineraries from active owners; support dismiss, hide and delete resolutions and direct moderation; audit moderation; ensure hidden itineraries are visible only to their owner and admins and are excluded from Member 8 public itinerary views.
+How the output was used:
+Added itinerary target validation and moderation to ReportsService, including deactivated-owner filtering, hidden-state updates and audit entries. Added itinerary moderation metadata and audit enum values, allowed admins to inspect public/hidden itineraries without exposing other private itineraries, and excluded hidden itineraries from BLG-12 author pages.
+================================================

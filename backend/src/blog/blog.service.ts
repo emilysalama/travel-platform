@@ -240,6 +240,7 @@ export class BlogService {
       {
         owner: { $eq: author._id, $nin: deactivatedOwnerIds },
         isPublic: true,
+        isHidden: { $ne: true },
       },
       query.page,
       { select: 'title country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },

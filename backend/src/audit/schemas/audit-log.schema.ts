@@ -17,6 +17,8 @@ export enum AuditAction {
   BLOG_COMMENT_DELETED = 'blog_comment_deleted',
   REVIEW_HIDDEN = 'review_hidden',
   REVIEW_DELETED = 'review_deleted',
+  ITINERARY_HIDDEN = 'itinerary_hidden',
+  ITINERARY_DELETED = 'itinerary_deleted',
   REPORT_RESOLVED = 'report_resolved',
 }
 
@@ -28,6 +30,7 @@ export enum AuditTargetType {
   BLOG_COMMENT = 'blog_comment',
   REPORT = 'report',
   REVIEW = 'review',
+  ITINERARY = 'itinerary',
 }
 
 @Schema({ timestamps: true })
