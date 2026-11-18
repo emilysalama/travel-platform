@@ -4,6 +4,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
@@ -12,6 +13,7 @@ import { Model, Types } from 'mongoose';
 import { BCRYPT_ROUNDS } from '../common/constants';
 import {
   AccountStatus,
+  BookingStatus,
   ProviderType,
   Role,
 } from '../common/enums';
@@ -23,6 +25,9 @@ import {
 
 import { Hotel } from '../hotels/schemas/hotel.schema';
 import { Airline } from '../airlines/schemas/airline.schema';
+import { HotelBooking, HotelBookingDocument } from '../hotel-bookings/schemas/hotel-booking.schema';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 import {
   CreateProviderModeratorDto,
@@ -43,6 +48,13 @@ export class AdminProvidersService {
 
     @InjectModel(Airline.name)
     private readonly airlineModel: Model<Airline>,
+
+    @Optional()
+    @InjectModel(HotelBooking.name)
+    private readonly hotelBookingModel?: Model<HotelBookingDocument>,
+
+    @Optional()
+    private readonly notificationsService?: NotificationsService,
   ) {}
 
   // ==========================================
@@ -213,6 +225,8 @@ export class AdminProvidersService {
       );
     }
 
+    await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, false);
+
     return {
       message: 'Hotel deactivated successfully',
       hotelId: updatedHotel._id.toString(),
@@ -261,10 +275,48 @@ export class AdminProvidersService {
       );
     }
 
+    await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, true);
+
     return {
       message: 'Hotel reactivated successfully',
       hotelId: updatedHotel._id.toString(),
       isActive: updatedHotel.isActive,
     };
+  }
+
+  private async notifyHotelAffectedParties(hotelId: Types.ObjectId, hotelName: string, isActive: boolean) {
+    if (!this.notificationsService) return;
+
+    const [moderators, confirmedBookingUserIds] = await Promise.all([
+      this.userModel
+        .find({
+          providerType: ProviderType.HOTEL,
+          providerId: hotelId,
+          role: Role.HOTEL_MODERATOR,
+          status: AccountStatus.ACTIVE,
+        })
+        .select('_id')
+        .lean()
+        .exec(),
+      this.hotelBookingModel
+        ? this.hotelBookingModel.distinct('userId', {
+            hotelId,
+            status: BookingStatus.CONFIRMED,
+          }).exec()
+        : Promise.resolve([]),
+    ]);
+
+    const recipients = [
+      ...moderators.map((moderator: any) => moderator._id as Types.ObjectId),
+      ...confirmedBookingUserIds,
+    ];
+    await this.notificationsService.createForUsers(recipients, {
+      type: isActive ? NotificationType.PROVIDER_REACTIVATED : NotificationType.PROVIDER_SUSPENDED,
+      title: isActive ? 'Hotel reactivated' : 'Hotel deactivated',
+      message: isActive
+        ? `Hotel ${hotelName} has been reactivated.`
+        : `Hotel ${hotelName} has been deactivated. Existing confirmed reservations remain valid.`,
+      data: { providerType: ProviderType.HOTEL, providerId: String(hotelId), isActive },
+    });
   }
 }

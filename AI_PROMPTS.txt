@@ -490,3 +490,14 @@ Complete itinerary support in content reporting and moderation: permit reports o
 How the output was used:
 Added itinerary target validation and moderation to ReportsService, including deactivated-owner filtering, hidden-state updates and audit entries. Added itinerary moderation metadata and audit enum values, allowed admins to inspect public/hidden itineraries without exposing other private itineraries, and excluded hidden itineraries from BLG-12 author pages.
 ================================================
+
+================================================
+Date: 2026-11-18
+Student: Member 8
+Tool: Codex
+Related Requirement: GEN-01, ACC-15
+Prompt:
+Wire provider deactivation/reactivation notifications into the existing notifications module. Notify the provider's active moderator accounts and users with Confirmed reservations while preserving booking records, and keep the event payload clear about provider status.
+How the output was used:
+Added optional NotificationsService and hotel booking model integration to AdminProvidersService. Hotel deactivation/reactivation now notifies linked active hotel moderators and distinct users with Confirmed reservations; notification records identify the hotel and active status. Added provider-reactivated notification type.
+================================================

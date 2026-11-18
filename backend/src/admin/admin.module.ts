@@ -4,6 +4,7 @@ import { UsersModule } from '../users/users.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { Hotel, HotelSchema } from '../hotels/schemas/hotel.schema';
 import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
+import { HotelBooking, HotelBookingSchema } from '../hotel-bookings/schemas/hotel-booking.schema';
 import { AdminAccountsController } from './admin-accounts.controller';
 import { AdminAccountsService } from './admin-accounts.service';
 import { AdminProvidersController } from './admin-providers.controller';
@@ -16,6 +17,7 @@ import { AdminProvidersService } from './admin-providers.service';
     MongooseModule.forFeature([
       { name: Hotel.name, schema: HotelSchema },
       { name: Airline.name, schema: AirlineSchema },
+      { name: HotelBooking.name, schema: HotelBookingSchema },
     ]),
   ],
   controllers: [AdminAccountsController, AdminProvidersController],
