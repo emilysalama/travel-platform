@@ -6,7 +6,10 @@ import type { AuthUser } from '../auth/auth-user.interface';
 import { BookingStatus, Role } from '../common/enums';
 import { FlightBooking } from '../flight-bookings/schemas/flight-booking.schema';
 import { Flight } from '../flights/schemas/flight.schema';
+import { HotelBookingsService } from '../hotel-bookings/hotel-bookings.service';
 import { HotelBooking } from '../hotel-bookings/schemas/hotel-booking.schema';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 import { PaymentBookingType, RefundStatus } from './enums/payment.enums';
 import { PaymentsService } from './payments.service';
 import { Payment } from './schemas/payment.schema';
@@ -88,8 +91,17 @@ describe('PaymentsService', () => {
     constructWebhookEvent: jest.fn(),
   };
 
+  const hotelBookingsService = {
+    confirmBooking: jest.fn(),
+  };
+
+  const notificationsService = {
+    createForUser: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
+    notificationsService.createForUser.mockResolvedValue({});
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -111,6 +123,8 @@ describe('PaymentsService', () => {
         },
         { provide: getConnectionToken(), useValue: connection },
         { provide: StripeService, useValue: stripeService },
+        { provide: HotelBookingsService, useValue: hotelBookingsService },
+        { provide: NotificationsService, useValue: notificationsService },
       ],
     }).compile();
 
@@ -286,7 +300,7 @@ describe('PaymentsService', () => {
     expect(createdPayload).not.toHaveProperty('clientSecret');
   });
 
-  it('confirms booking on payment_intent.succeeded webhook (PAY-01)', async () => {
+  it('confirms hotel booking via HotelBookingsService and notifies user on webhook (PAY-01)', async () => {
     stripeService.constructWebhookEvent.mockReturnValue({
       type: 'payment_intent.succeeded',
       data: { object: { id: 'pi_test_123' } },
@@ -296,29 +310,29 @@ describe('PaymentsService', () => {
       exec: jest.fn().mockResolvedValue({
         bookingType: PaymentBookingType.HOTEL,
         bookingId: new Types.ObjectId(bookingId),
+        userId: new Types.ObjectId(userId),
+        amount: 300,
+        currency: 'USD',
         stripePaymentIntentId: 'pi_test_123',
         status: 'requires_payment_method',
         save,
       }),
     });
-    hotelBookingModel.findOneAndUpdate.mockResolvedValue({
+    hotelBookingsService.confirmBooking.mockResolvedValue({
       status: BookingStatus.CONFIRMED,
+      reference: 'HB-TEST12',
     });
 
     const res = await service.handleWebhook(Buffer.from('{}'), 'sig_test');
 
     expect(res).toEqual({ received: true });
     expect(save).toHaveBeenCalled();
-    const [filterArg, updateArg] = (
-      hotelBookingModel.findOneAndUpdate.mock.calls as Array<
-        [Record<string, unknown>, { $set: Record<string, unknown> }]
-      >
-    )[0];
-    expect(filterArg).toEqual({
-      _id: new Types.ObjectId(bookingId),
-      status: BookingStatus.PENDING_PAYMENT,
-    });
-    expect(updateArg.$set.status).toBe(BookingStatus.CONFIRMED);
+    expect(hotelBookingsService.confirmBooking).toHaveBeenCalledWith(bookingId);
+    expect(notificationsService.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NotificationType.BOOKING_CONFIRMED,
+      }),
+    );
   });
 
   it('marks payment failed on payment_intent.payment_failed without confirming booking', async () => {
@@ -333,11 +347,11 @@ describe('PaymentsService', () => {
       { stripePaymentIntentId: 'pi_test_123', status: { $ne: 'succeeded' } },
       { $set: { status: 'failed' } },
     );
+    expect(hotelBookingsService.confirmBooking).not.toHaveBeenCalled();
     expect(flightBookingModel.findOneAndUpdate).not.toHaveBeenCalled();
-    expect(hotelBookingModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
-  it('issues Stripe refund for positive refund amount and skips when 0% (PAY-03)', async () => {
+  it('issues Stripe refund and sends refund notification when refund > 0 (PAY-03)', async () => {
     const zeroResult = await service.issueRefund({
       bookingType: PaymentBookingType.FLIGHT,
       bookingId,
@@ -360,6 +374,8 @@ describe('PaymentsService', () => {
     const refundSave = jest.fn().mockResolvedValue(true);
     const refundDoc = {
       _id: new Types.ObjectId(),
+      amount: 200,
+      currency: 'USD',
       status: RefundStatus.PENDING,
       stripeRefundId: undefined as string | undefined,
       save: refundSave,
@@ -383,5 +399,10 @@ describe('PaymentsService', () => {
     expect(paidResult.refundAmount).toBe(200);
     expect(refundDoc.status).toBe(RefundStatus.REFUNDED);
     expect(refundDoc.stripeRefundId).toBe('re_test_123');
+    expect(notificationsService.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NotificationType.REFUND,
+      }),
+    );
   });
 });
