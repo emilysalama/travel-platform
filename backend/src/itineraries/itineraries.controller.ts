@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { CurrentUser } from '../auth/decorators';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { Role } from '../common/enums';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
@@ -24,12 +25,11 @@ export class ItinerariesController {
 
   @Get()
   @ApiOperation({ summary: 'List my itineraries, paginated (ITN-03)' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  findMine(@CurrentUser() user: AuthUser, @Query('page') page?: string) {
-    return this.service.findMine(user.id, Math.max(1, Number(page) || 1));
+  findMine(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto) {
+    return this.service.findMine(user.id, query.page);
   }
 
-  // NOTE: later, GET 'public/search' and 'public/:id' must be declared ABOVE ':id'
+  // NOTE: GET 'public/search' and 'public/:id' (with @Public()) go ABOVE ':id' in the next PR
 
   @Get(':id')
   @ApiOperation({ summary: 'Get one of my itineraries; admins may view hidden reported itineraries (ITN-03, GEN-10)' })
@@ -50,7 +50,7 @@ export class ItinerariesController {
 
   @Delete(':id')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Delete my itinerary (ITN-01)' })
+  @ApiOperation({ summary: 'Delete my itinerary and everything in it (ITN-01)' })
   remove(@CurrentUser() user: AuthUser, @Param('id', ParseObjectIdPipe) id: string) {
     return this.service.remove(id, user.id);
   }
