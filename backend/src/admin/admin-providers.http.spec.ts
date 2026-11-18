@@ -1,5 +1,14 @@
 
-import { beforeAll, afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  beforeAll,
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+
 import { INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -23,6 +32,7 @@ describe('Admin Providers HTTP authorization', () => {
   let jwt: JwtService;
 
   const hotelId = '507f1f77bcf86cd799439011';
+  const airlineId = '507f1f77bcf86cd799439012';
 
   const users: Record<string, any> = {};
 
@@ -30,23 +40,30 @@ describe('Admin Providers HTTP authorization', () => {
     findById: jest.fn(async (id: string) => users[id] ?? null),
   };
 
+  const providersService = {
+    createModerator: jest.fn(async (_dto: any) => ({
+      success: true,
+    })),
 
-const providersService = {
-  createModerator: jest.fn(async (_dto: any) => ({
-    success: true,
-  })),
+    deactivateHotel: jest.fn(async (_hotelId: string) => ({
+      success: true,
+    })),
 
-  deactivateHotel: jest.fn(async (_hotelId: string) => ({
-    success: true,
-  })),
+    reactivateHotel: jest.fn(async (_hotelId: string) => ({
+      success: true,
+    })),
 
-  reactivateHotel: jest.fn(async (_hotelId: string) => ({
-    success: true,
-  })),
-};
+    deactivateAirline: jest.fn(async (_airlineId: string) => ({
+      success: true,
+    })),
 
+    reactivateAirline: jest.fn(async (_airlineId: string) => ({
+      success: true,
+    })),
+  };
 
-  const tokenFor = (id: string) => jwt.sign({ sub: id });
+  const tokenFor = (id: string) =>
+    jwt.sign({ sub: id });
 
   const withCookie = (
     method: 'post' | 'patch',
@@ -75,7 +92,11 @@ const providersService = {
           signOptions: { expiresIn: '15m' },
         }),
       ],
-      controllers: [AdminProvidersController],
+
+      controllers: [
+        AdminProvidersController,
+      ],
+
       providers: [
         {
           provide: getModelToken(User.name),
@@ -112,7 +133,9 @@ const providersService = {
   });
 
   beforeEach(() => {
-    Object.keys(users).forEach((key) => delete users[key]);
+    Object.keys(users).forEach(
+      (key) => delete users[key],
+    );
 
     users['regular-user'] = {
       id: 'regular-user',
@@ -144,21 +167,40 @@ const providersService = {
     jest.clearAllMocks();
   });
 
+  // ==========================================
+  // ACC-13 - MODERATOR CREATION AUTHORIZATION
+  // ==========================================
+
   it('returns 401 for unauthenticated moderator creation', async () => {
-    await withCookie('post', 'moderators')
+    await withCookie(
+      'post',
+      'moderators',
+    )
       .send({})
       .expect(401);
 
-    expect(providersService.createModerator).not.toHaveBeenCalled();
+    expect(
+      providersService.createModerator,
+    ).not.toHaveBeenCalled();
   });
 
   it('returns 403 when a regular user creates a moderator', async () => {
-    await withCookie('post', 'moderators', 'regular-user')
+    await withCookie(
+      'post',
+      'moderators',
+      'regular-user',
+    )
       .send({})
       .expect(403);
 
-    expect(providersService.createModerator).not.toHaveBeenCalled();
+    expect(
+      providersService.createModerator,
+    ).not.toHaveBeenCalled();
   });
+
+  // ==========================================
+  // ACC-15 - HOTEL HTTP AUTHORIZATION
+  // ==========================================
 
   it('returns 403 when a hotel moderator deactivates a hotel', async () => {
     await withCookie(
@@ -167,7 +209,9 @@ const providersService = {
       'hotel-moderator',
     ).expect(403);
 
-    expect(providersService.deactivateHotel).not.toHaveBeenCalled();
+    expect(
+      providersService.deactivateHotel,
+    ).not.toHaveBeenCalled();
   });
 
   it('returns 403 when a regular user reactivates a hotel', async () => {
@@ -177,7 +221,9 @@ const providersService = {
       'regular-user',
     ).expect(403);
 
-    expect(providersService.reactivateHotel).not.toHaveBeenCalled();
+    expect(
+      providersService.reactivateHotel,
+    ).not.toHaveBeenCalled();
   });
 
   it('allows an administrator to deactivate a hotel', async () => {
@@ -198,5 +244,68 @@ const providersService = {
     ).expect(200);
 
     expect(providersService.reactivateHotel).toHaveBeenCalledWith(hotelId, 'admin-user');
+  });
+
+  // ==========================================
+  // ACC-15 - AIRLINE HTTP AUTHORIZATION
+  // ==========================================
+
+  it('returns 401 for unauthenticated airline deactivation', async () => {
+    await withCookie(
+      'patch',
+      `providers/airline/${airlineId}/deactivate`,
+    ).expect(401);
+
+    expect(
+      providersService.deactivateAirline,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when a regular user deactivates an airline', async () => {
+    await withCookie(
+      'patch',
+      `providers/airline/${airlineId}/deactivate`,
+      'regular-user',
+    ).expect(403);
+
+    expect(
+      providersService.deactivateAirline,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when a hotel moderator reactivates an airline', async () => {
+    await withCookie(
+      'patch',
+      `providers/airline/${airlineId}/reactivate`,
+      'hotel-moderator',
+    ).expect(403);
+
+    expect(
+      providersService.reactivateAirline,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('allows an administrator to deactivate an airline', async () => {
+    await withCookie(
+      'patch',
+      `providers/airline/${airlineId}/deactivate`,
+      'admin-user',
+    ).expect(200);
+
+    expect(
+      providersService.deactivateAirline,
+    ).toHaveBeenCalledWith(airlineId);
+  });
+
+  it('allows an administrator to reactivate an airline', async () => {
+    await withCookie(
+      'patch',
+      `providers/airline/${airlineId}/reactivate`,
+      'admin-user',
+    ).expect(200);
+
+    expect(
+      providersService.reactivateAirline,
+    ).toHaveBeenCalledWith(airlineId);
   });
 });
