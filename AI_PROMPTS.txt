@@ -552,7 +552,15 @@ Prompt:
 Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated “my reservations” list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
 How the output was used:
 Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
-
+================================================
+Date: 2026-11-18
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-14, ITN-16
+Prompt:
+Help me build budget entries per day and intercity transport costs for itineraries in NestJS: four-category budget enum, amount and currency validation against the seeded currency list, ownership checks through the parent itinerary, and cascade deletes.
+How the output was used:
+Used the generated schemas, DTOs, service and controller as a starting point and reviewed them. Amounts are stored in the currency the user entered and are only converted in the budget summary (next PR). Currency codes are validated against ReferenceService.getCurrencies() instead of a hardcoded list. Deleting a day, or an itinerary, also deletes its budget entries and transport costs. Tested in Swagger: create, update, delete, invalid category, amount and currency (400), 404 for another user, and the cascade.
 ================================================
 Date: 2026-11-19
 Student: Ziad Islam
