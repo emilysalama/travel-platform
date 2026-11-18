@@ -59,6 +59,90 @@ Defined in `.env.example`. The real `backend/.env` is never committed.
 | M8 | Blog, reports, audit log, notifications, uploads |
 
 ## How to test my module
+_Each member adds a short section here (endpoints, order to call them in Swagger, test data)._
+
+## Member 8: Blog post creation (BLG-01)
+
+- `POST /api/blog/posts` requires the access cookie and a JSON body with `title` and `body`.
+- `status` may be `Draft` or `Published`; omitted status defaults to `Draft`.
+- Optional `tags` are limited to 5 values of 30 characters each. Optional `images` must be uploaded post-image URLs and are limited to 5.
+- The request author is taken from the authenticated request context, never from the submitted JSON.
+## Member 8: Public blog browsing (BLG-02)
+
+- `GET /api/blog/posts?page=1&tag=travel` lists published posts, newest first, with the shared page size of 10. The tag filter is optional.
+- `GET /api/blog/posts/:id` returns a published post with its author, date, tags, images, like count, and comments ordered oldest first.
+- Drafts are not returned by either public endpoint.
+## Member 8: My posts and post management (BLG-03, BLG-04)
+
+- `GET /api/blog/my-posts?page=1` lists the authenticated user's posts, including drafts, with like and comment counts.
+- `PATCH /api/blog/posts/:id` lets the author update provided post fields (title, body, status, tags, images).
+- `DELETE /api/blog/posts/:id` deletes the author's post and its comments. Other users' posts return not found.
+## Member 8: Comment on blog posts (BLG-05)
+
+- `POST /api/blog/posts/:id/comments` adds a comment to a published post for the authenticated user.
+- The JSON body is `{ "body": "..." }`; whitespace-only comments and comments longer than 500 characters are rejected.
+- Comments appear oldest first in `GET /api/blog/posts/:id`.
+## Member 8: Like and unlike blog posts (BLG-06)
+
+- `POST /api/blog/posts/:id/like` likes a published post for the authenticated user. Repeating the request does not add a duplicate like.
+- `DELETE /api/blog/posts/:id/like` removes the authenticated user's like; repeating it leaves the count unchanged.
+- Both responses include the resulting `likeCount`; the public post detail also shows the current count.
+## Member 8: Manage your comments (BLG-07)
+
+- `PATCH /api/blog/comments/:id` updates the authenticated user's comment using `{ "body": "..." }`.
+- `DELETE /api/blog/comments/:id` deletes the authenticated user's comment. A comment owned by another user is reported as not found.
+- Edited comment text follows the same 1–500 non-whitespace character validation as a new comment.
+## Member 8: Add and search tags (BLG-08)
+
+- Posts support up to five tags, each no longer than 30 characters. Authors can update tags using `PATCH /api/blog/posts/:id`.
+- `GET /api/blog/posts?tag=...` returns published posts matching the selected tag.
+## Member 8: Search blog posts (BLG-09)
+
+- `GET /api/blog/posts?keyword=...` searches published posts by title, tag, or author name and returns title, author, date, tags, and a 200-character excerpt.
+- Search results are ranked by likes plus comments, then newest first. No matches return an empty `data` list with pagination metadata.
+- The optional `tag` filter can be combined with `keyword`; without a keyword, the list remains newest first.
+## Member 8: Attach and remove post images (BLG-10)
+
+- First call `POST /api/uploads/images` with `context=post` and up to five JPG/PNG images (5 MB max each).
+- Use the returned URLs in `POST /api/blog/posts` when creating a post, or send the full `images` array to `PATCH /api/blog/posts/:id` to attach or remove images from your own post.
+- The blog API checks that image URLs point to stored upload files and enforces the five-image post limit. Removed files are deleted when no other blog post references them.
+## Member 8: Image uploads (GEN-08)
+
+- `POST /api/uploads/images` accepts multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and one or more `images` files.
+- JPG and PNG files are accepted, up to 5 MB each. Post, activity, and hotel upload batches allow up to five images; an airline-logo batch allows one.
+- The response contains a URL for each stored image. `GET /api/uploads/images/:filename` serves that image.
+- Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
+- When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
+## Member 8: Public author page (BLG-12)
+
+- `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.
+- The public response excludes email, phone, and other private user fields. `publicItineraries` is an empty list until M7's ITN-20 schema is available to query.
+## Member 8: In-app notifications (GEN-01)
+
+- `GET /api/notifications?page=1` lists the authenticated user's notifications, newest first.
+- `GET /api/notifications/unread-count` returns `{ "count": n }`.
+- `PATCH /api/notifications/:id/read` marks one of that user's notifications as read.
+- Flight and hotel payment confirmations, flight-booking cancellations, refunds, and account suspensions now create in-app notifications. Flight schedule changes, hotel cancellation, and provider suspension notifications still need their owning modules.
+- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events.
+## Member 8: Admin audit log (GEN-07)
+
+- `GET /api/audit?page=1` lists admin audit entries, newest first. Optional `action` and `targetType` filters are available.
+- `GET /api/audit/:id` returns one audit entry. Both endpoints require the admin role.
+- Account suspend/reactivate actions are audited. Provider actions and account deletions still need their owning modules to call `AuditService.recordAdminAction`; the audit module exports the service for those modules.
+## Member 8: Report content (GEN-09)
+
+- `POST /api/reports` lets an authenticated user report a post, comment, review, or itinerary with a reason.
+- The same user can report a given item only once. A duplicate report returns `409 Conflict`; new reports start open for admin review.
+- Post, comment, and review IDs are checked against visible records. Itinerary reporting is disabled until M7's itinerary module is available.
+
+## Member 8: Resolve reports and moderate content (GEN-10)
+
+- `GET /api/reports/admin/open?page=1` lists open reports, newest first. Admin access is required.
+- `PATCH /api/reports/admin/:id/resolve` accepts `{ "action": "dismiss" | "hide" | "delete" }`. Hiding a post/comment removes it from public blog results; its author and admins can still view it. Deleting a post also deletes its comments and removes its now-unreferenced images.
+- Admins can moderate posts/comments/reviews without a report using `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" | "delete" }`.
+- Report resolution and direct hide/delete actions are recorded in the audit log. Review moderation is wired to M5's schema; M5 still needs to filter hidden reviews so they are visible only to their author and admins. Itinerary moderation awaits M7's schema and service; those reports remain open if resolution is attempted before integration.
+
+
 
 ### Member 1: Auth, Users and Admin accounts
 **Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate), ACC-16, ACC-18, ACC-19
