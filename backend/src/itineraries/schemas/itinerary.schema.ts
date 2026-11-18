@@ -31,6 +31,15 @@ export class Itinerary {
 
   @Prop({ type: ClonedFromSchema, default: null })
   clonedFrom!: ClonedFrom | null;
+
+  @Prop({ type: Boolean, default: false, index: true })
+  isHidden!: boolean;
+
+  @Prop({ type: Types.ObjectId, ref: 'User' })
+  hiddenBy?: Types.ObjectId;
+
+  @Prop({ type: Date })
+  hiddenAt?: Date;
 }
 
 export type ItineraryDocument = HydratedDocument<Itinerary>;
