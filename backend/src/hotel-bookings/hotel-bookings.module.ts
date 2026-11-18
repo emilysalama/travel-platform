@@ -2,6 +2,11 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
+
+import { HotelSearchService } from './search/hotel-search.service';
+
+import { Review, ReviewSchema } from '../reviews/schemas/review.schema';
+
 import {
   HotelBooking,
   HotelBookingSchema,
@@ -41,6 +46,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
         name: HotelBooking.name,
         schema: HotelBookingSchema,
       },
+      { name: Review.name, schema: ReviewSchema },
       {
         name: Hotel.name,
         schema: HotelSchema,
@@ -58,7 +64,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
 
   controllers: [HotelBookingsController],
   providers: [
-    HotelRoomInventoryService,
+    HotelRoomInventoryService,HotelSearchService,
 
     {
       provide: ROOM_INVENTORY,
@@ -71,6 +77,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
   exports: [
     MongooseModule,
     HotelBookingsService,
+    HotelSearchService
   ],
 })
 export class HotelBookingsModule {}
