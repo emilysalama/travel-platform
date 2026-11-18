@@ -574,3 +574,4 @@ Implement airline-moderator management of a flight's extra-baggage price and per
 How the output was used:
 Added a baggage-policy DTO and protected PATCH endpoint that updates only the extra-baggage fields for the owning airline. Verified with focused Jest tests (4 suites, 13 tests passed, 15 skipped) and the backend build. Focused lint reported existing findings in controller, service, and controller-spec code; the new FLT-08 files and added code sections had no lint findings. No schema or dependency files were changed.
  ================================================
+

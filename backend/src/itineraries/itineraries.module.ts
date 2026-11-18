@@ -1,14 +1,19 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ReferenceModule } from '../reference/reference.module';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
+import { BudgetsController } from './budgets.controller';
+import { BudgetsService } from './budgets.service';
 import { DaysController } from './days.controller';
 import { DaysService } from './days.service';
 import { ItinerariesController } from './itineraries.controller';
 import { ItinerariesService } from './itineraries.service';
 import { Activity, ActivitySchema } from './schemas/activity.schema';
+import { BudgetEntry, BudgetEntrySchema } from './schemas/budget-entry.schema';
 import { ItineraryDay, ItineraryDaySchema } from './schemas/itinerary-day.schema';
 import { Itinerary, ItinerarySchema } from './schemas/itinerary.schema';
+import { TransportCost, TransportCostSchema } from './schemas/transport-cost.schema';
 
 @Module({
   imports: [
@@ -16,10 +21,13 @@ import { Itinerary, ItinerarySchema } from './schemas/itinerary.schema';
       { name: Itinerary.name, schema: ItinerarySchema },
       { name: ItineraryDay.name, schema: ItineraryDaySchema },
       { name: Activity.name, schema: ActivitySchema },
+      { name: BudgetEntry.name, schema: BudgetEntrySchema },
+      { name: TransportCost.name, schema: TransportCostSchema },
     ]),
+    ReferenceModule, // exports ReferenceService (currency list)
   ],
-  controllers: [ItinerariesController, DaysController, ActivitiesController],
-  providers: [ItinerariesService, DaysService, ActivitiesService],
+  controllers: [ItinerariesController, DaysController, ActivitiesController, BudgetsController],
+  providers: [ItinerariesService, DaysService, ActivitiesService, BudgetsService],
   exports: [ItinerariesService, MongooseModule],
 })
 export class ItinerariesModule {}
