@@ -7,6 +7,7 @@ import { UpdateDayDto } from './dto/update-day.dto';
 import { DAYS_MAX } from './itinerary.constants';
 import { ItinerariesService } from './itineraries.service';
 import { Activity } from './schemas/activity.schema';
+import { BudgetEntry } from './schemas/budget-entry.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { addDays, groupCities } from './utils/day-dates';
 
@@ -15,6 +16,7 @@ export class DaysService {
   constructor(
     @InjectModel(ItineraryDay.name) private readonly dayModel: Model<ItineraryDay>,
     @InjectModel(Activity.name) private readonly activityModel: Model<Activity>,
+    @InjectModel(BudgetEntry.name) private readonly budgetModel: Model<BudgetEntry>,
     private readonly itineraries: ItinerariesService,
   ) {}
 
@@ -64,7 +66,7 @@ export class DaysService {
   async remove(itineraryId: string, dayId: string, userId: string) {
     const { itinerary, day } = await this.getDayOrFail(itineraryId, dayId, userId);
     await this.activityModel.deleteMany({ day: day._id });
-    // TODO (budgets PR): also delete this day's budget entries here
+    await this.budgetModel.deleteMany({ day: day._id });
     await day.deleteOne();
     await this.dayModel.updateMany({ itinerary: itinerary._id, order: { $gt: day.order } }, { $inc: { order: -1 } });
     return { deleted: true };
