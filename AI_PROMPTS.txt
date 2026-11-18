@@ -489,6 +489,17 @@ Reviewed and integrated the FLT-09 cancellation-policy DTO, validation, controll
 ================================================
 Related Requirement: FLT-04
 Prompt:
+Implement airline-moderator configuration of per-flight cabin inventory and pricing using the four supported cabin categories. Validate unique categories, positive prices and integer seat counts, store free baggage allowance fields, enforce airline ownership, and preserve held or booked seat inventory during reconfiguration. Add Swagger documentation, focused DTO/service/schema tests, and follow the existing NestJS and Mongoose patterns.
+How the output was used:
+Added a protected cabin configuration endpoint, nested DTO validation, ownership and inventory-preservation logic, and focused tests. Verified implementation and test results without changing dependencies or running database seeds.
+================================================
+
+================================================
+Date: 2026-11-18
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-04
+Prompt:
 Keep FLT-04 limited to initial cabin inventory configuration. Prevent the endpoint from changing configured cabin prices, seat counts, categories, or baggage allowances, preserve existing occupied seats, and retain atomic protection against concurrent booking holds. Add focused schema validation tests without changing FLT-05, FLT-08, or FLT-09.
 How the output was used:
 Restricted cabin setup to flights with an empty cabin inventory and kept the atomic empty-array filter. Added tests for rejected reconfiguration, inventory preservation, and FLT-04 schema validation gaps. Focused tests passed (4 suites, 17 tests) and the backend build passed. The shared controller/service lint check still reports existing findings outside the FLT-04 changes.
@@ -552,3 +563,14 @@ Prompt:
 Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated “my reservations” list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
 How the output was used:
 Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
+
+ ================================================
+Date: 2026-11-18
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-08
+Prompt:
+Implement airline-moderator management of a flight's extra-baggage price and per-passenger maximum. Require a positive price and a nonnegative whole-number maximum, protect the endpoint with airline moderator ownership checks, preserve cabin baggage weight limits, document the endpoint in Swagger, and add focused DTO, service, and authorization tests.
+How the output was used:
+Added a baggage-policy DTO and protected PATCH endpoint that updates only the extra-baggage fields for the owning airline. Verified with focused Jest tests (4 suites, 13 tests passed, 15 skipped) and the backend build. Focused lint reported existing findings in controller, service, and controller-spec code; the new FLT-08 files and added code sections had no lint findings. No schema or dependency files were changed.
+ ================================================
