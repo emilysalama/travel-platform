@@ -39,7 +39,14 @@ CabinInventorySchema.path('availableSeats').validate(
 
 @Schema({ _id: false })
 export class CancellationTier {
-  @Prop({ required: true, min: 0 })
+  @Prop({
+    required: true,
+    min: 0,
+    validate: {
+      validator: (days: number) => Number.isInteger(days) && days >= 0,
+      message: 'daysBeforeDeparture must be a nonnegative whole number',
+    },
+  })
   daysBeforeDeparture: number;
 
   @Prop({ required: true, min: 0, max: 100 })

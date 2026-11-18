@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
@@ -35,6 +36,8 @@ import {
 import { Refund, RefundDocument } from './schemas/refund.schema';
 import { StripeService } from './stripe.service';
 import { calculateRefund, CancellationTier } from './utils/refund-calculator';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 export const PLATFORM_CURRENCY = 'USD';
 
@@ -78,6 +81,7 @@ export class PaymentsService {
     @InjectConnection()
     private readonly connection: Connection,
     private readonly stripeService: StripeService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   private assertValidObjectId(id: string, label = 'ID'): Types.ObjectId {
@@ -534,10 +538,12 @@ export class PaymentsService {
             : refundObj.status === 'failed'
               ? RefundStatus.FAILED
               : RefundStatus.PENDING;
-        await this.refundModel.updateOne(
-          { stripeRefundId: refundObj.id },
+        const updatedRefund = await this.refundModel.findOneAndUpdate(
+          { stripeRefundId: refundObj.id, status: { $ne: mapped } },
           { $set: { status: mapped } },
-        );
+          { new: true },
+        ).exec();
+        if (updatedRefund) await this.notifyRefundStatus(updatedRefund);
         break;
       }
       default:
@@ -564,7 +570,7 @@ export class PaymentsService {
 
     const now = new Date();
     if (payment.bookingType === PaymentBookingType.FLIGHT) {
-      await this.flightBookingModel.findOneAndUpdate(
+      const confirmed = await this.flightBookingModel.findOneAndUpdate(
         { _id: payment.bookingId, status: BookingStatus.PENDING_PAYMENT },
         {
           $set: {
@@ -573,10 +579,24 @@ export class PaymentsService {
             paymentId: pi.id,
           },
         },
+        { new: true },
       );
+      if (confirmed?.user) {
+        await this.notificationsService?.createForUser({
+          recipientId: confirmed.user,
+          type: NotificationType.BOOKING_CONFIRMED,
+          title: 'Flight booking confirmed',
+          message: `Your flight booking ${confirmed.bookingReference} is confirmed.`,
+          data: {
+            bookingType: PaymentBookingType.FLIGHT,
+            bookingId: String(confirmed._id),
+            bookingReference: confirmed.bookingReference,
+          },
+        });
+      }
     } else {
       const ref = `HB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      await this.hotelBookingModel.findOneAndUpdate(
+      const confirmed = await this.hotelBookingModel.findOneAndUpdate(
         { _id: payment.bookingId, status: BookingStatus.PENDING_PAYMENT },
         {
           $set: {
@@ -584,10 +604,23 @@ export class PaymentsService {
             reference: ref,
           },
         },
+        { new: true },
       );
+      if (confirmed?.userId) {
+        await this.notificationsService?.createForUser({
+          recipientId: confirmed.userId,
+          type: NotificationType.BOOKING_CONFIRMED,
+          title: 'Hotel reservation confirmed',
+          message: `Your hotel reservation ${confirmed.reference ?? ref} is confirmed.`,
+          data: {
+            bookingType: PaymentBookingType.HOTEL,
+            bookingId: String(confirmed._id),
+            bookingReference: confirmed.reference ?? ref,
+          },
+        });
+      }
     }
 
-    // TODO(Phase B - M8): Send booking confirmation notification once NotificationsModule is merged
   }
 
   async issueRefund(params: {
@@ -667,14 +700,30 @@ export class PaymentsService {
       await refundDoc.save();
     }
 
-    // TODO(Phase B - M8): Send refund notification once NotificationsModule is merged
-
+    await this.notifyRefundStatus(refundDoc);
     return {
       refundRequired: true,
       refundPercentage: calc.refundPercentage,
       refundAmount: calc.refundAmount,
       refund: refundDoc,
     };
+  }
+
+  private async notifyRefundStatus(refund: RefundDocument): Promise<void> {
+    await this.notificationsService?.createForUser({
+      recipientId: refund.userId,
+      type: NotificationType.REFUND,
+      title: 'Refund status updated',
+      message: `Your refund of ${refund.amount} ${refund.currency} is ${refund.status.toLowerCase()}.`,
+      data: {
+        refundId: String(refund._id),
+        bookingType: refund.bookingType,
+        bookingId: String(refund.bookingId),
+        amount: refund.amount,
+        currency: refund.currency,
+        status: refund.status,
+      },
+    });
   }
 
   async getRefundById(refundId: string, user: AuthUser) {

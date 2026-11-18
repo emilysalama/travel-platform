@@ -42,8 +42,11 @@ export class ItinerariesService {
     });
   }
 
-  findOne(id: string, userId: string) {
-    return this.getOwnedOrFail(id, userId);
+  async findOne(id: string, userId: string, isAdmin = false) {
+    const itinerary = await this.itineraryModel.findById(id);
+    if (!itinerary) throw new NotFoundException('Itinerary not found');
+    if (itinerary.owner.equals(userId) || (isAdmin && (itinerary.isPublic || itinerary.isHidden))) return itinerary;
+    throw new NotFoundException('Itinerary not found');
   }
 
   async update(id: string, userId: string, dto: UpdateItineraryDto) {

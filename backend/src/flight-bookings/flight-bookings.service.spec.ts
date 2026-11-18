@@ -321,5 +321,45 @@ describe('FlightBookingsService', () => {
       expect(cancelled.cancellation?.refundAmount).toBe(400);
       expect(mockFlightModel.updateOne).toHaveBeenCalled(); // returned seats back to inventory
     });
+
+    it('applies the daysBeforeDeparture tier at its exact remaining-day boundary', async () => {
+      const now = new Date('2026-12-01T12:00:00.000Z');
+      jest.useFakeTimers().setSystemTime(now);
+      try {
+        const bookingData: any = {
+          _id: '672fd3456789abcd12345678',
+          user: mockUser.id,
+          status: BookingStatus.CONFIRMED,
+          totalAmount: 500,
+          currency: 'USD',
+          segments: [
+            {
+              flightId: '672fd3456789abcd12345678',
+              cabinClass: CabinClass.ECONOMY,
+              seatCount: 1,
+              departureTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+            },
+          ],
+          passengers: [],
+          save: jest.fn().mockImplementation(function () {
+            return Promise.resolve(this);
+          }),
+        };
+        mockModel.findById.mockReturnValue({
+          exec: jest.fn().mockResolvedValue(bookingData),
+        });
+
+        const cancelled = await service.cancelBooking(
+          '672fd3456789abcd12345678',
+          mockUser,
+          { reason: 'Change of schedule' },
+        );
+
+        expect(cancelled.cancellation?.refundPercentage).toBe(80);
+        expect(cancelled.cancellation?.refundAmount).toBe(400);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 });

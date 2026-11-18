@@ -1,9 +1,16 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { BookingStatus } from '../common/enums';
+import type { AuthUser } from '../auth/auth-user.interface';
+import { BookingStatus, Role } from '../common/enums';
 import { Paginated, paginate } from '../common/utils/paginate';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
+import { ListHotelBookingsQueryDto } from './dto/list-hotel-bookings-query.dto';
 import {
   assertNoConflicts,
   assertNoDuplicateRooms,
@@ -17,6 +24,11 @@ import {
   validateGuests,
   validateStay,
 } from './rules/booking-rules';
+import {
+  finishedStaysFilter,
+  generateReference,
+  groupFilter,
+} from './rules/booking-lifecycle';
 import type {
   BookedRoomInfo,
   HotelReservationReader,
@@ -114,6 +126,116 @@ export class HotelBookingsService implements HotelReservationReader {
     }
 
     return doc;
+  }
+
+  // ---------------------------------------------------------------------------
+  // HTL-17: called by M6's payment webhook after the payment is verified
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Pending Payment -> Confirmed, once. Generates the unique booking reference
+   * and ends the hold. Safe to call twice (webhooks retry): a reservation that
+   * is no longer Pending Payment is returned unchanged, so the caller must
+   * look at `.status` (an Expired result means the money needs refunding).
+   * Returns null if the reservation does not exist.
+   */
+  async confirmBooking(bookingId: string): Promise<HotelBookingDocument | null> {
+    if (!Types.ObjectId.isValid(bookingId)) return null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const confirmed = await this.model
+          .findOneAndUpdate(
+            { _id: bookingId, status: BookingStatus.PENDING_PAYMENT },
+            {
+              $set: {
+                status: BookingStatus.CONFIRMED,
+                reference: generateReference(),
+                confirmedAt: new Date(),
+              },
+              $unset: { holdExpiresAt: 1 },
+            },
+            { new: true },
+          )
+          .exec();
+        return confirmed ?? (await this.model.findById(bookingId).exec());
+      } catch (e: any) {
+        // Duplicate reference (astronomically rare): try a new one
+        if (e?.code === 11000 && attempt < 4) continue;
+        throw e;
+      }
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // HTL-20: the user's own reservations
+  // ---------------------------------------------------------------------------
+
+  /** Confirmed reservations whose check-out date has passed become Completed. */
+  private async completeFinishedStays(now: Date, userId?: string) {
+    const filter: Record<string, any> = finishedStaysFilter(now);
+    if (userId) filter.userId = new Types.ObjectId(userId);
+    await this.model
+      .updateMany(filter, { $set: { status: BookingStatus.COMPLETED } })
+      .exec();
+  }
+
+  /** hotelId -> {id, name, city, country}, read straight from the hotels collection. */
+  private async hotelCards(hotelIds: unknown[]) {
+    const ids = [...new Set(hotelIds.map(String))].map(
+      (id) => new Types.ObjectId(id),
+    );
+    if (ids.length === 0) return new Map<string, any>();
+    const hotels = await this.model.db
+      .collection('hotels')
+      .find({ _id: { $in: ids } })
+      .project({ name: 1, city: 1, country: 1 })
+      .toArray();
+    return new Map(
+      hotels.map((h) => [
+        String(h._id),
+        { id: String(h._id), name: h.name, city: h.city, country: h.country },
+      ]),
+    );
+  }
+
+  /** HTL-20: my reservations, optionally grouped, PAGE_SIZE per page. */
+  async listMine(
+    userId: string,
+    query: ListHotelBookingsQueryDto,
+  ): Promise<Paginated<any>> {
+    const now = new Date();
+    await this.completeFinishedStays(now, userId);
+    const filter = {
+      userId: new Types.ObjectId(userId),
+      ...groupFilter(query.group, now),
+    };
+    const result = await paginate(this.model, filter, query.page, {
+      sort: { checkIn: -1 },
+    });
+    const cards = await this.hotelCards(result.data.map((r: any) => r.hotelId));
+    return {
+      ...result,
+      data: result.data.map((r: any) => ({
+        ...r,
+        hotel: cards.get(String(r.hotelId)) ?? null,
+      })),
+    };
+  }
+
+  /** HTL-20 / ACC-11: one reservation. Only its owner (or an admin) may open it. */
+  async getOne(id: string, user: AuthUser): Promise<Record<string, any>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Hotel reservation not found');
+    }
+    await this.completeFinishedStays(new Date());
+    const doc = await this.model.findById(id).lean().exec();
+    if (!doc) throw new NotFoundException('Hotel reservation not found');
+    if (String(doc.userId) !== user.id && user.role !== Role.ADMIN) {
+      throw new ForbiddenException('You can only view your own reservations');
+    }
+    const cards = await this.hotelCards([doc.hotelId]);
+    return { ...doc, hotel: cards.get(String(doc.hotelId)) ?? null };
   }
 
   // ---------------------------------------------------------------------------
