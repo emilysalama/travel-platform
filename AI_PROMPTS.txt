@@ -471,6 +471,14 @@ Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service
 
 ================================================
 Date: 2026-11-18
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-05, ITN-07, ITN-08, ITN-10
+Prompt:
+Help me build itinerary days and activities in NestJS: add, edit, delete and reorder days with automatic renumbering, dates derived from the itinerary start date, consecutive city grouping, activities per day with HH:mm time validation, ownership checks through the parent itinerary, shared paginate() for the list, and cascade delete of days and activities when an itinerary is deleted.
+How the output was used:
+Used the generated schemas, DTOs, services and controllers as a starting point and reviewed the code. Stored only the day order and derived the date and day number on read, so reorder, insert and delete cannot leave stale dates. Declared the reorder route before the :dayId route. Tested everything in Swagger: add, insert at a position, reorder (and the 400 for a missing or repeated id), rename, changing the start date, activity create, update and delete, invalid times (400), day delete with renumbering, the cascade, and 404 for another user's data.
+================================================
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
 Related Requirement: FLT-09

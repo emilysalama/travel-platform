@@ -1,14 +1,20 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { PAGE_SIZE } from '../common/constants';
+import { paginate } from '../common/utils/paginate';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
+import { Activity } from './schemas/activity.schema';
+import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { Itinerary, ItineraryDocument } from './schemas/itinerary.schema';
 
 @Injectable()
 export class ItinerariesService {
-  constructor(@InjectModel(Itinerary.name) private readonly itineraryModel: Model<Itinerary>) {}
+  constructor(
+    @InjectModel(Itinerary.name) private readonly itineraryModel: Model<Itinerary>,
+    @InjectModel(ItineraryDay.name) private readonly dayModel: Model<ItineraryDay>,
+    @InjectModel(Activity.name) private readonly activityModel: Model<Activity>,
+  ) {}
 
   /**
    * Shared owner-only helper: reuse in days, activities, budgets, etc.
@@ -30,18 +36,10 @@ export class ItinerariesService {
     });
   }
 
-  async findMine(userId: string, page: number) {
-    const filter = { owner: new Types.ObjectId(userId) };
-    const [items, total] = await Promise.all([
-      this.itineraryModel
-        .find(filter)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-        .lean(),
-      this.itineraryModel.countDocuments(filter),
-    ]);
-    return { items, total, page, pageSize: PAGE_SIZE, totalPages: Math.ceil(total / PAGE_SIZE) };
+  findMine(userId: string, page: number) {
+    return paginate(this.itineraryModel, { owner: new Types.ObjectId(userId) }, page, {
+      sort: { createdAt: -1 },
+    });
   }
 
   async findOne(id: string, userId: string, isAdmin = false) {
@@ -61,7 +59,9 @@ export class ItinerariesService {
 
   async remove(id: string, userId: string) {
     const itinerary = await this.getOwnedOrFail(id, userId);
-    // TODO (days/activities/budgets steps): cascade-delete children here
+    await this.activityModel.deleteMany({ itinerary: itinerary._id });
+    await this.dayModel.deleteMany({ itinerary: itinerary._id });
+    // TODO (budgets PR): also delete budget entries and transport costs here
     await itinerary.deleteOne();
     return { deleted: true };
   }
