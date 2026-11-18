@@ -187,7 +187,7 @@ const providersService = {
       'admin-user',
     ).expect(200);
 
-    expect(providersService.deactivateHotel).toHaveBeenCalledWith(hotelId);
+    expect(providersService.deactivateHotel).toHaveBeenCalledWith(hotelId, 'admin-user');
   });
 
   it('allows an administrator to reactivate a hotel', async () => {
@@ -197,6 +197,6 @@ const providersService = {
       'admin-user',
     ).expect(200);
 
-    expect(providersService.reactivateHotel).toHaveBeenCalledWith(hotelId);
+    expect(providersService.reactivateHotel).toHaveBeenCalledWith(hotelId, 'admin-user');
   });
 });

@@ -10,6 +10,16 @@ describe('FlightsController authorization metadata', () => {
     ]);
   });
 
+  it('restricts cabin inventory configuration to airline moderators', () => {
+    const handler = Object.getOwnPropertyDescriptor(
+      FlightsController.prototype,
+      'configureCabins',
+    )?.value as object;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+      Role.AIRLINE_MODERATOR,
+    ]);
+  });
+
   it('restricts cancellation-policy updates to airline moderators', () => {
     const handler = Object.getOwnPropertyDescriptor(
       FlightsController.prototype,
