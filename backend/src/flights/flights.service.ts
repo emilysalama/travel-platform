@@ -24,6 +24,7 @@ import { FlightStatus } from '../common/enums';
 import { FlightSortBy, SortOrder } from './enums/flight-sort.enum';
 import { localAirportTimeToUtc } from './utils/local-time';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
+import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 
 function formatInTimeZone(date: Date, timeZone: string): string {
   try {
@@ -222,6 +223,87 @@ export class FlightsService {
     }
 
     return updated.toObject();
+  }
+
+  /** FLT-09: set the cancellation refund tiers consumed by the booking flow. */
+  async setFlightCancellationPolicy(
+    flightId: string,
+    dto: SetFlightCancellationPolicyDto,
+    user: AuthUser,
+  ) {
+    const asOf = new Date();
+    const flight = await this.getScheduledFlightForModerator(
+      flightId,
+      user,
+      asOf,
+    );
+    const tiers = dto.cancellationPolicy;
+    if (!Array.isArray(tiers)) {
+      throw new BadRequestException('cancellationPolicy must be an array');
+    }
+    if (
+      new Set(tiers.map((tier) => tier.daysBeforeDeparture)).size !==
+      tiers.length
+    ) {
+      throw new BadRequestException('Cancellation thresholds must be unique');
+    }
+
+    const updated = await this.updateScheduledFlight(flight, {
+      cancellationPolicy: tiers.map((tier) => ({
+        daysBeforeDeparture: tier.daysBeforeDeparture,
+        refundPercentage: tier.refundPercentage,
+      })),
+    });
+    return updated.toObject();
+  }
+
+  private async getScheduledFlightForModerator(
+    flightId: string,
+    user: AuthUser,
+    asOf: Date,
+  ): Promise<FlightDocument> {
+    if (!Types.ObjectId.isValid(flightId)) {
+      throw new BadRequestException('Invalid flight ID');
+    }
+    const flight = await this.flightModel.findById(flightId).exec();
+    if (!flight) throw new NotFoundException('Flight not found');
+
+    assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
+    if (
+      flight.status !== FlightStatus.SCHEDULED ||
+      flight.departureTimeUtc <= asOf
+    ) {
+      throw new BadRequestException(
+        'Only future Scheduled flights are editable',
+      );
+    }
+    return flight;
+  }
+
+  private async updateScheduledFlight(
+    flight: FlightDocument,
+    changes: Record<string, unknown>,
+  ): Promise<FlightDocument> {
+    // Recheck departure time immediately before issuing the atomic write.
+    const updateTime = new Date();
+    const updated = await this.flightModel
+      .findOneAndUpdate(
+        {
+          _id: flight._id,
+          airlineId: flight.airlineId,
+          status: FlightStatus.SCHEDULED,
+          departureTimeUtc: { $gt: updateTime },
+        },
+        { $set: changes },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!updated) {
+      throw new BadRequestException(
+        'Only future Scheduled flights are editable',
+      );
+    }
+    return updated;
   }
 
   private isDuplicateFlight(error: unknown): boolean {

@@ -19,4 +19,14 @@ describe('FlightsController authorization metadata', () => {
       Role.AIRLINE_MODERATOR,
     ]);
   });
+
+  it('restricts cancellation-policy updates to airline moderators', () => {
+    const handler = Object.getOwnPropertyDescriptor(
+      FlightsController.prototype,
+      'setCancellationPolicy',
+    )?.value as object;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+      Role.AIRLINE_MODERATOR,
+    ]);
+  });
 });

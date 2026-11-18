@@ -473,6 +473,12 @@ Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service
 Date: 2026-11-18
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
+Related Requirement: FLT-09
+Prompt:
+Implement the airline moderator's flight cancellation-policy configuration endpoint. Validate cancellation tiers using the required daysBeforeDeparture and refundPercentage fields, reject duplicate day thresholds, enforce flight ownership and Scheduled/future-flight restrictions, and document the endpoint in Swagger. Add focused DTO, service, and schema tests while preserving existing flight-booking and payment integration.
+How the output was used:
+Reviewed and integrated the FLT-09 cancellation-policy DTO, validation, controller route, service logic, schema constraints, and focused tests. Preserved the existing refund integration for the payment module. No database seed or unrelated local-file changes were included.
+================================================
 Related Requirement: FLT-04
 Prompt:
 Keep FLT-04 limited to initial cabin inventory configuration. Prevent the endpoint from changing configured cabin prices, seat counts, categories, or baggage allowances, preserve existing occupied seats, and retain atomic protection against concurrent booking holds. Add focused schema validation tests without changing FLT-05, FLT-08, or FLT-09.

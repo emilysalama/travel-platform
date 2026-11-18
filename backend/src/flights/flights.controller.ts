@@ -31,6 +31,7 @@ import { FlightsService } from './flights.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
+import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 
 @ApiTags('Flights')
 @Controller('flights')
@@ -79,6 +80,29 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightsService.configureFlightCabins(id, dto, user);
+  }
+
+  @Patch(':id/cancellation-policy')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Set cancellation refund tiers (FLT-09)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOkResponse({ description: 'Cancellation policy updated' })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid or duplicate cancellation tiers or flight is not editable',
+  })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the assigned airline moderator may manage this flight',
+  })
+  setCancellationPolicy(
+    @Param('id') id: string,
+    @Body() dto: SetFlightCancellationPolicyDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightsService.setFlightCancellationPolicy(id, dto, user);
   }
 
   @Public()
