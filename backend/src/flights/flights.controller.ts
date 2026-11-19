@@ -28,6 +28,7 @@ import { CurrentUser, Public, Roles } from '../auth/decorators';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightsService } from './flights.service';
+import { FlightCancellationService } from './flight-cancellation.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
@@ -42,6 +43,7 @@ export class FlightsController {
   constructor(
     private readonly flightsService: FlightsService,
     private readonly flightScheduleService: FlightScheduleService,
+    private readonly flightCancellationService: FlightCancellationService,
   ) {}
 
   @Post()
@@ -69,6 +71,24 @@ export class FlightsController {
     return this.flightsService.createFlight(dto, user);
   }
 
+  @Patch(':id/cancel')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Cancel a Scheduled flight (FLT-06)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOkResponse({ description: 'Flight cancellation completed' })
+  @ApiBadRequestResponse({
+    description: 'Only Scheduled flights can be cancelled',
+  })
+  @ApiConflictResponse({ description: 'Flight status changed concurrently' })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may cancel this flight',
+  })
+  cancelFlight(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.flightCancellationService.cancelFlight(id, user);
+  }
   @Patch(':id/cabins')
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)

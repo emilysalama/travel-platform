@@ -186,6 +186,14 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
 
+### Member 2: Provider flight cancellation (FLT-06)
+
+- An owning airline moderator cancels a Scheduled flight with `PATCH /api/flights/{id}/cancel`. Confirmed bookings are cancelled and processed through the shared provider refund integration; pending holds are released.
+- The cancellation response reports processed bookings and failed refunds. Repeating cancellation does not repeat side effects.
+- The cancellation transaction changes flight status, cancels affected bookings, and releases their inventory. M3's existing atomic, Scheduled-only seat-hold path is unchanged.
+- Confirmed bookings use the shared `PaymentsService.issueRefund` contract with flight booking type, booking/user IDs, total amount, departure event date, flight cancellation tiers, and `isProviderCancellation: true`. M6's provider-cancellation path forces a 100% refund. Refund status is recorded on each cancelled booking; this flow adds no retry queue, endpoint, or custom Stripe idempotency key.
+- Each affected passenger receives a `booking_cancelled` notification through the shared `NotificationsService.createForUser`; refund notifications remain owned by PaymentsService.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-cancellation.service.spec.ts src/flights/flights.controller.spec.ts`. Tests mock PaymentsService and notifications; they do not call a live payment provider.
 ### Member 2: Scheduled flight editing (FLT-05)
 
 - An airline moderator edits an owned Scheduled flight with `PATCH /api/flights/{id}/schedule`. Airport-local date-times are converted using each airport IANA timezone.

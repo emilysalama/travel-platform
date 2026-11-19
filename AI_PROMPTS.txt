@@ -215,7 +215,7 @@ Implemented full searchFlights with timezone conversion and sorting/filtering, g
 
 ================================================
 Date: 2026-11-17
-Student: Arwa Wahba 
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-01, ITN-03
 Prompt:
@@ -343,6 +343,28 @@ Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch w
 ================================================
 
 
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-06
+Prompt:
+Add airline-moderator cancellation of an owned Scheduled flight. Atomically transition it to Cancelled, cancel Confirmed bookings with 100% provider-cancellation refunds through PaymentsService.issueRefund, release pending and cancelled booking inventory, notify affected passengers, and prevent repeated cancellation side effects. Test authorization, status transitions, refunds, holds, notifications and failure handling.
+How the output was used:
+Added the protected cancellation route, durable refund recovery record, five-minute retry worker, and stable Stripe idempotency key. Provider cancellation still uses the shared 100% refund calculation; webhook results update the booking refund status. Wrapped flight inventory holds and booking creation in the same transaction used to arbitrate against cancellation, preventing an in-flight hold from being missed. Added recovery and concurrency-focused unit tests; no seed or live payment operation was run.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-06
+Prompt:
+Integrate provider cancellation with the confirmed M6 PaymentsService.issueRefund contract. Do not add retry queues, custom Stripe idempotency, or changes to M6 payment code; keep M3's confirmed atomic Scheduled-only hold implementation unchanged. Verify booking_cancelled notification support.
+How the output was used:
+Removed the unsupported retry/idempotency layer and restored M6-owned payment/Stripe files and M3 booking-hold files to the branch baseline. Provider cancellation now passes the shared refund parameters with isProviderCancellation true, records the returned refund state, and uses NotificationsService.createForUser for booking_cancelled. No seed or live payment call was run.
+================================================
 ================================================
 Date: 2026-11-19
 Student: Abdelrahman
