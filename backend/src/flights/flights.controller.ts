@@ -28,6 +28,7 @@ import { CurrentUser, Public, Roles } from '../auth/decorators';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightsService } from './flights.service';
+import { FlightCancellationService } from './flight-cancellation.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
@@ -37,23 +38,54 @@ import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
 @ApiTags('Flights')
 @Controller('flights')
 export class FlightsController {
-  constructor(private readonly flightsService: FlightsService) {}
+  constructor(
+    private readonly flightsService: FlightsService,
+    private readonly flightCancellationService: FlightCancellationService,
+  ) {}
 
   @Post()
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)
-  @ApiOperation({ summary: 'Create a flight for the moderator’s airline (FLT-03)' })
-  @ApiCreatedResponse({ description: 'Flight created with times stored in UTC' })
-  @ApiBadRequestResponse({ description: 'Invalid airports, times, or chronology' })
-  @ApiConflictResponse({ description: 'Flight number already used for that local date' })
+  @ApiOperation({
+    summary: 'Create a flight for the moderator’s airline (FLT-03)',
+  })
+  @ApiCreatedResponse({
+    description: 'Flight created with times stored in UTC',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid airports, times, or chronology',
+  })
+  @ApiConflictResponse({
+    description: 'Flight number already used for that local date',
+  })
   @ApiNotFoundResponse({ description: 'Assigned airline not found' })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
-  @ApiForbiddenResponse({ description: 'Only the assigned airline moderator may create flights' })
+  @ApiForbiddenResponse({
+    description: 'Only the assigned airline moderator may create flights',
+  })
   create(@Body() dto: CreateFlightDto, @CurrentUser() user: AuthUser) {
     // The airline is derived from the authenticated user, never from the body.
     return this.flightsService.createFlight(dto, user);
   }
 
+  @Patch(':id/cancel')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Cancel a Scheduled flight (FLT-06)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOkResponse({ description: 'Flight cancellation completed' })
+  @ApiBadRequestResponse({
+    description: 'Only Scheduled flights can be cancelled',
+  })
+  @ApiConflictResponse({ description: 'Flight status changed concurrently' })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may cancel this flight',
+  })
+  cancelFlight(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.flightCancellationService.cancelFlight(id, user);
+  }
   @Patch(':id/cabins')
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)
