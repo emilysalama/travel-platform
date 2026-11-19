@@ -11,12 +11,16 @@ import { ACCESS_COOKIE } from '../common/constants';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
 import { ListHotelBookingsQueryDto } from './dto/list-hotel-bookings-query.dto';
 import { HotelBookingsService } from './hotel-bookings.service';
+import { HotelCancellationService } from './hotel-cancellation.service';
 
 @ApiTags('Hotel Bookings')
 @ApiCookieAuth(ACCESS_COOKIE)
 @Controller('hotel-bookings')
 export class HotelBookingsController {
-  constructor(private readonly service: HotelBookingsService) {}
+  constructor(
+    private readonly service: HotelBookingsService,
+    private readonly cancellation: HotelCancellationService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -48,7 +52,33 @@ export class HotelBookingsController {
   })
   @ApiResponse({ status: 403, description: 'Not your reservation' })
   @ApiResponse({ status: 404, description: 'Reservation not found' })
-  getOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+  async getOne(id: string, user: AuthUser): Promise<Record<string, any>> {
     return this.service.getOne(id, user);
+  }
+
+  @Get(':id/refund-preview')
+  @ApiOperation({
+    summary: 'See the refund before cancelling',
+    description:
+      "Refund the user would get if they cancelled now, from the hotel's cancellation tiers on the full total (HTL-21).",
+  })
+  @ApiResponse({ status: 400, description: 'Not Confirmed, or check-in already reached' })
+  @ApiResponse({ status: 403, description: 'Not your reservation' })
+  refundPreview(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.cancellation.preview(id, user);
+  }
+
+  @Post(':id/cancel')
+  @ApiOperation({
+    summary: 'Cancel a whole reservation',
+    description:
+      'Cancels your own Confirmed reservation before check-in. All its rooms are released and a refund is issued from the hotel tiers (HTL-21, PAY-03).',
+  })
+  @ApiResponse({ status: 201, description: 'Cancelled, with the refund details' })
+  @ApiResponse({ status: 400, description: 'Not Confirmed, or check-in already reached' })
+  @ApiResponse({ status: 403, description: 'Not your reservation' })
+  @ApiResponse({ status: 409, description: 'Cancelled by another request in the meantime' })
+  cancel(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.cancellation.cancel(id, user);
   }
 }
