@@ -3,6 +3,7 @@ import {
   forwardRef,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -36,6 +37,8 @@ import { NotificationType } from '../notifications/schemas/notification.schema';
 
 @Injectable()
 export class FlightBookingsService {
+  private readonly logger = new Logger(FlightBookingsService.name);
+
   constructor(
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel: Model<FlightBookingDocument>,
@@ -121,6 +124,40 @@ export class FlightBookingsService {
           `Passenger ${p.fullName} requested ${bags} extra bags, but airline maximum is ${outboundFlight.maxExtraBagsPerPassenger}`,
         );
       }
+      if (returnFlight && bags > returnFlight.maxExtraBagsPerPassenger) {
+        throw new BadRequestException(
+          `Passenger ${p.fullName} requested ${bags} extra bags, but return flight airline maximum is ${returnFlight.maxExtraBagsPerPassenger}`,
+        );
+      }
+      if (bags > 0) {
+        if (!p.extraBaggageWeightsKg || p.extraBaggageWeightsKg.length !== bags) {
+          throw new BadRequestException(
+            `Passenger ${p.fullName} requested ${bags} extra bag(s) but provided ${p.extraBaggageWeightsKg?.length || 0} weight(s)`,
+          );
+        }
+        for (let i = 0; i < p.extraBaggageWeightsKg.length; i++) {
+          const weight = p.extraBaggageWeightsKg[i];
+          if (typeof weight !== 'number' || weight <= 0) {
+            throw new BadRequestException(
+              `Passenger ${p.fullName} extra bag #${i + 1} weight must be greater than 0 kg`,
+            );
+          }
+          if (weight > outboundCabin.baggageMaxWeightKg) {
+            throw new BadRequestException(
+              `Passenger ${p.fullName} extra bag #${i + 1} (${weight} kg) exceeds outbound cabin maximum allowance of ${outboundCabin.baggageMaxWeightKg} kg`,
+            );
+          }
+          if (returnCabin && weight > returnCabin.baggageMaxWeightKg) {
+            throw new BadRequestException(
+              `Passenger ${p.fullName} extra bag #${i + 1} (${weight} kg) exceeds return cabin maximum allowance of ${returnCabin.baggageMaxWeightKg} kg`,
+            );
+          }
+        }
+      } else if (p.extraBaggageWeightsKg && p.extraBaggageWeightsKg.length > 0) {
+        throw new BadRequestException(
+          `Passenger ${p.fullName} provided extra baggage weights but requested 0 extra bags`,
+        );
+      }
     }
 
     const adultCount = dto.passengers.filter((p) => p.type === PassengerType.ADULT).length;
@@ -191,6 +228,7 @@ export class FlightBookingsService {
         type: p.type,
         passportNumber: p.passportNumber,
         extraBags: p.extraBags || 0,
+        extraBaggageWeightsKg: p.extraBaggageWeightsKg || [],
         extraBaggageFee:
           (p.extraBags || 0) * outboundFlight.extraBagPrice +
           (returnFlight ? (p.extraBags || 0) * returnFlight.extraBagPrice : 0),
@@ -293,6 +331,7 @@ export class FlightBookingsService {
         passportNumber: p.passportNumber,
         type: p.type,
         extraBags: p.extraBags || 0,
+        extraBaggageWeightsKg: p.extraBaggageWeightsKg || [],
         extraBaggageFee:
           summary.passengers.find((sp) => sp.passportNumber === p.passportNumber)?.extraBaggageFee || 0,
         seatNumber: p.seatNumber,
@@ -430,15 +469,22 @@ export class FlightBookingsService {
     const saved = await booking.save();
 
     if (this.paymentsService && refundResult.refundAmount > 0) {
-      await this.paymentsService.issueRefund({
-        bookingType: PaymentBookingType.FLIGHT,
-        bookingId: String(saved._id),
-        userId: user.id,
-        totalAmount: saved.totalAmount,
-        eventDate: earliestDeparture,
-        tiers,
-        isProviderCancellation: false,
-      });
+      try {
+        await this.paymentsService.issueRefund({
+          bookingType: PaymentBookingType.FLIGHT,
+          bookingId: String(saved._id),
+          userId: user.id,
+          totalAmount: saved.totalAmount,
+          eventDate: earliestDeparture,
+          tiers,
+          isProviderCancellation: false,
+        });
+      } catch (err) {
+        this.logger.error(
+          `Failed to issue refund for cancelled flight booking ${saved.bookingReference}: ${err?.message || err}`,
+          err?.stack,
+        );
+      }
     }
     await this.notificationsService?.createForUser({
       recipientId: saved.user,
@@ -535,6 +581,7 @@ export class FlightBookingsService {
         type: p.type,
         passportNumber: p.passportNumber,
         extraBags: p.extraBags,
+        extraBaggageWeightsKg: p.extraBaggageWeightsKg || [],
         extraBaggageFee: p.extraBaggageFee,
         seatNumber: p.seatNumber,
       })),
