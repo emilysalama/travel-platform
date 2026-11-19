@@ -17,6 +17,9 @@ export class PassengerSummaryDto {
   @ApiProperty({ example: 1 })
   extraBags: number;
 
+  @ApiPropertyOptional({ example: [20], type: [Number], description: 'Weights of extra bags in kg' })
+  extraBaggageWeightsKg?: number[];
+
   @ApiProperty({ example: 50 })
   extraBaggageFee: number;
 

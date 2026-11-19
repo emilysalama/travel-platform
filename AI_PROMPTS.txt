@@ -321,6 +321,26 @@ How the output was used:
 Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6’s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
 
 ================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-19, FLT-08
+Prompt:
+Add explicit extra baggage weight collection and validation per passenger for flight bookings (FLT-19) integrated with FLT-08 baggage policies. Update PassengerDto with extraBaggageWeightsKg array, persist weights in passenger schema and booking responses, and validate in FlightBookingsService that the weight array length matches extraBags, each weight is positive, and no weight exceeds the cabin's baggageMaxWeightKg for both outbound and return flights while charging pricing per bag. Add unit tests for extra baggage weight limits and validation.
+How the output was used:
+Updated PassengerDto, passenger schema, and booking response DTOs with extraBaggageWeightsKg. Implemented validation in FlightBookingsService (createSummary, holdSeats, mapToResponse) ensuring weights match extraBags count and do not exceed cabin baggageMaxWeightKg. Added unit tests in flight-bookings.service.spec.ts. Verified with Nest build and Jest tests (43 suites, 400 passed).
+================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-26, PAY-03
+Prompt:
+Safely wrap PaymentsService.issueRefund in a try-catch block inside FlightBookingsService.cancelBooking so that downstream payment/Stripe gateway errors do not reject or fail the user's booking cancellation after it has already been persisted. Log any refund processing error with Logger.error and add unit test coverage verifying the cancellation succeeds even when issueRefund rejects.
+How the output was used:
+Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch with error logging, and added a test in flight-bookings.service.spec.ts confirming the booking status is CANCELLED and returned safely when issueRefund throws. Verified with Nest build and Jest tests (43 suites, 401 passed).
+================================================
 Date: 2026-11-19
 Student: Ahmed
 Tool: Claude
