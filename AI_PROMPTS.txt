@@ -47,145 +47,6 @@ Used it as user.schema.ts and users.module.ts so other members can inject the Us
 ================================================
 
 ================================================
-Date: 2026-11-11
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-01
-Prompt:
-Asked to implement the next Member 8 Milestone 1 feature: creating a blog post as Draft or Published.
-How the output was used:
-Added the blog post schema, validated creation DTO, service, and Swagger endpoint. The author is taken from the authenticated request context; the endpoint returns 401 until the shared auth guard supplies that context.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-02
-Prompt:
-Asked to implement public browsing for published blog posts with pagination, tag filtering, and post details including author, media, likes, and comments.
-How the output was used:
-Added public list and detail endpoints, used the shared fixed-size pagination helper, and added comment and like data support for the detail response.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-03, BLG-04
-Prompt:
-Asked to add the user's own-post list and author-only edit/delete operations.
-How the output was used:
-Added a paginated own-post endpoint with like/comment counts, a partial update endpoint, and owner-scoped deletion with associated comment cleanup.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-05
-Prompt:
-Asked to move on to the next Member 8 blog requirement after the own-post management work.
-How the output was used:
-Added a validated comment creation DTO and authenticated endpoint restricted to published posts. The new comments are returned with their author and appear chronologically in the existing published-post detail response.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-06
-Prompt:
-Asked to implement the next Member 8 feature after comment creation.
-How the output was used:
-Added authenticated like and unlike endpoints that update the liker set atomically and return the current like count.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-07
-Prompt:
-Asked to implement editing and deletion of the user's own blog comments.
-How the output was used:
-Added owner-scoped comment update and delete operations with the existing comment text validation and Swagger documentation.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-09
-Prompt:
-Asked to implement the next Member 8 blog feature, search.
-How the output was used:
-Added published-post keyword search across title, tags, and author names, with excerpts and interaction-score ranking plus newest-first tie-breaking.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-10
-Prompt:
-Asked to implement post image attachment and removal using the shared GEN-08 upload service.
-How the output was used:
-Connected the blog module to the upload service, verified uploaded files before attachment, enforced the per-post image limit, and removed detached image files after owner-scoped post updates.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-12
-Prompt:
-Asked to implement the remaining public author page feature.
-How the output was used:
-Added a public author endpoint with name, join date, paginated published posts, and an empty public itinerary list while keeping private user fields out of the response. The itinerary list awaits the M7 ITN-20 schema.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-01
-Prompt:
-Asked to implement in-app notifications for Milestone 1.
-How the output was used:
-Added a notification schema, authenticated inbox/unread-count/mark-read endpoints, and exported service methods for event-producing modules to create notifications for one or multiple users.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-07
-Prompt:
-Asked to implement the next Member 8 cross-cutting feature, admin audit logging.
-How the output was used:
-Added audit-log persistence, exported admin-action recording service, and admin-only paginated list/detail endpoints with action and target filters.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-09
-Prompt:
-Asked to implement the next Member 8 feature, content reporting.
-How the output was used:
-Added report persistence and an authenticated report endpoint for posts, comments, reviews, and itineraries, with a unique reporter/item constraint and open status for later admin review.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-08
-Prompt:
-Asked to begin Milestone 1 work for Member 8 and implement a reusable image-upload foundation for blog and other content modules.
-How the output was used:
-Added the upload controller and service with JPG/PNG signature checks, a 5 MB size limit, context-specific batch counts, random filenames, stored-file URLs, and image retrieval. The exported count helper is available for owning modules to enforce limits when attaching images.
-================================================
-================================================
-Date: 2026-11-12
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-10
-Prompt:
-Asked to implement admin report resolution and content moderation for Milestone 1.
-How the output was used:
-Added the open-report queue, admin dismiss/hide/delete actions, direct post/comment moderation, hidden-content visibility rules for public blog reads, and audit records. Review and itinerary actions await their owning modules.
-================================================
 Date: 2026-11-12
 Student: Ziad Islam
 Tool: Antigravity
@@ -272,16 +133,6 @@ Asked for help writing the hotel reservation service: validating a booking, hold
 How the output was used:
 Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
 ================================================
-================================================
-Date: 2026-11-14
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG auth integration, GEN-09, GEN-10
-Prompt:
-Asked to continue Member 8 features now that the shared authentication and review code had merged into develop.
-How the output was used:
-Aligned Member 8 controllers with AuthUser.id, marked public routes and admin-only routes for the global guards, validated report targets against post/comment/review records, and added review hide/delete moderation with audit entries.
-================================================
 
 ================================================
 Date: 2026-11-15
@@ -364,7 +215,7 @@ Implemented full searchFlights with timezone conversion and sorting/filtering, g
 
 ================================================
 Date: 2026-11-17
-Student: Arwa Wahba 
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-01, ITN-03
 Prompt:
@@ -404,16 +255,6 @@ Implement the admin account actions in my NestJS admin module: paginated account
 How the output was used:
 Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
 ================================================
-================================================
-Date: 2026-11-17
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-01, GEN-07
-Prompt:
-Asked to continue Member 8 cross-cutting features using the newly merged account, flight-booking, and payment code.
-How the output was used:
-Connected account suspension/reactivation to audit logging, and wired notifications for account suspensions, successful flight/hotel payment confirmations, flight-booking cancellations, and refund status.
-================================================
 
 ================================================
 Date: 2026-11-17
@@ -439,16 +280,6 @@ Added the setup steps, environment variable table, seeding and authentication se
 
 ================================================
 Date: 2026-11-17
-Student: Member 8
-Tool: Codex
-Related Requirement: ACC-12, GEN-07
-Prompt:
-Apply the Member 1 review: hide blog posts from deactivated authors across public routes, render deactivated comment authors as "Deleted user", and correct the audit log route and authorization to use the shared admin role guard.
-How the output was used:
-Injected UsersService into BlogService, filtered deactivated authors from public blog queries and interactions, formatted comment author names through publicUserName, and changed the audit controller to /admin/audit-logs with @Roles(Role.ADMIN). Removed the overlapping account-action audit calls so Member 1 can add them after merging the audit module.
-================================================
-
-================================================
 Student: Halla Mohamed Nabil
 Tool: Codex
 Related Requirement: GEN-12, FLT-01, FLT-02, FLT-03, FLT-30
@@ -471,91 +302,6 @@ Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service
 
 ================================================
 Date: 2026-11-18
-Student: Arwa Wahba
-Tool: Claude
-Related Requirement: ITN-05, ITN-07, ITN-08, ITN-10
-Prompt:
-Help me build itinerary days and activities in NestJS: add, edit, delete and reorder days with automatic renumbering, dates derived from the itinerary start date, consecutive city grouping, activities per day with HH:mm time validation, ownership checks through the parent itinerary, shared paginate() for the list, and cascade delete of days and activities when an itinerary is deleted.
-How the output was used:
-Used the generated schemas, DTOs, services and controllers as a starting point and reviewed the code. Stored only the day order and derived the date and day number on read, so reorder, insert and delete cannot leave stale dates. Declared the reorder route before the :dayId route. Tested everything in Swagger: add, insert at a position, reorder (and the 400 for a missing or repeated id), rename, changing the start date, activity create, update and delete, invalid times (400), day delete with renumbering, the cascade, and 404 for another user's data.
-================================================
-Student: Halla Mohamed Nabil (Member 2)
-Tool: Codex
-Related Requirement: FLT-09
-Prompt:
-Implement the airline moderator's flight cancellation-policy configuration endpoint. Validate cancellation tiers using the required daysBeforeDeparture and refundPercentage fields, reject duplicate day thresholds, enforce flight ownership and Scheduled/future-flight restrictions, and document the endpoint in Swagger. Add focused DTO, service, and schema tests while preserving existing flight-booking and payment integration.
-How the output was used:
-Reviewed and integrated the FLT-09 cancellation-policy DTO, validation, controller route, service logic, schema constraints, and focused tests. Preserved the existing refund integration for the payment module. No database seed or unrelated local-file changes were included.
-================================================
-Related Requirement: FLT-04
-Prompt:
-Implement airline-moderator configuration of per-flight cabin inventory and pricing using the four supported cabin categories. Validate unique categories, positive prices and integer seat counts, store free baggage allowance fields, enforce airline ownership, and preserve held or booked seat inventory during reconfiguration. Add Swagger documentation, focused DTO/service/schema tests, and follow the existing NestJS and Mongoose patterns.
-How the output was used:
-Added a protected cabin configuration endpoint, nested DTO validation, ownership and inventory-preservation logic, and focused tests. Verified implementation and test results without changing dependencies or running database seeds.
-================================================
-
-================================================
-Date: 2026-11-18
-Student: Halla Mohamed Nabil (Member 2)
-Tool: Codex
-Related Requirement: FLT-04
-Prompt:
-Keep FLT-04 limited to initial cabin inventory configuration. Prevent the endpoint from changing configured cabin prices, seat counts, categories, or baggage allowances, preserve existing occupied seats, and retain atomic protection against concurrent booking holds. Add focused schema validation tests without changing FLT-05, FLT-08, or FLT-09.
-How the output was used:
-Restricted cabin setup to flights with an empty cabin inventory and kept the atomic empty-array filter. Added tests for rejected reconfiguration, inventory preservation, and FLT-04 schema validation gaps. Focused tests passed (4 suites, 17 tests) and the backend build passed. The shared controller/service lint check still reports existing findings outside the FLT-04 changes.
-================================================
-Student: Member 8
-Tool: Codex
-Related Requirement: BLG-12, ACC-12
-Prompt:
-Complete BLG-12's public author page by including the author's public itineraries using M7's landed itinerary schema, while excluding deactivated owners and preserving paginated responses.
-How the output was used:
-Imported ItinerariesModule into BlogModule, injected the Itinerary model, and added a shared paginate() query for public itineraries owned by the active author. The query selects public display fields and excludes deactivated owners.
-================================================
-
-================================================
-Date: 2026-11-18
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-09, GEN-10, ACC-12
-Prompt:
-Complete itinerary support in content reporting and moderation: permit reports of public, non-hidden itineraries from active owners; support dismiss, hide and delete resolutions and direct moderation; audit moderation; ensure hidden itineraries are visible only to their owner and admins and are excluded from Member 8 public itinerary views.
-How the output was used:
-Added itinerary target validation and moderation to ReportsService, including deactivated-owner filtering, hidden-state updates and audit entries. Added itinerary moderation metadata and audit enum values, allowed admins to inspect public/hidden itineraries without exposing other private itineraries, and excluded hidden itineraries from BLG-12 author pages.
-================================================
-
-================================================
-Date: 2026-11-18
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-01, ACC-15
-Prompt:
-Wire provider deactivation/reactivation notifications into the existing notifications module. Notify the provider's active moderator accounts and users with Confirmed reservations while preserving booking records, and keep the event payload clear about provider status.
-How the output was used:
-Added optional NotificationsService and hotel booking model integration to AdminProvidersService. Hotel deactivation/reactivation now notifies linked active hotel moderators and distinct users with Confirmed reservations; notification records identify the hotel and active status. Added provider-reactivated notification type.
-================================================
-
-================================================
-Date: 2026-11-18
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-01, PAY-03
-Prompt:
-Ensure a refund notification is sent both when issueRefund creates a refund and when the Stripe refund webhook later changes its status, while avoiding duplicate notifications for repeated identical status events.
-How the output was used:
-Factored refund notification formatting into PaymentsService.notifyRefundStatus and used a status-guarded findOneAndUpdate in the charge.refund.updated webhook handler so only actual status changes send a follow-up notification.
-================================================
-
-================================================
-Date: 2026-11-18
-Student: Member 8
-Tool: Codex
-Related Requirement: GEN-07, ACC-07a, ACC-15, ACC-16, GEN-10
-Prompt:
-Complete GEN-07 audit coverage for existing admin account and hotel-provider actions. Pass the authenticated admin ID from controllers, record suspend/reactivate/password-reset and provider status changes through AuditService, preserve existing audit endpoint and report moderation logs, and never store temporary passwords.
-How the output was used:
-Wired AuditService into the admin module, passed AuthUser.id to the account and provider services, logged account suspend/reactivate/password reset and hotel deactivate/reactivate events with target and status details, added ACCOUNT_PASSWORD_RESET, and retained report-resolution/content-moderation audit records. Updated the provider controller's method-call expectation for the added actor ID.
-================================================
 Student: Ahmed
 Tool: Claude
 Related Requirement: HTL-17, HTL-20, ACC-11, HTL-23
@@ -564,38 +310,36 @@ Asked for a hotel-bookings controller, a confirmBooking method for the payment w
 How the output was used:
 Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
 
- ================================================
 ================================================
-Date: 2026-11-18
-Student: Abdelrahman
-Tool: Gemini
-Related Requirement: PAY-01, PAY-03, HTL-17, GEN-01
+Date: 2026-11-19
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-21, PAY-03, HTL-20
 Prompt:
-Asked for help wiring M8's NotificationsService (createForUser) for booking confirmation and refund updates, and M5's HotelBookingsService.confirmBooking (including auto-refund if a payment succeeds after hold expiry) into PaymentsService and PaymentsModule.
+Asked for cancelling a whole hotel reservation before check-in with a refund preview from the hotel cancellation tiers, calling the shared refund service, releasing the rooms, and showing refund status on the reservation details. Also asked how to avoid a circular dependency between the hotel bookings and payments modules.
 How the output was used:
-Updated PaymentsModule, PaymentsService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
-================================================
-================================================
-Date: 2026-11-18
-Student: Halla Mohamed Nabil (Member 2)
-Tool: Codex
-Related Requirement: FLT-08
-Prompt:
-Implement airline-moderator management of a flight's extra-baggage price and per-passenger maximum. Require a positive price and a nonnegative whole-number maximum, protect the endpoint with airline moderator ownership checks, preserve cabin baggage weight limits, document the endpoint in Swagger, and add focused DTO, service, and authorization tests.
-How the output was used:
-Added a baggage-policy DTO and protected PATCH endpoint that updates only the extra-baggage fields for the owning airline. Verified with focused Jest tests (4 suites, 13 tests passed, 15 skipped) and the backend build. Focused lint reported existing findings in controller, service, and controller-spec code; the new FLT-08 files and added code sections had no lint findings. No schema or dependency files were changed.
- ================================================
+Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6’s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
 
-Used the generated schemas, DTOs, service and controller as a starting point and reviewed them. Amounts are stored in the currency the user entered and are only converted in the budget summary (next PR). Currency codes are validated against ReferenceService.getCurrencies() instead of a hardcoded list. Deleting a day, or an itinerary, also deletes its budget entries and transport costs. Tested in Swagger: create, update, delete, invalid category, amount and currency (400), 404 for another user, and the cascade.
+================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-19, FLT-08
+Prompt:
+Add explicit extra baggage weight collection and validation per passenger for flight bookings (FLT-19) integrated with FLT-08 baggage policies. Update PassengerDto with extraBaggageWeightsKg array, persist weights in passenger schema and booking responses, and validate in FlightBookingsService that the weight array length matches extraBags, each weight is positive, and no weight exceeds the cabin's baggageMaxWeightKg for both outbound and return flights while charging pricing per bag. Add unit tests for extra baggage weight limits and validation.
+How the output was used:
+Updated PassengerDto, passenger schema, and booking response DTOs with extraBaggageWeightsKg. Implemented validation in FlightBookingsService (createSummary, holdSeats, mapToResponse) ensuring weights match extraBags count and do not exceed cabin baggageMaxWeightKg. Added unit tests in flight-bookings.service.spec.ts. Verified with Nest build and Jest tests (43 suites, 400 passed).
+================================================
 ================================================
 Date: 2026-11-19
 Student: Ziad Islam
 Tool: Antigravity
 Related Requirement: FLT-26, PAY-03
 Prompt:
-Connect flight cancellation to Stripe refund processing by calling PaymentsService.issueRefund after saving the cancelled flight booking, passing the booking details and the airline cancellation tiers mapped from daysBeforeDeparture. Add a unit test verifying issueRefund is invoked with the exact parameters and refund amount.
+Safely wrap PaymentsService.issueRefund in a try-catch block inside FlightBookingsService.cancelBooking so that downstream payment/Stripe gateway errors do not reject or fail the user's booking cancellation after it has already been persisted. Log any refund processing error with Logger.error and add unit test coverage verifying the cancellation succeeds even when issueRefund rejects.
 How the output was used:
-Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
+Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch with error logging, and added a test in flight-bookings.service.spec.ts confirming the booking status is CANCELLED and returned safely when issueRefund throws. Verified with Nest build and Jest tests (43 suites, 401 passed).
 ================================================
 
 
@@ -621,3 +365,29 @@ Integrate provider cancellation with the confirmed M6 PaymentsService.issueRefun
 How the output was used:
 Removed the unsupported retry/idempotency layer and restored M6-owned payment/Stripe files and M3 booking-hold files to the branch baseline. Provider cancellation now passes the shared refund parameters with isProviderCancellation true, records the returned refund state, and uses NotificationsService.createForUser for booking_cancelled. No seed or live payment call was run.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, GEN-01
+Prompt:
+Asked for a step-by-step live Stripe Sandbox and Stripe CLI verification walkthrough in Swagger UI and a Member 6 testing guide for README.md.
+How the output was used:
+Verified the live end-to-end flow against MongoDB Atlas and Stripe Sandbox (policy blocking, policy acceptance, PaymentIntent creation, Stripe CLI webhook delivery returning 200, booking confirmation, in-app notification, hold expiry, and admin booking inspection) and added Member 6 test instructions to README.md.
+================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20, ITN-21
+Prompt:
+Help me build public itinerary search, public detail and clone with attribution in NestJS: @Public() routes declared above :id, hiding private and hidden itineraries and deactivated owners, author names through publicUserName(), and a deep clone of days, activities, budgets and transport costs into a private copy.
+How the output was used:
+Used the generated service, DTO and controller changes as a starting point and reviewed them. Public views expose only the author's display name. The clone is always private and owned by the cloner, and stores a snapshot of the original owner name and title so attribution survives deletion. If the copy fails halfway, the partial copy is removed. Tested in Swagger: public search and filters, public detail, 404 for private itineraries, clone, independence from the original, 401 when logged out.
+================================================
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-23, HTL-24, GEN-10, ACC-12
+Prompt:
+Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as “Deleted user” and how to keep hidden reviews out of the average.
+How the output was used:
+Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
