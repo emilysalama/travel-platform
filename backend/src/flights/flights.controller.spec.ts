@@ -29,4 +29,14 @@ describe('FlightsController authorization metadata', () => {
       Role.AIRLINE_MODERATOR,
     ]);
   });
+
+  it('restricts baggage policy updates to airline moderators', () => {
+    const handler = Object.getOwnPropertyDescriptor(
+      FlightsController.prototype,
+      'setBaggagePolicy',
+    )?.value as object;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+      Role.AIRLINE_MODERATOR,
+    ]);
+  });
 });

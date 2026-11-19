@@ -25,6 +25,7 @@ import { FlightSortBy, SortOrder } from './enums/flight-sort.enum';
 import { localAirportTimeToUtc } from './utils/local-time';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
 import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
+import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
 
 function formatInTimeZone(date: Date, timeZone: string): string {
   try {
@@ -304,6 +305,37 @@ export class FlightsService {
       );
     }
     return updated;
+  }
+
+  /** FLT-08: update the owning airline's extra-baggage policy. */
+  async updateFlightBaggagePolicy(
+    flightId: string,
+    dto: SetFlightBaggagePolicyDto,
+    user: AuthUser,
+  ) {
+    if (!Types.ObjectId.isValid(flightId)) {
+      throw new BadRequestException('Invalid flight ID');
+    }
+
+    const flight = await this.flightModel.findById(flightId).exec();
+    if (!flight) throw new NotFoundException('Flight not found');
+
+    assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
+    const updated = await this.flightModel
+      .findOneAndUpdate(
+        { _id: flight._id, airlineId: flight.airlineId },
+        {
+          $set: {
+            extraBagPrice: dto.extraBagPrice,
+            maxExtraBagsPerPassenger: dto.maxExtraBagsPerPassenger,
+          },
+        },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!updated) throw new NotFoundException('Flight not found');
+
+    return updated.toObject();
   }
 
   private isDuplicateFlight(error: unknown): boolean {
