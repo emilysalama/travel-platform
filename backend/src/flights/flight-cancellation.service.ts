@@ -195,18 +195,22 @@ export class FlightCancellationService {
         }
       }
 
-      await this.notificationsService.createForUser({
-        recipientId: booking.user,
-        type: NotificationType.BOOKING_CANCELLED,
-        title: 'Flight booking cancelled by airline',
-        message: `Your flight booking ${booking.bookingReference} was cancelled because the airline cancelled a flight.`,
-        data: {
-          bookingType: PaymentBookingType.FLIGHT,
-          bookingId: String(booking._id),
-          bookingReference: booking.bookingReference,
-          providerCancellation: true,
-        },
-      });
+      try {
+        await this.notificationsService.createForUser({
+          recipientId: booking.user,
+          type: NotificationType.BOOKING_CANCELLED,
+          title: 'Flight booking cancelled by airline',
+          message: `Your flight booking ${booking.bookingReference} was cancelled because the airline cancelled a flight.`,
+          data: {
+            bookingType: PaymentBookingType.FLIGHT,
+            bookingId: String(booking._id),
+            bookingReference: booking.bookingReference,
+            providerCancellation: true,
+          },
+        });
+      } catch {
+        // a notification failure must never break the cancellation
+      }
     }
 
     return {
