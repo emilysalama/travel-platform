@@ -373,6 +373,11 @@ Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch w
 Date: 2026-11-19
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
+Related Requirement: FLT-29
+Prompt:
+Implement an airline moderator booking list and passenger CSV export for an owned flight. Return required booking and passenger fields, remaining seats per cabin, protect the routes with role and ownership checks, document them in Swagger, and test pagination, authorization and CSV escaping.
+How the output was used:
+Transferred the isolated list/export service, DTOs, protected controller routes and tests.
 Related Requirement: FLT-06
 Prompt:
 Add airline-moderator cancellation of an owned Scheduled flight. Atomically transition it to Cancelled, cancel Confirmed bookings with 100% provider-cancellation refunds through PaymentsService.issueRefund, release pending and cancelled booking inventory, notify affected passengers, and prevent repeated cancellation side effects. Test authorization, status transitions, refunds, holds, notifications and failure handling.
