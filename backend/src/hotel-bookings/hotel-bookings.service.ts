@@ -157,6 +157,7 @@ export class HotelBookingsService implements HotelReservationReader {
             { new: true },
           )
           .exec();
+        // The confirmation notification is sent by M6's payment webhook (GEN-01)
         return confirmed ?? (await this.model.findById(bookingId).exec());
       } catch (e: any) {
         // Duplicate reference (astronomically rare): try a new one
@@ -235,7 +236,26 @@ export class HotelBookingsService implements HotelReservationReader {
       throw new ForbiddenException('You can only view your own reservations');
     }
     const cards = await this.hotelCards([doc.hotelId]);
-    return { ...doc, hotel: cards.get(String(doc.hotelId)) ?? null };
+    // PAY-03: refund status on the reservation details (read from M6's refunds collection)
+    const refund = await this.model.db
+      .collection('refunds')
+      .find({ bookingType: 'hotel', bookingId: doc._id })
+      .sort({ createdAt: -1 })
+      .limit(1)
+      .next();
+    return {
+      ...doc,
+      hotel: cards.get(String(doc.hotelId)) ?? null,
+      refund: refund
+        ? {
+            id: String(refund._id),
+            amount: refund.amount,
+            currency: refund.currency,
+            status: refund.status,
+            createdAt: refund.createdAt,
+          }
+        : null,
+    };
   }
 
   // ---------------------------------------------------------------------------
