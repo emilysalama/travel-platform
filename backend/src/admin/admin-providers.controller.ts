@@ -24,13 +24,9 @@ import { CurrentUser, Roles } from '../auth/decorators';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { Role } from '../common/enums';
 
-import {
-  AdminProvidersService,
-} from './admin-providers.service';
+import { AdminProvidersService } from './admin-providers.service';
 
-import {
-  CreateProviderModeratorDto,
-} from './dto/create-provider-moderator.dto';
+import { CreateProviderModeratorDto } from './dto/create-provider-moderator.dto';
 
 @ApiTags('Admin - Providers')
 @ApiCookieAuth()
@@ -55,16 +51,13 @@ export class AdminProvidersController {
       'Moderator created successfully. Temporary password returned once.',
   })
   @ApiBadRequestResponse({
-    description:
-      'Invalid moderator details or provider ID',
+    description: 'Invalid moderator details or provider ID',
   })
   @ApiConflictResponse({
-    description:
-      'Email already registered or provider inactive',
+    description: 'Email already registered or provider inactive',
   })
   @ApiNotFoundResponse({
-    description:
-      'Assigned hotel or airline not found',
+    description: 'Assigned hotel or airline not found',
   })
   @ApiForbiddenResponse({
     description: 'Admins only',
@@ -108,7 +101,10 @@ export class AdminProvidersController {
     @Param('id') hotelId: string,
     @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.deactivateHotel(hotelId, admin.id);
+    return this.providers.deactivateHotel(
+      hotelId,
+      admin.id,
+    );
   }
 
   // ==========================================
@@ -144,7 +140,10 @@ export class AdminProvidersController {
     @Param('id') hotelId: string,
     @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.reactivateHotel(hotelId, admin.id);
+    return this.providers.reactivateHotel(
+      hotelId,
+      admin.id,
+    );
   }
 
   // ==========================================
@@ -155,7 +154,7 @@ export class AdminProvidersController {
   @ApiOperation({
     summary: 'Deactivate an airline provider (ACC-15)',
     description:
-      'Sets the airline to inactive. Flight creation and booking restrictions require coordinated FLT integration.',
+      'Deactivates the airline provider. Existing confirmed flight bookings remain valid.',
   })
   @ApiParam({
     name: 'id',
@@ -178,8 +177,12 @@ export class AdminProvidersController {
   })
   deactivateAirline(
     @Param('id') airlineId: string,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.deactivateAirline(airlineId);
+    return this.providers.deactivateAirline(
+      airlineId,
+      admin.id,
+    );
   }
 
   // ==========================================
@@ -190,7 +193,7 @@ export class AdminProvidersController {
   @ApiOperation({
     summary: 'Reactivate an airline provider (ACC-15)',
     description:
-      'Sets the airline to active again.',
+      'Reactivates the airline provider, allowing eligible flight operations to resume.',
   })
   @ApiParam({
     name: 'id',
@@ -213,7 +216,11 @@ export class AdminProvidersController {
   })
   reactivateAirline(
     @Param('id') airlineId: string,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.providers.reactivateAirline(airlineId);
+    return this.providers.reactivateAirline(
+      airlineId,
+      admin.id,
+    );
   }
 }
