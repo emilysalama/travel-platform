@@ -565,6 +565,17 @@ How the output was used:
 Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
 
  ================================================
+================================================
+Date: 2026-11-18
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-03, HTL-17, GEN-01
+Prompt:
+Asked for help wiring M8's NotificationsService (createForUser) for booking confirmation and refund updates, and M5's HotelBookingsService.confirmBooking (including auto-refund if a payment succeeds after hold expiry) into PaymentsService and PaymentsModule.
+How the output was used:
+Updated PaymentsModule, PaymentsService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
+================================================
+================================================
 Date: 2026-11-18
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
@@ -575,3 +586,14 @@ How the output was used:
 Added a baggage-policy DTO and protected PATCH endpoint that updates only the extra-baggage fields for the owning airline. Verified with focused Jest tests (4 suites, 13 tests passed, 15 skipped) and the backend build. Focused lint reported existing findings in controller, service, and controller-spec code; the new FLT-08 files and added code sections had no lint findings. No schema or dependency files were changed.
  ================================================
 
+Used the generated schemas, DTOs, service and controller as a starting point and reviewed them. Amounts are stored in the currency the user entered and are only converted in the budget summary (next PR). Currency codes are validated against ReferenceService.getCurrencies() instead of a hardcoded list. Deleting a day, or an itinerary, also deletes its budget entries and transport costs. Tested in Swagger: create, update, delete, invalid category, amount and currency (400), 404 for another user, and the cascade.
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-26, PAY-03
+Prompt:
+Connect flight cancellation to Stripe refund processing by calling PaymentsService.issueRefund after saving the cancelled flight booking, passing the booking details and the airline cancellation tiers mapped from daysBeforeDeparture. Add a unit test verifying issueRefund is invoked with the exact parameters and refund amount.
+How the output was used:
+Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
+================================================

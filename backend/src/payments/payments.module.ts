@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
 import { FlightBookingsModule } from '../flight-bookings/flight-bookings.module';
 import { FlightsModule } from '../flights/flights.module';
 import { HotelBookingsModule } from '../hotel-bookings/hotel-bookings.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { UsersModule } from '../users/users.module';
 import { AdminBookingsController } from './admin-bookings.controller';
 import { AdminBookingsService } from './admin-bookings.service';
@@ -18,7 +19,6 @@ import {
 } from './schemas/policy-acceptance.schema';
 import { Refund, RefundSchema } from './schemas/refund.schema';
 import { StripeService } from './stripe.service';
-import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -27,7 +27,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     UsersModule,
     NotificationsModule,
     FlightsModule,
-    FlightBookingsModule,
+    forwardRef(() => FlightBookingsModule),
     HotelBookingsModule,
     MongooseModule.forFeature([
       { name: Payment.name, schema: PaymentSchema },
