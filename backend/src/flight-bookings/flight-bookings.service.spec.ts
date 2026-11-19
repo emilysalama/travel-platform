@@ -56,6 +56,7 @@ describe('FlightBookingsService', () => {
         price: 400,
         totalSeats: 100,
         availableSeats: 50,
+        baggageMaxWeightKg: 23,
       },
     ],
     extraBagPrice: 50,
@@ -423,6 +424,106 @@ describe('FlightBookingsService', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe('extra baggage weight validation (FLT-08, FLT-19)', () => {
+    it('accepts valid extra bag count and matching weights within limit', async () => {
+      const summary = await service.createSummary({
+        flightId: sampleFlight._id,
+        cabinClass: CabinClass.ECONOMY,
+        passengers: [
+          {
+            fullName: 'Ziad Islam',
+            dateOfBirth: '1995-01-01',
+            passportNumber: 'A12345678',
+            type: PassengerType.ADULT,
+            extraBags: 2,
+            extraBaggageWeightsKg: [20, 23],
+          },
+        ],
+      });
+
+      expect(summary.passengers[0].extraBags).toBe(2);
+      expect(summary.passengers[0].extraBaggageWeightsKg).toEqual([20, 23]);
+      expect(summary.passengers[0].extraBaggageFee).toBe(100);
+      expect(summary.baggageTotal).toBe(100);
+    });
+
+    it('rejects when extra baggage weight exceeds cabin baggageMaxWeightKg', async () => {
+      await expect(
+        service.createSummary({
+          flightId: sampleFlight._id,
+          cabinClass: CabinClass.ECONOMY,
+          passengers: [
+            {
+              fullName: 'Ziad Islam',
+              dateOfBirth: '1995-01-01',
+              passportNumber: 'A12345678',
+              type: PassengerType.ADULT,
+              extraBags: 1,
+              extraBaggageWeightsKg: [25], // Limit is 23 kg
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects when extra baggage weights count does not match extraBags count', async () => {
+      await expect(
+        service.createSummary({
+          flightId: sampleFlight._id,
+          cabinClass: CabinClass.ECONOMY,
+          passengers: [
+            {
+              fullName: 'Ziad Islam',
+              dateOfBirth: '1995-01-01',
+              passportNumber: 'A12345678',
+              type: PassengerType.ADULT,
+              extraBags: 2,
+              extraBaggageWeightsKg: [20], // Provided 1 weight for 2 bags
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects when bag weight is zero or negative', async () => {
+      await expect(
+        service.createSummary({
+          flightId: sampleFlight._id,
+          cabinClass: CabinClass.ECONOMY,
+          passengers: [
+            {
+              fullName: 'Ziad Islam',
+              dateOfBirth: '1995-01-01',
+              passportNumber: 'A12345678',
+              type: PassengerType.ADULT,
+              extraBags: 1,
+              extraBaggageWeightsKg: [0],
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects when weights are provided but extraBags is zero', async () => {
+      await expect(
+        service.createSummary({
+          flightId: sampleFlight._id,
+          cabinClass: CabinClass.ECONOMY,
+          passengers: [
+            {
+              fullName: 'Ziad Islam',
+              dateOfBirth: '1995-01-01',
+              passportNumber: 'A12345678',
+              type: PassengerType.ADULT,
+              extraBags: 0,
+              extraBaggageWeightsKg: [15],
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

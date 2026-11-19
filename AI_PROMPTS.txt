@@ -597,3 +597,13 @@ Connect flight cancellation to Stripe refund processing by calling PaymentsServi
 How the output was used:
 Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-19, FLT-08
+Prompt:
+Add explicit extra baggage weight collection and validation per passenger for flight bookings (FLT-19) integrated with FLT-08 baggage policies. Update PassengerDto with extraBaggageWeightsKg array, persist weights in passenger schema and booking responses, and validate in FlightBookingsService that the weight array length matches extraBags, each weight is positive, and no weight exceeds the cabin's baggageMaxWeightKg for both outbound and return flights while charging pricing per bag. Add unit tests for extra baggage weight limits and validation.
+How the output was used:
+Updated PassengerDto, passenger schema, and booking response DTOs with extraBaggageWeightsKg. Implemented validation in FlightBookingsService (createSummary, holdSeats, mapToResponse) ensuring weights match extraBags count and do not exceed cabin baggageMaxWeightKg. Added unit tests in flight-bookings.service.spec.ts. Verified with Nest build and Jest tests (43 suites, 400 passed).
+================================================
