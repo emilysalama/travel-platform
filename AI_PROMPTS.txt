@@ -229,7 +229,7 @@ Implemented full searchFlights with timezone conversion and sorting/filtering, g
 
 ================================================
 Date: 2026-11-17
-Student: Arwa Wahba 
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-01, ITN-03
 Prompt:
@@ -368,6 +368,29 @@ How the output was used:
 Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch with error logging, and added a test in flight-bookings.service.spec.ts confirming the booking status is CANCELLED and returned safely when issueRefund throws. Verified with Nest build and Jest tests (43 suites, 401 passed).
 ================================================
 
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-06
+Prompt:
+Add airline-moderator cancellation of an owned Scheduled flight. Atomically transition it to Cancelled, cancel Confirmed bookings with 100% provider-cancellation refunds through PaymentsService.issueRefund, release pending and cancelled booking inventory, notify affected passengers, and prevent repeated cancellation side effects. Test authorization, status transitions, refunds, holds, notifications and failure handling.
+How the output was used:
+Added the protected cancellation route, durable refund recovery record, five-minute retry worker, and stable Stripe idempotency key. Provider cancellation still uses the shared 100% refund calculation; webhook results update the booking refund status. Wrapped flight inventory holds and booking creation in the same transaction used to arbitrate against cancellation, preventing an in-flight hold from being missed. Added recovery and concurrency-focused unit tests; no seed or live payment operation was run.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-06
+Prompt:
+Integrate provider cancellation with the confirmed M6 PaymentsService.issueRefund contract. Do not add retry queues, custom Stripe idempotency, or changes to M6 payment code; keep M3's confirmed atomic Scheduled-only hold implementation unchanged. Verify booking_cancelled notification support.
+How the output was used:
+Removed the unsupported retry/idempotency layer and restored M6-owned payment/Stripe files and M3 booking-hold files to the branch baseline. Provider cancellation now passes the shared refund parameters with isProviderCancellation true, records the returned refund state, and uses NotificationsService.createForUser for booking_cancelled. No seed or live payment call was run.
+================================================
 ================================================
 Date: 2026-11-19
 Student: Abdelrahman
@@ -379,7 +402,40 @@ How the output was used:
 Verified the live end-to-end flow against MongoDB Atlas and Stripe Sandbox (policy blocking, policy acceptance, PaymentIntent creation, Stripe CLI webhook delivery returning 200, booking confirmation, in-app notification, hold expiry, and admin booking inspection) and added Member 6 test instructions to README.md.
 ================================================
 Date: 2026-11-19
-Student: Arwa Wahba 
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05, FLT-30
+Prompt:
+Implement airline-moderator schedule editing for owned Scheduled flights with local-time conversion, airport immutability after bookings, cabin price/capacity changes that preserve held and booked seats, atomic inventory protection, and confirmed-passenger notifications. Audit and test the existing FLT-30 lifecycle without duplicating status transitions.
+How the output was used:
+Transferred the isolated schedule-edit service, DTO, controller route and tests. The existing scheduler/search/booking lifecycle is covered by regression tests.
+Related Requirement: FLT-01
+Prompt:
+Complete the airline profile flow, including public airline details and integration with the existing GEN-08 airline-logo upload flow. Keep airline creation admin-only, derive moderator ownership from providerId, accept only stored airline-logo uploads owned by the authenticated user/provider, and add Swagger and focused authorization/service tests.
+How the output was used:
+Added the public airline detail route and DTO, recorded uploader/context/provider metadata alongside existing stored images, verified logo ownership and airline-logo eligibility on create/update, and registered UploadsModule in AirlinesModule. Kept public retrieval and other upload consumers compatible; added focused tests.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05
+Prompt:
+Use M8's confirmed NotificationsService.createForUser interface for flight schedule changes. Send flight_schedule_changed notifications to confirmed passengers without duplicating notification functionality.
+How the output was used:
+Updated schedule-change notification delivery to call the shared createForUser method once per distinct confirmed passenger and added service-level assertions.
+================================================
+Related Requirement: FLT-01
+Prompt:
+Integrate airline logo upload with the confirmed GEN-08 UploadsService API. Do not rely on uploader/provider metadata that it does not record. Require an authenticated airline moderator, derive the airline from providerId, upload through the airline-logo context, prevent arbitrary logo URLs, and add focused tests.
+How the output was used:
+Added a protected moderator-only logo upload route that derives airline ownership from the authenticated providerId and stores the image through the shared UploadsService. Enforced the shared JPG/PNG, size and airline-logo batch limits; did not claim uploader/provider metadata verification.
+================================================
+
+Date: 2026-11-19
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-20, ITN-21
 Prompt:
@@ -453,4 +509,18 @@ Help me complete Airline provider audit logging and notifications using the exis
 
 How the output was used:
 Extended AdminProvidersService with Airline audit logging and notifications using the existing FlightBooking segments.airlineId relationship. Updated AdminProvidersController to pass the administrator ID, registered the FlightBooking model in AdminModule, and added audit and notification tests. Verified that all 441 backend tests passed across 45 suites and the NestJS build succeeded.
+================================================
+================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: ChatGPT
+Related Requirement: ITN-18
+Prompt:
+Help me implement itinerary budget summary and currency conversion using FXRatesAPI in my existing NestJS backend. 
+Reuse the existing budget entries and intercity transport costs, preserve their original currencies in MongoDB,
+ validate currencies using the existing ReferenceService, and securely store the FXRatesAPI key in the backend .env file. Implement a protected GET /api/itineraries/:id/budgets/summary endpoint that converts all costs into a requested target currency.
+Handle invalid currencies, missing exchange rates, API failures and timeouts. Follow the existing project module, service, controller and Swagger conventions. Also implement a simple in-memory cache in ExchangeRatesService, keyed by base currency, that reuses exchange rates for 24 hours, refreshes expired rates,
+and falls back to previously cached rates if the API fails.
+How the output was used:
+Used the generated ExchangeRatesService, module configuration, budget summary logic and controller changes as a starting point and reviewed them. Registered ExchangeRatesService in ExchangeRatesModule and connected it to ItinerariesModule and BudgetsService. Added the summary endpoint with currency validation and itinerary ownership checks. The summary combines budget entries and transport costs, converts them into the requested currency and returns the combined total, separate totals, currency breakdown and exchange-rate date. Original amounts and currencies remain unchanged in MongoDB. Stored the API key in backend/.env. Added a 24-hour in-memory cache keyed by base currency, with automatic refresh after expiration and fallback to cached rates when the provider fails. Verified the implementation with a successful NestJS build and Jest tests (45 suites passed, 436 tests passed). Also tested the Swagger endpoint, including currency conversion, invalid currency handling, authentication and ownership checks.
 ================================================

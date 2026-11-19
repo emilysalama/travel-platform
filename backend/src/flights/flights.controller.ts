@@ -28,32 +28,67 @@ import { CurrentUser, Public, Roles } from '../auth/decorators';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightsService } from './flights.service';
+import { FlightCancellationService } from './flight-cancellation.service';
 import { SearchFlightsDto } from './dto/search-flights.dto';
 import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
 import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
+import { UpdateScheduledFlightDto } from './dto/update-scheduled-flight.dto';
+import { FlightScheduleService } from './flight-schedule.service';
 
 @ApiTags('Flights')
 @Controller('flights')
 export class FlightsController {
-  constructor(private readonly flightsService: FlightsService) {}
+  constructor(
+    private readonly flightsService: FlightsService,
+    private readonly flightScheduleService: FlightScheduleService,
+    private readonly flightCancellationService: FlightCancellationService,
+  ) {}
 
   @Post()
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)
-  @ApiOperation({ summary: 'Create a flight for the moderator’s airline (FLT-03)' })
-  @ApiCreatedResponse({ description: 'Flight created with times stored in UTC' })
-  @ApiBadRequestResponse({ description: 'Invalid airports, times, or chronology' })
-  @ApiConflictResponse({ description: 'Flight number already used for that local date' })
+  @ApiOperation({
+    summary: 'Create a flight for the moderator’s airline (FLT-03)',
+  })
+  @ApiCreatedResponse({
+    description: 'Flight created with times stored in UTC',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid airports, times, or chronology',
+  })
+  @ApiConflictResponse({
+    description: 'Flight number already used for that local date',
+  })
   @ApiNotFoundResponse({ description: 'Assigned airline not found' })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
-  @ApiForbiddenResponse({ description: 'Only the assigned airline moderator may create flights' })
+  @ApiForbiddenResponse({
+    description: 'Only the assigned airline moderator may create flights',
+  })
   create(@Body() dto: CreateFlightDto, @CurrentUser() user: AuthUser) {
     // The airline is derived from the authenticated user, never from the body.
     return this.flightsService.createFlight(dto, user);
   }
 
+  @Patch(':id/cancel')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Cancel a Scheduled flight (FLT-06)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOkResponse({ description: 'Flight cancellation completed' })
+  @ApiBadRequestResponse({
+    description: 'Only Scheduled flights can be cancelled',
+  })
+  @ApiConflictResponse({ description: 'Flight status changed concurrently' })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may cancel this flight',
+  })
+  cancelFlight(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.flightCancellationService.cancelFlight(id, user);
+  }
   @Patch(':id/cabins')
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)
@@ -126,6 +161,36 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightsService.updateFlightBaggagePolicy(id, dto, user);
+  }
+
+  @Patch(':id/schedule')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Edit a Scheduled flight (FLT-05)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiBody({ type: UpdateScheduledFlightDto })
+  @ApiOkResponse({
+    description: 'Scheduled flight updated',
+    type: FlightDetailsResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid or disallowed schedule, airport, cabin, or seat change',
+  })
+  @ApiConflictResponse({
+    description: 'Flight changed concurrently; reload and retry',
+  })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may edit this flight',
+  })
+  updateSchedule(
+    @Param('id') id: string,
+    @Body() dto: UpdateScheduledFlightDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightScheduleService.updateScheduledFlight(id, dto, user);
   }
 
   @Public()
