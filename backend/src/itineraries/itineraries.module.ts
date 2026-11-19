@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ReferenceModule } from '../reference/reference.module';
 import { UsersModule } from '../users/users.module';
+import { ExchangeRatesModule } from '../exchange-rates/exchange-rates.module';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import { BudgetsController } from './budgets.controller';
@@ -26,11 +27,23 @@ import { TransportCost, TransportCostSchema } from './schemas/transport-cost.sch
       { name: BudgetEntry.name, schema: BudgetEntrySchema },
       { name: TransportCost.name, schema: TransportCostSchema },
     ]),
-    ReferenceModule, // exports ReferenceService (currency list)
-    UsersModule, // User model and deactivatedUserIds()
+    ReferenceModule,
+    UsersModule,
+    ExchangeRatesModule,
   ],
-  controllers: [ItinerariesController, DaysController, ActivitiesController, BudgetsController],
-  providers: [ItinerariesService, DaysService, ActivitiesService, BudgetsService, PublicItinerariesService],
+  controllers: [
+    ItinerariesController,
+    DaysController,
+    ActivitiesController,
+    BudgetsController,
+  ],
+  providers: [
+    ItinerariesService,
+    DaysService,
+    ActivitiesService,
+    BudgetsService,
+    PublicItinerariesService,
+  ],
   exports: [ItinerariesService, MongooseModule],
 })
 export class ItinerariesModule {}

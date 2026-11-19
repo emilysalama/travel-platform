@@ -357,3 +357,15 @@ Prompt:
 Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as “Deleted user” and how to keep hidden reviews out of the average.
 How the output was used:
 Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
+================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: ChatGPT
+Related Requirement: ITN-18
+Prompt:
+Help me implement itinerary budget summary and currency conversion using FXRatesAPI in my existing NestJS backend. Reuse the existing budget entries and intercity transport costs,
+preserve their original currencies in MongoDB, validate currencies using the existing ReferenceService, and securely store the FXRatesAPI key in the backend .env file. Implement a protected GET /api/itineraries/:id/budgets/summary endpoint that converts all costs into a requested target currency. Handle invalid currencies,
+missing exchange rates, API failures and timeouts. Follow the existing project module, service, controller and Swagger conventions.
+How the output was used:
+Used the generated ExchangeRatesService, module configuration, budget summary logic and controller changes as a starting point and reviewed them. Registered ExchangeRatesService in ExchangeRatesModule and connected it to ItinerariesModule and BudgetsService. Added the summary endpoint with currency validation and itinerary ownership checks. The summary combines budget entries and transport costs, converts them into the requested currency and returns the combined total, separate totals, currency breakdown and exchange-rate date. Original amounts and currencies remain unchanged in MongoDB. Stored the API key in backend/.env. Verified that the production backend builds successfully. Swagger endpoint testing is the next verification step.
+================================================
