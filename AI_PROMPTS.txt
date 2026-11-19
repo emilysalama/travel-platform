@@ -110,6 +110,18 @@ confirm it creates once and then leaves the admin untouched.
 
 ================================================
 Date: 2026-11-13
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-13
+Prompt:
+Help me implement an admin-only endpoint for creating Hotel and Airline moderators using NestJS and MongoDB. Validate provider IDs, check that the assigned provider exists and is active, prevent duplicate emails, generate temporary passwords, and assign the correct moderator role.
+
+How the output was used:
+Implemented moderator creation in AdminProvidersService and AdminProvidersController. Added provider validation, password hashing, role assignment, and error handling. Tested the functionality using Jest and verified successful NestJS compilation.
+================================================
+
+================================================
+Date: 2026-11-13
 Student: Ahmed
 Tool: Claude
 Related Requirement: HTL-16, HTL-18, HTL-23
@@ -213,6 +225,8 @@ How the output was used:
 Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
 ================================================
 
+
+
 ================================================
 Date: 2026-11-17
 Student: Arwa Wahba 
@@ -254,6 +268,18 @@ Prompt:
 Implement the admin account actions in my NestJS admin module: paginated account list with search by name/email and role/status filters, suspend and reactivate for users and moderators (admin accounts protected, sessions revoked on suspend), and admin password reset to a temporary password (admin-chosen or generated, forces a password change at next login). Include a Jest spec with fake models.
 How the output was used:
 Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement administrator-only Hotel provider activation and deactivation in NestJS. Validate Hotel IDs, prevent duplicate status changes, handle missing providers, and preserve existing reservations when a Hotel is deactivated. Follow the project's existing Admin module structure and include automated tests.
+
+How the output was used:
+Implemented Hotel provider activation and deactivation through AdminProvidersService and AdminProvidersController. Added input validation, conflict handling, admin authorization, and Jest tests. Integrated the functionality into the shared Travel Platform backend.
 ================================================
 
 ================================================
@@ -369,6 +395,7 @@ Asked for hotel reviews: one rating (1-5) with an optional comment per Completed
 How the output was used:
 Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
 
+<<<<<<< Updated upstream
 ================================================
 Date: 2026-11-19
 Student: Mariam
@@ -380,3 +407,53 @@ Help me implement airline provider audit logging and affected-party notification
 How the output was used:
 Updated AdminProvidersController to pass the administrator ID, added airline status-change audit logging, and implemented notifications using existing FlightBooking segments.airlineId and user fields. Registered the FlightBooking model in AdminModule and added tests for audit records, notification recipients, confirmed-booking filtering, and failed status updates. Verified with npm run build and Jest: 45 suites and 441 tests passed.
 ================================================
+=======
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement Airline activation and deactivation in the Admin module. Add the isActive field to the Airline schema, handle existing records without an isActive field, implement admin-only status endpoints, and prevent assigning moderators to inactive airlines. Include tests for invalid IDs and repeated status changes.
+
+How the output was used:
+Implemented the Airline isActive field, deactivateAirline and reactivateAirline methods, and admin-only HTTP endpoints. Added service and authorization tests. Submitted the changes through PR #29, which was merged into develop.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, ACC-15
+Prompt:
+Help me understand how the Hotel Management module integrates with the Hotel Booking module. Explain room availability checks, reservation conflict prevention, room deactivation restrictions, and how to coordinate responsibilities with the teammate developing Hotel Bookings.
+
+How the output was used:
+Reviewed Hotel Booking integration requirements and discussed room availability, active reservations, and reservation history restrictions. Coordinated with the team member responsible for Hotel Bookings to identify integration dependencies.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me debug TypeScript and Jest errors related to Airline provider activation and deactivation. Update the Admin controller to pass the authenticated administrator ID, adjust service methods, and correct tests that expect outdated method arguments.
+
+How the output was used:
+Updated the Airline controller and service to accept the administrator ID. Corrected HTTP test expectations and added audit and notification tests. Verified that all 441 backend tests passed across 45 suites and that the build completed successfully.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me complete Airline provider audit logging and notifications using the existing Hotel implementation as a reference. Record administrator actions, send in-app notifications to airline moderators and users with Confirmed flight bookings, preserve existing bookings, and add Jest tests without modifying booking schemas.
+
+How the output was used:
+Extended AdminProvidersService with Airline audit logging and notifications using the existing FlightBooking segments.airlineId relationship. Updated AdminProvidersController to pass the administrator ID, registered the FlightBooking model in AdminModule, and added audit and notification tests. Verified that all 441 backend tests passed across 45 suites and the NestJS build succeeded.
+================================================
+>>>>>>> Stashed changes
