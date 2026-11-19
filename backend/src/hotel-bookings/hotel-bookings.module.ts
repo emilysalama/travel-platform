@@ -1,7 +1,12 @@
-
+import { NotificationsModule } from '../notifications/notifications.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 
+
+
+import { HotelCancellationService } from './hotel-cancellation.service';
+
+import { HotelPolicy, HotelPolicySchema } from '../hotels/schemas/hotel-policy.schema';
 
 import { HotelSearchService } from './search/hotel-search.service';
 
@@ -41,6 +46,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
 
 @Module({
   imports: [
+    NotificationsModule,
     MongooseModule.forFeature([
       {
         name: HotelBooking.name,
@@ -59,6 +65,9 @@ import { HotelBookingsController } from './hotel-bookings.controller';
         name: RoomAvailability.name,
         schema: RoomAvailabilitySchema,
       },
+      { name: HotelPolicy.name, 
+        schema: HotelPolicySchema 
+      },
     ]),
   ],
 
@@ -72,6 +81,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
     },
 
     HotelBookingsService,
+    HotelCancellationService,
   ],
 
   exports: [
