@@ -18,6 +18,9 @@ export class Passenger {
   @Prop({ default: 0, min: 0 })
   extraBags: number;
 
+  @Prop({ type: [Number], default: [] })
+  extraBaggageWeightsKg: number[];
+
   @Prop({ default: 0, min: 0 })
   extraBaggageFee: number;
 

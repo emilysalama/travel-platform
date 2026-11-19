@@ -217,7 +217,12 @@ export class HotelSearchService {
   private async ratingsByHotel(hotelIds: string[]) {
     const rows = await this.reviewModel
       .aggregate([
-        { $match: { hotelId: { $in: hotelIds.map((id) => new Types.ObjectId(id)) } } },
+        {
+          $match: {
+            hotelId: { $in: hotelIds.map((id) => new Types.ObjectId(id)) },
+            hidden: { $ne: true }, // hidden reviews never count (GEN-10)
+          },
+        },
         { $group: { _id: '$hotelId', average: { $avg: '$rating' }, count: { $sum: 1 } } },
       ])
       .exec();
