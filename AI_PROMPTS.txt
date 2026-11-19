@@ -361,6 +361,11 @@ Prompt:
 Implement airline-moderator schedule editing for owned Scheduled flights with local-time conversion, airport immutability after bookings, cabin price/capacity changes that preserve held and booked seats, atomic inventory protection, and confirmed-passenger notifications. Audit and test the existing FLT-30 lifecycle without duplicating status transitions.
 How the output was used:
 Transferred the isolated schedule-edit service, DTO, controller route and tests. The existing scheduler/search/booking lifecycle is covered by regression tests.
+Related Requirement: FLT-01
+Prompt:
+Complete the airline profile flow, including public airline details and integration with the existing GEN-08 airline-logo upload flow. Keep airline creation admin-only, derive moderator ownership from providerId, accept only stored airline-logo uploads owned by the authenticated user/provider, and add Swagger and focused authorization/service tests.
+How the output was used:
+Added the public airline detail route and DTO, recorded uploader/context/provider metadata alongside existing stored images, verified logo ownership and airline-logo eligibility on create/update, and registered UploadsModule in AirlinesModule. Kept public retrieval and other upload consumers compatible; added focused tests.
 ================================================
 
 
@@ -374,6 +379,13 @@ Use M8's confirmed NotificationsService.createForUser interface for flight sched
 How the output was used:
 Updated schedule-change notification delivery to call the shared createForUser method once per distinct confirmed passenger and added service-level assertions.
 ================================================
+Related Requirement: FLT-01
+Prompt:
+Integrate airline logo upload with the confirmed GEN-08 UploadsService API. Do not rely on uploader/provider metadata that it does not record. Require an authenticated airline moderator, derive the airline from providerId, upload through the airline-logo context, prevent arbitrary logo URLs, and add focused tests.
+How the output was used:
+Added a protected moderator-only logo upload route that derives airline ownership from the authenticated providerId and stores the image through the shared UploadsService. Enforced the shared JPG/PNG, size and airline-logo batch limits; did not claim uploader/provider metadata verification.
+================================================
+
 Date: 2026-11-19
 Student: Arwa Wahba
 Tool: Claude
