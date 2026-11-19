@@ -368,3 +368,15 @@ Prompt:
 Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as “Deleted user” and how to keep hidden reviews out of the average.
 How the output was used:
 Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
+
+================================================
+Date: 2026-11-19
+Student: Mariam
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement airline provider audit logging and affected-party notifications in the NestJS backend, following the existing Hotel ACC-15 pattern. Pass the admin ID from the controller, record audit actions for deactivation and reactivation, notify airline moderators and users with Confirmed flight bookings, and preserve existing bookings without modifying booking schemas. Update the HTTP and service tests.
+
+How the output was used:
+Updated AdminProvidersController to pass the administrator ID, added airline status-change audit logging, and implemented notifications using existing FlightBooking segments.airlineId and user fields. Registered the FlightBooking model in AdminModule and added tests for audit records, notification recipients, confirmed-booking filtering, and failed status updates. Verified with npm run build and Jest: 45 suites and 441 tests passed.
+================================================
