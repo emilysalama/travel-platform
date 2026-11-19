@@ -192,3 +192,24 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - Upload a logo with `PATCH /api/airlines/me/logo` using multipart field `image`. The route requires an airline moderator and derives the airline from the authenticated user's `providerId`; it uses `UploadsService.saveImages(AIRLINE_LOGO, files)`, which enforces JPG/PNG, the 5 MB limit, and one image per logo upload. The shared upload service does not record uploader/provider metadata, so uploader ownership metadata is not verified. Logo URLs cannot be supplied through the profile DTO.
 - `GET /api/airlines/{id}` is public and returns the public profile fields. Protected operations use the access cookie.
 - Run airline and logo-upload tests with `npm.cmd test -- --runInBand --runTestsByPath src/airlines/airlines.service.spec.ts src/airlines/airlines.controller.spec.ts src/airlines/dto/airline.dto.spec.ts src/uploads/uploads.controller.spec.ts src/uploads/uploads.service.spec.ts`.
+
+
+### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
+**Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
+
+**Stripe Setup:**
+1. Set `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` in `backend/.env` (Test / Sandbox mode).
+2. In a separate terminal, forward webhooks locally:
+
+    stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.refund.updated --forward-to localhost:3000/api/payments/webhook
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Policies (`PAY-02`):** Create a booking hold (`POST /api/flight-bookings/hold` or `POST /api/hotel-bookings`), then call `GET /api/bookings/{type}/{id}/policies` (`type` = `flight` or `hotel`). Calling `POST /api/payments` before acceptance returns `400`.
+2. **Accept Policies (`PAY-02`):** Call `POST /api/bookings/{type}/{id}/accept-policies` with `{ "accepted": true }` (records `acceptedAt`).
+3. **Create / Retry Payment (`PAY-01`, `PAY-04`):** Call `POST /api/payments` with `{ "bookingType": "flight" | "hotel", "bookingId": "<id>" }` to create a Stripe `PaymentIntent` in `USD` (no raw card data or `clientSecret` persisted). Use `POST /api/payments/{id}/retry` to retry before hold expiry, and `GET /api/payments/{id}` to inspect status.
+4. **Confirm via Stripe CLI & Webhook (`PAY-01`, `GEN-01`):** Run `stripe payment_intents confirm <pi_...> --payment-method=pm_card_visa`, verify `stripe listen` logs `200` on `POST /api/payments/webhook`, `GET /api/payments/{id}` becomes `succeeded`, the booking becomes `Confirmed`, and `GET /api/notifications` shows `booking_confirmed`.
+5. **Refunds (`PAY-03`):** Cancel a `Confirmed` flight booking via `POST /api/flight-bookings/{id}/cancel`, then check `GET /api/refunds/{id}` (`Pending` / `Refunded` / `Failed`) and `GET /api/notifications` (`refund`).
+6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
+7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
+8. **Unit tests:** `npm test -- src/payments`.
+

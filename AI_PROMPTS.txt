@@ -345,6 +345,15 @@ Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch w
 
 ================================================
 Date: 2026-11-19
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, GEN-01
+Prompt:
+Asked for a step-by-step live Stripe Sandbox and Stripe CLI verification walkthrough in Swagger UI and a Member 6 testing guide for README.md.
+How the output was used:
+Verified the live end-to-end flow against MongoDB Atlas and Stripe Sandbox (policy blocking, policy acceptance, PaymentIntent creation, Stripe CLI webhook delivery returning 200, booking confirmation, in-app notification, hold expiry, and admin booking inspection) and added Member 6 test instructions to README.md.
+================================================
+Date: 2026-11-19
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
 Related Requirement: FLT-01
