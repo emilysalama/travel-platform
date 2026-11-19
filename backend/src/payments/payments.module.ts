@@ -26,7 +26,7 @@ import { StripeService } from './stripe.service';
     ScheduleModule.forRoot(),
     UsersModule,
     NotificationsModule,
-    FlightsModule,
+    forwardRef(() => FlightsModule),
     forwardRef(() => FlightBookingsModule),
     HotelBookingsModule,
     MongooseModule.forFeature([
