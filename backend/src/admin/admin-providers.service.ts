@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   ConflictException,
@@ -25,11 +24,25 @@ import {
 
 import { Hotel } from '../hotels/schemas/hotel.schema';
 import { Airline } from '../airlines/schemas/airline.schema';
-import { HotelBooking, HotelBookingDocument } from '../hotel-bookings/schemas/hotel-booking.schema';
+
+import {
+  HotelBooking,
+  HotelBookingDocument,
+} from '../hotel-bookings/schemas/hotel-booking.schema';
+
+import {
+  FlightBooking,
+  FlightBookingDocument,
+} from '../flight-bookings/schemas/flight-booking.schema';
+
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+
 import { AuditService } from '../audit/audit.service';
-import { AuditAction, AuditTargetType } from '../audit/schemas/audit-log.schema';
+import {
+  AuditAction,
+  AuditTargetType,
+} from '../audit/schemas/audit-log.schema';
 
 import {
   CreateProviderModeratorDto,
@@ -60,6 +73,10 @@ export class AdminProvidersService {
 
     @Optional()
     private readonly auditService?: AuditService,
+
+    @Optional()
+    @InjectModel(FlightBooking.name)
+    private readonly flightBookingModel?: Model<FlightBookingDocument>,
   ) {}
 
   // ==========================================
@@ -235,7 +252,11 @@ export class AdminProvidersService {
       });
     }
 
-    await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, false);
+    await this.notifyHotelAffectedParties(
+      updatedHotel._id as Types.ObjectId,
+      updatedHotel.name,
+      false,
+    );
 
     return {
       message: 'Hotel deactivated successfully',
@@ -293,7 +314,11 @@ export class AdminProvidersService {
       });
     }
 
-    await this.notifyHotelAffectedParties(updatedHotel._id as Types.ObjectId, updatedHotel.name, true);
+    await this.notifyHotelAffectedParties(
+      updatedHotel._id as Types.ObjectId,
+      updatedHotel.name,
+      true,
+    );
 
     return {
       message: 'Hotel reactivated successfully',
@@ -312,7 +337,10 @@ export class AdminProvidersService {
     }
   }
 
-  async deactivateAirline(airlineId: string) {
+  async deactivateAirline(
+    airlineId: string,
+    adminId?: string,
+  ) {
     this.validateAirlineId(airlineId);
 
     const airline = await this.airlineModel
@@ -352,6 +380,24 @@ export class AdminProvidersService {
       );
     }
 
+    // ACC-15 - Record the administrator's action.
+    if (adminId && this.auditService) {
+      await this.auditService.recordAdminAction({
+        actorId: new Types.ObjectId(adminId),
+        action: AuditAction.PROVIDER_DEACTIVATED,
+        targetType: AuditTargetType.AIRLINE,
+        targetId: updatedAirline._id as Types.ObjectId,
+        details: { isActive: false },
+      });
+    }
+
+    // ACC-15 - Notify affected moderators and confirmed customers.
+    await this.notifyAirlineAffectedParties(
+      updatedAirline._id as Types.ObjectId,
+      updatedAirline.name,
+      false,
+    );
+
     return {
       message: 'Airline deactivated successfully',
       airlineId: updatedAirline._id.toString(),
@@ -359,7 +405,10 @@ export class AdminProvidersService {
     };
   }
 
-  async reactivateAirline(airlineId: string) {
+  async reactivateAirline(
+    airlineId: string,
+    adminId?: string,
+  ) {
     this.validateAirlineId(airlineId);
 
     const airline = await this.airlineModel
@@ -399,6 +448,24 @@ export class AdminProvidersService {
       );
     }
 
+    // ACC-15 - Record the administrator's action.
+    if (adminId && this.auditService) {
+      await this.auditService.recordAdminAction({
+        actorId: new Types.ObjectId(adminId),
+        action: AuditAction.PROVIDER_REACTIVATED,
+        targetType: AuditTargetType.AIRLINE,
+        targetId: updatedAirline._id as Types.ObjectId,
+        details: { isActive: true },
+      });
+    }
+
+    // ACC-15 - Notify affected moderators and confirmed customers.
+    await this.notifyAirlineAffectedParties(
+      updatedAirline._id as Types.ObjectId,
+      updatedAirline.name,
+      true,
+    );
+
     return {
       message: 'Airline reactivated successfully',
       airlineId: updatedAirline._id.toString(),
@@ -406,8 +473,85 @@ export class AdminProvidersService {
     };
   }
 
-  private async notifyHotelAffectedParties(hotelId: Types.ObjectId, hotelName: string, isActive: boolean) {
-    if (!this.notificationsService) return;
+  // ==========================================
+  // ACC-15 - AIRLINE NOTIFICATIONS
+  // ==========================================
+
+  private async notifyAirlineAffectedParties(
+    airlineId: Types.ObjectId,
+    airlineName: string,
+    isActive: boolean,
+  ) {
+    if (!this.notificationsService) {
+      return;
+    }
+
+    // Find active moderators and users with confirmed bookings.
+    const [moderators, confirmedBookingUserIds] = await Promise.all([
+      this.userModel
+        .find({
+          providerType: ProviderType.AIRLINE,
+          providerId: airlineId,
+          role: Role.AIRLINE_MODERATOR,
+          status: AccountStatus.ACTIVE,
+        })
+        .select('_id')
+        .lean()
+        .exec(),
+
+      this.flightBookingModel
+        ? this.flightBookingModel
+            .distinct('user', {
+              'segments.airlineId': airlineId,
+              status: BookingStatus.CONFIRMED,
+            })
+            .exec()
+        : Promise.resolve([]),
+    ]);
+
+    const recipients = [
+      ...moderators.map(
+        (moderator: any) => moderator._id as Types.ObjectId,
+      ),
+      ...confirmedBookingUserIds,
+    ];
+
+    await this.notificationsService.createForUsers(
+      recipients,
+      {
+        type: isActive
+          ? NotificationType.PROVIDER_REACTIVATED
+          : NotificationType.PROVIDER_SUSPENDED,
+
+        title: isActive
+          ? 'Airline reactivated'
+          : 'Airline deactivated',
+
+        message: isActive
+          ? `Airline ${airlineName} has been reactivated.`
+          : `Airline ${airlineName} has been deactivated. Existing confirmed bookings remain valid.`,
+
+        data: {
+          providerType: ProviderType.AIRLINE,
+          providerId: String(airlineId),
+          isActive,
+        },
+      },
+    );
+  }
+
+  // ==========================================
+  // ACC-15 - HOTEL NOTIFICATIONS
+  // ==========================================
+
+  private async notifyHotelAffectedParties(
+    hotelId: Types.ObjectId,
+    hotelName: string,
+    isActive: boolean,
+  ) {
+    if (!this.notificationsService) {
+      return;
+    }
 
     const [moderators, confirmedBookingUserIds] = await Promise.all([
       this.userModel
@@ -420,25 +564,45 @@ export class AdminProvidersService {
         .select('_id')
         .lean()
         .exec(),
+
       this.hotelBookingModel
-        ? this.hotelBookingModel.distinct('userId', {
-            hotelId,
-            status: BookingStatus.CONFIRMED,
-          }).exec()
+        ? this.hotelBookingModel
+            .distinct('userId', {
+              hotelId,
+              status: BookingStatus.CONFIRMED,
+            })
+            .exec()
         : Promise.resolve([]),
     ]);
 
     const recipients = [
-      ...moderators.map((moderator: any) => moderator._id as Types.ObjectId),
+      ...moderators.map(
+        (moderator: any) => moderator._id as Types.ObjectId,
+      ),
       ...confirmedBookingUserIds,
     ];
-    await this.notificationsService.createForUsers(recipients, {
-      type: isActive ? NotificationType.PROVIDER_REACTIVATED : NotificationType.PROVIDER_SUSPENDED,
-      title: isActive ? 'Hotel reactivated' : 'Hotel deactivated',
-      message: isActive
-        ? `Hotel ${hotelName} has been reactivated.`
-        : `Hotel ${hotelName} has been deactivated. Existing confirmed reservations remain valid.`,
-      data: { providerType: ProviderType.HOTEL, providerId: String(hotelId), isActive },
-    });
+
+    await this.notificationsService.createForUsers(
+      recipients,
+      {
+        type: isActive
+          ? NotificationType.PROVIDER_REACTIVATED
+          : NotificationType.PROVIDER_SUSPENDED,
+
+        title: isActive
+          ? 'Hotel reactivated'
+          : 'Hotel deactivated',
+
+        message: isActive
+          ? `Hotel ${hotelName} has been reactivated.`
+          : `Hotel ${hotelName} has been deactivated. Existing confirmed reservations remain valid.`,
+
+        data: {
+          providerType: ProviderType.HOTEL,
+          providerId: String(hotelId),
+          isActive,
+        },
+      },
+    );
   }
 }

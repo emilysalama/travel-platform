@@ -15,31 +15,57 @@ import {
 
 import { Types } from 'mongoose';
 
-import { ProviderType } from '../common/enums';
+import {
+  AccountStatus,
+  BookingStatus,
+  ProviderType,
+  Role,
+} from '../common/enums';
+
+import {
+  AuditAction,
+  AuditTargetType,
+} from '../audit/schemas/audit-log.schema';
+
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 import { AdminProvidersService } from './admin-providers.service';
 
 describe('AdminProvidersService - Airline ACC-15', () => {
   const airlineId = '507f1f77bcf86cd799439012';
+  const adminId = '507f1f77bcf86cd799439013';
+  const moderatorId = '507f1f77bcf86cd799439014';
+  const customerId = '507f1f77bcf86cd799439015';
 
   let service: AdminProvidersService;
 
   let airline: {
     _id: Types.ObjectId;
+    name: string;
     isActive?: boolean;
   } | null;
 
   let simulateRace: boolean;
+
   let airlineModel: any;
   let userModel: any;
+  let flightBookingModel: any;
+  let auditService: any;
+  let notificationsService: any;
+
+  let moderators: any[];
+  let confirmedBookingUserIds: Types.ObjectId[];
 
   beforeEach(() => {
     airline = {
       _id: new Types.ObjectId(airlineId),
+      name: 'Test Airways',
       isActive: true,
     };
 
     simulateRace = false;
+    moderators = [];
+    confirmedBookingUserIds = [];
 
     airlineModel = {
       findById: jest.fn((_id: string) => ({
@@ -81,15 +107,54 @@ describe('AdminProvidersService - Airline ACC-15', () => {
       findOne: jest.fn(() => ({
         exec: jest.fn(async () => null),
       })),
+
+      find: jest.fn((_filter: any) => ({
+        select: jest.fn((_fields: string) => ({
+          lean: jest.fn(() => ({
+            exec: jest.fn(async () => moderators),
+          })),
+        })),
+      })),
+
       create: jest.fn(async (_data: any) => ({})),
+    };
+
+    flightBookingModel = {
+      distinct: jest.fn(
+        (_field: string, _filter: any) => ({
+          exec: jest.fn(
+            async () => confirmedBookingUserIds,
+          ),
+        }),
+      ),
+    };
+
+    auditService = {
+      recordAdminAction: jest.fn(
+        async (_action: any) => ({}),
+      ),
+    };
+
+    notificationsService = {
+      createForUsers: jest.fn(
+        async (_recipients: any[], _notification: any) => ({}),
+      ),
     };
 
     service = new AdminProvidersService(
       userModel as any,
       {} as any,
       airlineModel as any,
+      undefined,
+      notificationsService as any,
+      auditService as any,
+      flightBookingModel as any,
     );
   });
+
+  // ==========================================
+  // EXISTING ACC-15 AIRLINE TESTS
+  // ==========================================
 
   it('deactivates an active airline', async () => {
     const result = await service.deactivateAirline(airlineId);
@@ -218,5 +283,167 @@ describe('AdminProvidersService - Airline ACC-15', () => {
     expect(result.providerType).toBe(ProviderType.AIRLINE);
     expect(result.providerId).toBe(airlineId);
     expect(result.mustChangePassword).toBe(true);
+  });
+
+  // ==========================================
+  // NEW ACC-15 - AUDIT LOGGING
+  // ==========================================
+
+  it('records an audit log when an admin deactivates an airline', async () => {
+    await service.deactivateAirline(airlineId, adminId);
+
+    expect(
+      auditService.recordAdminAction,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      auditService.recordAdminAction,
+    ).toHaveBeenCalledWith({
+      actorId: new Types.ObjectId(adminId),
+      action: AuditAction.PROVIDER_DEACTIVATED,
+      targetType: AuditTargetType.AIRLINE,
+      targetId: new Types.ObjectId(airlineId),
+      details: {
+        isActive: false,
+      },
+    });
+  });
+
+  it('records an audit log when an admin reactivates an airline', async () => {
+    airline!.isActive = false;
+
+    await service.reactivateAirline(airlineId, adminId);
+
+    expect(
+      auditService.recordAdminAction,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      auditService.recordAdminAction,
+    ).toHaveBeenCalledWith({
+      actorId: new Types.ObjectId(adminId),
+      action: AuditAction.PROVIDER_REACTIVATED,
+      targetType: AuditTargetType.AIRLINE,
+      targetId: new Types.ObjectId(airlineId),
+      details: {
+        isActive: true,
+      },
+    });
+  });
+
+  // ==========================================
+  // NEW ACC-15 - NOTIFICATIONS
+  // ==========================================
+
+  it('notifies moderators and confirmed booking customers when an airline is deactivated', async () => {
+    moderators = [
+      {
+        _id: new Types.ObjectId(moderatorId),
+      },
+    ];
+
+    confirmedBookingUserIds = [
+      new Types.ObjectId(customerId),
+    ];
+
+    await service.deactivateAirline(airlineId, adminId);
+
+    expect(userModel.find).toHaveBeenCalledWith({
+      providerType: ProviderType.AIRLINE,
+      providerId: new Types.ObjectId(airlineId),
+      role: Role.AIRLINE_MODERATOR,
+      status: AccountStatus.ACTIVE,
+    });
+
+    expect(flightBookingModel.distinct).toHaveBeenCalledWith(
+      'user',
+      {
+        'segments.airlineId': new Types.ObjectId(airlineId),
+        status: BookingStatus.CONFIRMED,
+      },
+    );
+
+    expect(
+      notificationsService.createForUsers,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      notificationsService.createForUsers,
+    ).toHaveBeenCalledWith(
+      [
+        new Types.ObjectId(moderatorId),
+        new Types.ObjectId(customerId),
+      ],
+      {
+        type: NotificationType.PROVIDER_SUSPENDED,
+        title: 'Airline deactivated',
+        message:
+          'Airline Test Airways has been deactivated. Existing confirmed bookings remain valid.',
+        data: {
+          providerType: ProviderType.AIRLINE,
+          providerId: airlineId,
+          isActive: false,
+        },
+      },
+    );
+  });
+
+  it('notifies moderators and confirmed booking customers when an airline is reactivated', async () => {
+    airline!.isActive = false;
+
+    moderators = [
+      {
+        _id: new Types.ObjectId(moderatorId),
+      },
+    ];
+
+    confirmedBookingUserIds = [
+      new Types.ObjectId(customerId),
+    ];
+
+    await service.reactivateAirline(airlineId, adminId);
+
+    expect(
+      notificationsService.createForUsers,
+    ).toHaveBeenCalledTimes(1);
+
+    expect(
+      notificationsService.createForUsers,
+    ).toHaveBeenCalledWith(
+      [
+        new Types.ObjectId(moderatorId),
+        new Types.ObjectId(customerId),
+      ],
+      {
+        type: NotificationType.PROVIDER_REACTIVATED,
+        title: 'Airline reactivated',
+        message: 'Airline Test Airways has been reactivated.',
+        data: {
+          providerType: ProviderType.AIRLINE,
+          providerId: airlineId,
+          isActive: true,
+        },
+      },
+    );
+  });
+
+  // ==========================================
+  // NEW ACC-15 - FAILURE SAFETY
+  // ==========================================
+
+  it('does not audit or notify when airline status update fails', async () => {
+    simulateRace = true;
+
+    await expect(
+      service.deactivateAirline(airlineId, adminId),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(
+      auditService.recordAdminAction,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      notificationsService.createForUsers,
+    ).not.toHaveBeenCalled();
   });
 });
