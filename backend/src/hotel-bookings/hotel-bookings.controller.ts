@@ -52,7 +52,7 @@ export class HotelBookingsController {
   })
   @ApiResponse({ status: 403, description: 'Not your reservation' })
   @ApiResponse({ status: 404, description: 'Reservation not found' })
-  async getOne(id: string, user: AuthUser): Promise<Record<string, any>> {
+  getOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.service.getOne(id, user);
   }
 
