@@ -34,12 +34,15 @@ import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
 import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
+import { UpdateScheduledFlightDto } from './dto/update-scheduled-flight.dto';
+import { FlightScheduleService } from './flight-schedule.service';
 
 @ApiTags('Flights')
 @Controller('flights')
 export class FlightsController {
   constructor(
     private readonly flightsService: FlightsService,
+    private readonly flightScheduleService: FlightScheduleService,
     private readonly flightCancellationService: FlightCancellationService,
   ) {}
 
@@ -158,6 +161,36 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightsService.updateFlightBaggagePolicy(id, dto, user);
+  }
+
+  @Patch(':id/schedule')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Edit a Scheduled flight (FLT-05)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiBody({ type: UpdateScheduledFlightDto })
+  @ApiOkResponse({
+    description: 'Scheduled flight updated',
+    type: FlightDetailsResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid or disallowed schedule, airport, cabin, or seat change',
+  })
+  @ApiConflictResponse({
+    description: 'Flight changed concurrently; reload and retry',
+  })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may edit this flight',
+  })
+  updateSchedule(
+    @Param('id') id: string,
+    @Body() dto: UpdateScheduledFlightDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightScheduleService.updateScheduledFlight(id, dto, user);
   }
 
   @Public()

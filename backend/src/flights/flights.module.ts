@@ -13,6 +13,7 @@ import { FlightsService } from './flights.service';
 import { FlightsStatusScheduler } from './flights-status.scheduler';
 import { Airport, AirportSchema } from '../reference/schemas/airport.schema';
 import { Flight, FlightSchema } from './schemas/flight.schema';
+import { FlightScheduleService } from './flight-schedule.service';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
   providers: [
     FlightsService,
     FlightsStatusScheduler,
+    FlightScheduleService,
     FlightCancellationService,
   ],
   exports: [FlightsService, MongooseModule],
