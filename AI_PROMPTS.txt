@@ -597,3 +597,15 @@ Connect flight cancellation to Stripe refund processing by calling PaymentsServi
 How the output was used:
 Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
 ================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: GEN-12
+Prompt:
+Audit the reference-data seed inputs and seeder against the reviewed requirements. Verify CSV parser behavior, field mappings, foreign-key checks, idempotent writes and safe local testing. Do not invent official data or run the seeder against a shared database.
+How the output was used:
+Reviewed the existing idempotent seeder and supplied placeholder CSVs. Official full datasets were not available in the project inputs, so no records were invented or seeded.
+================================================

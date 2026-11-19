@@ -185,3 +185,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Optional Features**:
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
+
+### Member 2: Reference data seeding (GEN-12)
+
+- The existing `npm.cmd run seed:reference` script reads CSVs from `backend/src/reference/data`, validates required columns and references, and uses upserts.
+- The supplied project CSVs contain placeholder datasets. Official full country, city, airport and attraction datasets are not currently verified; do not run the seed against the shared database or claim full coverage until official inputs are approved.
+- Test parser and validation behavior with `npm.cmd test -- --runInBand --runTestsByPath src/scripts/seed-reference.spec.ts`; never run the seed command for unit testing.
