@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
@@ -15,6 +15,8 @@ export interface CreateNotificationInput {
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(@InjectModel(Notification.name) private readonly notificationModel: Model<Notification>) {}
 
   async listForUser(recipientId: Types.ObjectId, query: PaginationQueryDto) {
@@ -51,21 +53,37 @@ export class NotificationsService {
   }
 
   async createForUser(input: CreateNotificationInput) {
-    return this.notificationModel.create({
-      recipient: input.recipientId,
-      type: input.type,
-      title: input.title,
-      message: input.message,
-      data: input.data,
-    });
+    try {
+      return await this.notificationModel.create({
+        recipient: input.recipientId,
+        type: input.type,
+        title: input.title,
+        message: input.message,
+        data: input.data,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to create ${input.type} notification for user ${input.recipientId.toString()}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      return null;
+    }
   }
 
   async createForUsers(recipientIds: Types.ObjectId[], notification: Omit<CreateNotificationInput, 'recipientId'>) {
     const uniqueRecipients = Array.from(new Map(recipientIds.map((id) => [String(id), id])).values());
     if (uniqueRecipients.length === 0) return [];
 
-    return this.notificationModel.insertMany(
-      uniqueRecipients.map((recipientId) => ({ ...notification, recipient: recipientId })),
-    );
+    try {
+      return await this.notificationModel.insertMany(
+        uniqueRecipients.map((recipientId) => ({ ...notification, recipient: recipientId })),
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to create ${notification.type} notifications for ${uniqueRecipients.length} users`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      return [];
+    }
   }
 }

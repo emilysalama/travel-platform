@@ -108,39 +108,38 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - The blog API checks that image URLs point to stored upload files and enforces the five-image post limit. Removed files are deleted when no other blog post references them.
 ## Member 8: Image uploads (GEN-08)
 
-- `POST /api/uploads/images` accepts multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and one or more `images` files.
-- JPG and PNG files are accepted, up to 5 MB each. Post, activity, and hotel upload batches allow up to five images; an airline-logo batch allows one.
-- The response contains a URL for each stored image. `GET /api/uploads/images/:filename` serves that image.
+- Log in through Swagger, then call `POST /api/uploads/images` with multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and `images` file(s). Expect `201` with `files`, each containing `filename`, `url`, `mimeType`, and `size`.
+- Only JPG and PNG file contents are accepted, up to 5 MB each. Post, activity, and hotel contexts allow up to five images; `airline-logo` allows one. Invalid type, size, or count should return `400`.
+- Open a returned URL at `GET /api/uploads/images/:filename`; this retrieval route is public and should return `200` with image content. An unknown filename returns `404`.
 - Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
 - When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
+- Airline logo upload is integrated through M2's airline moderator route. Hotel and activity image integrations remain with M4 and M7; the shared upload service does not store uploader/provider ownership metadata.
 ## Member 8: Public author page (BLG-12)
 
 - `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.
-- The public response excludes email, phone, and other private user fields. `publicItineraries` is an empty list until M7's ITN-20 schema is available to query.
+- The public response excludes email, phone, and other private user fields. `publicItineraries` contains the author's public, non-hidden itineraries, paginated separately with the shared page size.
 ## Member 8: In-app notifications (GEN-01)
 
-- `GET /api/notifications?page=1` lists the authenticated user's notifications, newest first.
-- `GET /api/notifications/unread-count` returns `{ "count": n }`.
-- `PATCH /api/notifications/:id/read` marks one of that user's notifications as read.
-- Flight and hotel payment confirmations, flight-booking cancellations, refunds, and account suspensions now create in-app notifications. Flight schedule changes, hotel cancellation, and provider suspension notifications still need their owning modules.
-- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events.
+- Log in as a regular user. `GET /api/notifications?page=1` returns `200` with `{ data, meta }`; `data` contains only that user's notifications. `GET /api/notifications/unread-count` returns `200` with `{ "count": n }`.
+- Copy a notification `_id` from `data` and call `PATCH /api/notifications/:id/read` with no body. Expect `200` and `isRead: true`; using another user's notification ID should return `404`. If `data` is empty, trigger a supported event first; there is no notification-create Swagger route.
+- Existing notification events include booking confirmations, flight-booking cancellation, refund updates, account suspension, hotel and airline provider deactivation/reactivation, and flight schedule changes. Hotel booking cancellation still needs M5 to call the notification service.
+- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events. Notification database-write failures are logged and do not fail the main action.
 ## Member 8: Admin audit log (GEN-07)
 
-- `GET /api/audit?page=1` lists admin audit entries, newest first. Optional `action` and `targetType` filters are available.
-- `GET /api/audit/:id` returns one audit entry. Both endpoints require the admin role.
-- Account suspend/reactivate actions are audited. Provider actions and account deletions still need their owning modules to call `AuditService.recordAdminAction`; the audit module exports the service for those modules.
+- As a regular user, call `GET /api/admin/audit-logs?page=1`; expect `403 Forbidden`. As an admin, the same route returns `200` with `{ data, meta }`, newest entries first. Optional `action` and `targetType` filters are supported.
+- `GET /api/admin/audit-logs/:id` returns one entry (`200`), or `404` for an unknown ID. To verify a new entry, have an admin suspend a throwaway account, then query `?action=account_suspended&targetType=user`; expect the matching entry in `data`.
+- Account suspend/reactivate/password reset, hotel and airline provider activate/deactivate, and report resolution/content moderation are logged. To verify airline actions, deactivate or reactivate a valid airline through `PATCH /api/admin/providers/airline/:id/deactivate` or `PATCH /api/admin/providers/airline/:id/reactivate`, then filter this list with `?action=provider_deactivated&targetType=airline` or `?action=provider_reactivated&targetType=airline`. Audit database-write failures are logged and do not fail the main action.
 ## Member 8: Report content (GEN-09)
 
-- `POST /api/reports` lets an authenticated user report a post, comment, review, or itinerary with a reason.
-- The same user can report a given item only once. A duplicate report returns `409 Conflict`; new reports start open for admin review.
-- Post, comment, and review IDs are checked against visible records. Itinerary reporting is disabled until M7's itinerary module is available.
+- As a logged-in user, call `POST /api/reports` with `{ "targetType": "post", "targetId": "<visible-content-id>", "reason": "Temporary Swagger test report." }`. Supported `targetType` values are `post`, `comment`, `review`, and `itinerary`. A valid report returns `201` with status `Open`; reporting the same target again from that account returns `409`; an invalid or non-public target returns `404`.
+- To test a comment, create one on a published blog post first and report its comment ID. To test an itinerary, create one with `POST /api/itineraries` and `"isPublic": true`, then report the returned ID. To test a review report, create a review through the hotel review endpoints after completing an eligible stay, or use an existing visible review ID.
 
 ## Member 8: Resolve reports and moderate content (GEN-10)
 
-- `GET /api/reports/admin/open?page=1` lists open reports, newest first. Admin access is required.
-- `PATCH /api/reports/admin/:id/resolve` accepts `{ "action": "dismiss" | "hide" | "delete" }`. Hiding a post/comment removes it from public blog results; its author and admins can still view it. Deleting a post also deletes its comments and removes its now-unreferenced images.
-- Admins can moderate posts/comments/reviews without a report using `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" | "delete" }`.
-- Report resolution and direct hide/delete actions are recorded in the audit log. Review moderation is wired to M5's schema; M5 still needs to filter hidden reviews so they are visible only to their author and admins. Itinerary moderation awaits M7's schema and service; those reports remain open if resolution is attempted before integration.
+- As a regular user, `GET /api/reports/admin/open?page=1` should return `403`. As an admin, it returns `200` with paginated open reports.
+- `PATCH /api/reports/admin/:id/resolve` accepts `{ "action": "dismiss" }`, `{ "action": "hide" }`, or `{ "action": "delete" }` and returns `200` for an open report. Hiding a blog post/comment should make it unavailable in public blog results; deleting a post also deletes its comments and removes unreferenced uploaded images.
+- Admins can moderate content without a report through `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" }` or `{ "action": "delete" }`. Actions on posts, comments, reviews, and itineraries are recorded in the audit log.
+- Review reports and moderation use M5's review model; hidden reviews are excluded from public hotel review results and hotel rating summaries. Itinerary reports and moderation use M7's itinerary model; public search is `GET /api/itineraries/public/search`, and public detail is `GET /api/itineraries/public/:id`. After hiding either type, confirm it no longer appears publicly; a hidden or otherwise unavailable itinerary detail returns `404`.
 
 
 
