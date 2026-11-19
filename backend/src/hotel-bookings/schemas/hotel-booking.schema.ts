@@ -95,7 +95,7 @@ export class HotelBooking {
 
   @Prop({ type: Date })
   confirmedAt?: Date;
-
+  
   @Prop({ type: Number, min: 0 })
   refundAmount?: number;
 

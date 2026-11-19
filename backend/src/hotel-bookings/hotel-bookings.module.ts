@@ -65,8 +65,8 @@ import { HotelBookingsController } from './hotel-bookings.controller';
         name: RoomAvailability.name,
         schema: RoomAvailabilitySchema,
       },
-      { name: HotelPolicy.name,
-        schema: HotelPolicySchema
+      { name: HotelPolicy.name, 
+        schema: HotelPolicySchema 
       },
     ]),
   ],
