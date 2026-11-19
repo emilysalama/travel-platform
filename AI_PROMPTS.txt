@@ -553,3 +553,13 @@ Update the Member 8 test guide after M4's airline provider audit and notificatio
 How the output was used:
 Updated the README to document airline deactivate/reactivate audit entries and filters, and removed the outdated note that M4's airline notifications were still outstanding. Confirmed the route and audit action values in the pulled source.
 ================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01
+Prompt:
+Review GEN-01 after the latest develop pull. Check ownership scoping for listing, unread counts, and mark-as-read; use the shared @CurrentUser() decorator; and verify which modules now emit booking, refund, account, provider-status, and flight-schedule notifications.
+How the output was used:
+Updated NotificationsController to use the shared @CurrentUser() decorator. Confirmed recipient scoping in NotificationsService for lists, counts, and mark-as-read. Verified current event producers in flight, hotel-booking, payment, account, airline-provider, and flight-schedule modules. Updated the README to remove the obsolete hotel-cancellation dependency note. No Swagger tests were run in this review.
+================================================

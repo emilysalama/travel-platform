@@ -122,7 +122,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 - Log in as a regular user. `GET /api/notifications?page=1` returns `200` with `{ data, meta }`; `data` contains only that user's notifications. `GET /api/notifications/unread-count` returns `200` with `{ "count": n }`.
 - Copy a notification `_id` from `data` and call `PATCH /api/notifications/:id/read` with no body. Expect `200` and `isRead: true`; using another user's notification ID should return `404`. If `data` is empty, trigger a supported event first; there is no notification-create Swagger route.
-- Existing notification events include booking confirmations, flight-booking cancellation, refund updates, account suspension, hotel and airline provider deactivation/reactivation, and flight schedule changes. Hotel booking cancellation still needs M5 to call the notification service.
+- Existing notification events include booking confirmations, flight and hotel booking cancellation, refunds, account suspension, hotel and airline provider deactivation/reactivation, and flight schedule changes.
 - Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events. Notification database-write failures are logged and do not fail the main action.
 ## Member 8: Admin audit log (GEN-07)
 

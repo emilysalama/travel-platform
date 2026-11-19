@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Query } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiNotFoundResponse,
@@ -10,7 +10,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Types } from 'mongoose';
-import type { AuthenticatedRequest } from '../auth/auth-user.interface';
+import type { AuthUser } from '../auth/auth-user.interface';
+import { CurrentUser } from '../auth/decorators';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { NotificationsService } from './notifications.service';
 
@@ -25,16 +26,16 @@ export class NotificationsController {
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number; page size is 10' })
   @ApiOkResponse({ description: 'Notifications ordered newest first with pagination metadata' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
-  async listMine(@Req() request: AuthenticatedRequest, @Query() query: PaginationQueryDto) {
-    return this.notificationsService.listForUser(this.getRecipientId(request), query);
+  async listMine(@CurrentUser() user: AuthUser, @Query() query: PaginationQueryDto) {
+    return this.notificationsService.listForUser(this.getRecipientId(user), query);
   }
 
   @Get('unread-count')
   @ApiOperation({ summary: 'Get my unread notification count (GEN-01)' })
   @ApiOkResponse({ description: 'Unread notification count' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
-  async unreadCount(@Req() request: AuthenticatedRequest) {
-    return this.notificationsService.getUnreadCount(this.getRecipientId(request));
+  async unreadCount(@CurrentUser() user: AuthUser) {
+    return this.notificationsService.getUnreadCount(this.getRecipientId(user));
   }
 
   @Patch(':id/read')
@@ -43,15 +44,11 @@ export class NotificationsController {
   @ApiOkResponse({ description: 'Updated notification' })
   @ApiNotFoundResponse({ description: 'Notification not found' })
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
-  async markAsRead(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
-    return this.notificationsService.markAsRead(this.getRecipientId(request), id);
+  async markAsRead(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.notificationsService.markAsRead(this.getRecipientId(user), id);
   }
 
-  private getRecipientId(request: AuthenticatedRequest): Types.ObjectId {
-    const userId = request.user?.id;
-    if (!userId || !Types.ObjectId.isValid(userId)) {
-      throw new UnauthorizedException('Authentication is required');
-    }
-    return new Types.ObjectId(userId);
+  private getRecipientId(user: AuthUser): Types.ObjectId {
+    return new Types.ObjectId(user.id);
   }
 }
