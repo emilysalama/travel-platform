@@ -597,3 +597,27 @@ Connect flight cancellation to Stripe refund processing by calling PaymentsServi
 How the output was used:
 Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
 ================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-01
+Prompt:
+Complete the airline profile flow, including public airline details and integration with the existing GEN-08 airline-logo upload flow. Keep airline creation admin-only, derive moderator ownership from providerId, accept only stored airline-logo uploads owned by the authenticated user/provider, and add Swagger and focused authorization/service tests.
+How the output was used:
+Added the public airline detail route and DTO, recorded uploader/context/provider metadata alongside existing stored images, verified logo ownership and airline-logo eligibility on create/update, and registered UploadsModule in AirlinesModule. Kept public retrieval and other upload consumers compatible; added focused tests.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-01
+Prompt:
+Integrate airline logo upload with the confirmed GEN-08 UploadsService API. Do not rely on uploader/provider metadata that it does not record. Require an authenticated airline moderator, derive the airline from providerId, upload through the airline-logo context, prevent arbitrary logo URLs, and add focused tests.
+How the output was used:
+Added a protected moderator-only logo upload route that derives airline ownership from the authenticated providerId and stores the image through the shared UploadsService. Enforced the shared JPG/PNG, size and airline-logo batch limits; did not claim uploader/provider metadata verification.
+================================================
