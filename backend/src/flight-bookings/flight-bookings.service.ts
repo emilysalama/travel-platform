@@ -3,6 +3,7 @@ import {
   forwardRef,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -36,6 +37,8 @@ import { NotificationType } from '../notifications/schemas/notification.schema';
 
 @Injectable()
 export class FlightBookingsService {
+  private readonly logger = new Logger(FlightBookingsService.name);
+
   constructor(
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel: Model<FlightBookingDocument>,
@@ -466,15 +469,22 @@ export class FlightBookingsService {
     const saved = await booking.save();
 
     if (this.paymentsService && refundResult.refundAmount > 0) {
-      await this.paymentsService.issueRefund({
-        bookingType: PaymentBookingType.FLIGHT,
-        bookingId: String(saved._id),
-        userId: user.id,
-        totalAmount: saved.totalAmount,
-        eventDate: earliestDeparture,
-        tiers,
-        isProviderCancellation: false,
-      });
+      try {
+        await this.paymentsService.issueRefund({
+          bookingType: PaymentBookingType.FLIGHT,
+          bookingId: String(saved._id),
+          userId: user.id,
+          totalAmount: saved.totalAmount,
+          eventDate: earliestDeparture,
+          tiers,
+          isProviderCancellation: false,
+        });
+      } catch (err) {
+        this.logger.error(
+          `Failed to issue refund for cancelled flight booking ${saved.bookingReference}: ${err?.message || err}`,
+          err?.stack,
+        );
+      }
     }
     await this.notificationsService?.createForUser({
       recipientId: saved.user,

@@ -351,6 +351,55 @@ describe('FlightBookingsService', () => {
       });
     });
 
+    it('catches and logs errors when issueRefund throws without failing cancellation', async () => {
+      const futureDeparture = new Date(Date.now() + 10 * 86400000);
+      const bookingData: any = {
+        _id: '672fd3456789abcd12345678',
+        bookingReference: 'FB-TEST01',
+        user: mockUser.id,
+        status: BookingStatus.CONFIRMED,
+        totalAmount: 500,
+        currency: 'USD',
+        segments: [
+          {
+            flightId: '672fd3456789abcd12345678',
+            cabinClass: CabinClass.ECONOMY,
+            seatCount: 1,
+            departureTime: futureDeparture,
+          },
+        ],
+        passengers: [],
+        save: jest.fn().mockImplementation(function () {
+          return Promise.resolve(this);
+        }),
+      };
+
+      mockModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(bookingData),
+      });
+
+      mockPaymentsService.issueRefund.mockRejectedValueOnce(
+        new Error('Stripe API error: Card network unavailable'),
+      );
+      const loggerSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => {});
+
+      const cancelled = await service.cancelBooking(
+        '672fd3456789abcd12345678',
+        mockUser,
+        { reason: 'Change of schedule' },
+      );
+
+      expect(cancelled.status).toBe(BookingStatus.CANCELLED);
+      expect(cancelled.cancellation?.refundPercentage).toBe(80);
+      expect(cancelled.cancellation?.refundAmount).toBe(400);
+      expect(mockFlightModel.updateOne).toHaveBeenCalled();
+      expect(mockPaymentsService.issueRefund).toHaveBeenCalled();
+      expect(loggerSpy).toHaveBeenCalled();
+      loggerSpy.mockRestore();
+    });
+
     it('does not call issueRefund when refund amount is 0', async () => {
       const departureSoon = new Date(Date.now() + 3600 * 1000); // 1 hour ahead, 0 days -> 0% refund
       const bookingData: any = {
