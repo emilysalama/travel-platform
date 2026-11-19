@@ -1,11 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsEnum,
   IsInt,
   IsISO8601,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Min,
 } from 'class-validator';
@@ -50,6 +53,17 @@ export class PassengerDto {
   @IsInt()
   @Min(0)
   extraBags?: number = 0;
+
+  @ApiPropertyOptional({
+    example: [20],
+    type: [Number],
+    description: 'Weight in kg of each requested extra bag (one weight per extra bag, FLT-19)',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsNumber({}, { each: true })
+  @IsPositive({ each: true })
+  extraBaggageWeightsKg?: number[];
 
   @ApiPropertyOptional({
     example: '14A',
