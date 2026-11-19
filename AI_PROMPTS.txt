@@ -215,7 +215,7 @@ Implemented full searchFlights with timezone conversion and sorting/filtering, g
 
 ================================================
 Date: 2026-11-17
-Student: Arwa Wahba 
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-01, ITN-03
 Prompt:
@@ -306,7 +306,7 @@ Student: Ahmed
 Tool: Claude
 Related Requirement: HTL-17, HTL-20, ACC-11, HTL-23
 Prompt:
-Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated “my reservations” list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
+Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated â€œmy reservationsâ€ list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
 How the output was used:
 Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
 
@@ -318,7 +318,7 @@ Related Requirement: HTL-21, PAY-03, HTL-20
 Prompt:
 Asked for cancelling a whole hotel reservation before check-in with a refund preview from the hotel cancellation tiers, calling the shared refund service, releasing the rooms, and showing refund status on the reservation details. Also asked how to avoid a circular dependency between the hotel bookings and payments modules.
 How the output was used:
-Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6’s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
+Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6â€™s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
 
 ================================================
 ================================================
@@ -399,6 +399,16 @@ Student: Ahmed
 Tool: Claude
 Related Requirement: HTL-23, HTL-24, GEN-10, ACC-12
 Prompt:
-Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as “Deleted user” and how to keep hidden reviews out of the average.
+Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as â€œDeleted userâ€ and how to keep hidden reviews out of the average.
 How the output was used:
 Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
+================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: ChatGPT
+Related Requirement: ITN-12
+Prompt:
+Help me implement activity image uploads in my existing NestJS itinerary backend using M8's shared UploadsService. Add an images field to activities, create an endpoint to attach uploaded image URLs to an activity, enforce activity ownership, validate image URLs and existence, prevent duplicates, and enforce the five-image limit. Reuse the shared upload service rather than implementing a separate upload mechanism. Add Swagger documentation and focused service tests.
+How the output was used:
+Added activity image storage, an attachment DTO and POST /activities/:id/images endpoint. Integrated UploadsModule into ItinerariesModule and added ownership, image-existence, duplicate and maximum-image-count checks. Added six focused service tests. Also fixed explicit Mongoose String type inference for BudgetEntry.category so the itinerary service tests could load successfully. Verified the backend build and all 463 tests passed.
+================================================
