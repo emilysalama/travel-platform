@@ -319,3 +319,13 @@ Prompt:
 Asked for cancelling a whole hotel reservation before check-in with a refund preview from the hotel cancellation tiers, calling the shared refund service, releasing the rooms, and showing refund status on the reservation details. Also asked how to avoid a circular dependency between the hotel bookings and payments modules.
 How the output was used:
 Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6’s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
+
+================================================
+Date: 2026-11-19
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-23, HTL-24, GEN-10, ACC-12
+Prompt:
+Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as “Deleted user” and how to keep hidden reviews out of the average.
+How the output was used:
+Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
