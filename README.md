@@ -186,6 +186,11 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
 
+### Member 2: Scheduled flight editing (FLT-05)
+
+- An airline moderator edits an owned Scheduled flight with `PATCH /api/flights/{id}/schedule`. Airport-local date-times are converted using each airport IANA timezone.
+- Airport changes are rejected once any booking exists. Cabin capacity changes preserve reserved seats; time changes send deduplicated `flight_schedule_changed` notifications through `NotificationsService.createForUser` to Confirmed passengers.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-schedule.service.spec.ts src/flights/flights.controller.spec.ts src/flights/dto/update-scheduled-flight.dto.spec.ts`.
 ### Member 2: Airline profiles (FLT-01)
 
 - In Swagger, an admin creates an airline with `POST /api/airlines`. An airline moderator edits only their assigned profile with `PATCH /api/airlines/me`.
@@ -212,4 +217,3 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
 7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
 8. **Unit tests:** `npm test -- src/payments`.
-

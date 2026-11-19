@@ -356,6 +356,11 @@ Verified the live end-to-end flow against MongoDB Atlas and Stripe Sandbox (poli
 Date: 2026-11-19
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
+Related Requirement: FLT-05, FLT-30
+Prompt:
+Implement airline-moderator schedule editing for owned Scheduled flights with local-time conversion, airport immutability after bookings, cabin price/capacity changes that preserve held and booked seats, atomic inventory protection, and confirmed-passenger notifications. Audit and test the existing FLT-30 lifecycle without duplicating status transitions.
+How the output was used:
+Transferred the isolated schedule-edit service, DTO, controller route and tests. The existing scheduler/search/booking lifecycle is covered by regression tests.
 Related Requirement: FLT-01
 Prompt:
 Complete the airline profile flow, including public airline details and integration with the existing GEN-08 airline-logo upload flow. Keep airline creation admin-only, derive moderator ownership from providerId, accept only stored airline-logo uploads owned by the authenticated user/provider, and add Swagger and focused authorization/service tests.
@@ -368,6 +373,12 @@ Added the public airline detail route and DTO, recorded uploader/context/provide
 Date: 2026-11-19
 Student: Halla Mohamed Nabil (Member 2)
 Tool: Codex
+Related Requirement: FLT-05
+Prompt:
+Use M8's confirmed NotificationsService.createForUser interface for flight schedule changes. Send flight_schedule_changed notifications to confirmed passengers without duplicating notification functionality.
+How the output was used:
+Updated schedule-change notification delivery to call the shared createForUser method once per distinct confirmed passenger and added service-level assertions.
+================================================
 Related Requirement: FLT-01
 Prompt:
 Integrate airline logo upload with the confirmed GEN-08 UploadsService API. Do not rely on uploader/provider metadata that it does not record. Require an authenticated airline moderator, derive the airline from providerId, upload through the airline-logo context, prevent arbitrary logo URLs, and add focused tests.
