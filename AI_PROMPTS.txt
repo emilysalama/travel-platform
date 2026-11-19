@@ -342,6 +342,14 @@ How the output was used:
 Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch with error logging, and added a test in flight-bookings.service.spec.ts confirming the booking status is CANCELLED and returned safely when issueRefund throws. Verified with Nest build and Jest tests (43 suites, 401 passed).
 ================================================
 Date: 2026-11-19
+Student: Arwa Wahba 
+Tool: Claude
+Related Requirement: ITN-20, ITN-21
+Prompt:
+Help me build public itinerary search, public detail and clone with attribution in NestJS: @Public() routes declared above :id, hiding private and hidden itineraries and deactivated owners, author names through publicUserName(), and a deep clone of days, activities, budgets and transport costs into a private copy.
+How the output was used:
+Used the generated service, DTO and controller changes as a starting point and reviewed them. Public views expose only the author's display name. The clone is always private and owned by the cloner, and stores a snapshot of the original owner name and title so attribution survives deletion. If the copy fails halfway, the partial copy is removed. Tested in Swagger: public search and filters, public detail, 404 for private itineraries, clone, independence from the original, 401 when logged out.
+================================================
 Student: Ahmed
 Tool: Claude
 Related Requirement: HTL-23, HTL-24, GEN-10, ACC-12
