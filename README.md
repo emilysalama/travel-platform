@@ -191,6 +191,105 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - An owning airline moderator lists bookings with `GET /api/flights/{id}/bookings?page=1` and downloads CSV with `GET /api/flights/{id}/bookings/export`.
 - Responses include booking status/passenger information and remaining seats by cabin. Both routes require the access cookie and enforce airline ownership.
 - Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-airline-bookings.service.spec.ts src/flights/flights.controller.spec.ts`.
+### Member 2: Provider flight cancellation (FLT-06)
+
+- An owning airline moderator cancels a Scheduled flight with `PATCH /api/flights/{id}/cancel`. Confirmed bookings are cancelled and processed through the shared provider refund integration; pending holds are released.
+- The cancellation response reports processed bookings and failed refunds. Repeating cancellation does not repeat side effects.
+- The cancellation transaction changes flight status, cancels affected bookings, and releases their inventory. M3's existing atomic, Scheduled-only seat-hold path is unchanged.
+- Confirmed bookings use the shared `PaymentsService.issueRefund` contract with flight booking type, booking/user IDs, total amount, departure event date, flight cancellation tiers, and `isProviderCancellation: true`. M6's provider-cancellation path forces a 100% refund. Refund status is recorded on each cancelled booking; this flow adds no retry queue, endpoint, or custom Stripe idempotency key.
+- Each affected passenger receives a `booking_cancelled` notification through the shared `NotificationsService.createForUser`; refund notifications remain owned by PaymentsService.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-cancellation.service.spec.ts src/flights/flights.controller.spec.ts`. Tests mock PaymentsService and notifications; they do not call a live payment provider.
+### Member 2: Scheduled flight editing (FLT-05)
+
+- An airline moderator edits an owned Scheduled flight with `PATCH /api/flights/{id}/schedule`. Airport-local date-times are converted using each airport IANA timezone.
+- Airport changes are rejected once any booking exists. Cabin capacity changes preserve reserved seats; time changes send deduplicated `flight_schedule_changed` notifications through `NotificationsService.createForUser` to Confirmed passengers.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-schedule.service.spec.ts src/flights/flights.controller.spec.ts src/flights/dto/update-scheduled-flight.dto.spec.ts`.
+### Member 2: Airline profiles (FLT-01)
+
+- In Swagger, an admin creates an airline with `POST /api/airlines`. An airline moderator edits only their assigned profile with `PATCH /api/airlines/me`.
+- Upload a logo with `PATCH /api/airlines/me/logo` using multipart field `image`. The route requires an airline moderator and derives the airline from the authenticated user's `providerId`; it uses `UploadsService.saveImages(AIRLINE_LOGO, files)`, which enforces JPG/PNG, the 5 MB limit, and one image per logo upload. The shared upload service does not record uploader/provider metadata, so uploader ownership metadata is not verified. Logo URLs cannot be supplied through the profile DTO.
+- `GET /api/airlines/{id}` is public and returns the public profile fields. Protected operations use the access cookie.
+- Run airline and logo-upload tests with `npm.cmd test -- --runInBand --runTestsByPath src/airlines/airlines.service.spec.ts src/airlines/airlines.controller.spec.ts src/airlines/dto/airline.dto.spec.ts src/uploads/uploads.controller.spec.ts src/uploads/uploads.service.spec.ts`.
+
+### Member 4: Hotel Management and Provider Administration (Mariam Ahmed)
+
+**Requirements:** HTL-01, HTL-03, HTL-04, HTL-09, HTL-10, ACC-13, ACC-15
+
+**Swagger Test Flow (`http://localhost:3000/api/docs`):**
+
+1. **Admin Login**
+   - Start the backend using `npm run start:dev`.
+   - Log in through `POST /api/auth/login` using the seeded administrator credentials from `.env`.
+   - Authentication uses HTTP-only cookies, so no manual token entry is required.
+
+2. **Hotel Management (HTL)**
+   - Use the Hotel endpoints in Swagger to create and manage hotel profiles, rooms, availability, and policies.
+   - Verify hotel information, room occupancy, pricing, check-in/check-out times, and cancellation policies.
+   - Test invalid room details, duplicate room names, and unauthorized access.
+   - Hotel moderators should only manage their assigned hotels.
+
+3. **Create Provider Moderator (ACC-13)**
+   - Log in as Admin and call `POST /api/admin/moderators`.
+   - Example request:
+     ```json
+     {
+       "name": "Test Hotel Moderator",
+       "email": "hotelmoderator@example.com",
+       "providerType": "hotel",
+       "providerId": "<existing-hotel-id>"
+     }
+     ```
+   - For an airline moderator, use `providerType: "airline"` and an existing Airline ID.
+   - Expected: `201 Created`, returning moderator details and a temporary password.
+   - The moderator must change their temporary password before using protected functionality.
+   - Duplicate email returns 409; invalid provider ID returns 400; nonexistent provider returns 404; inactive provider returns 409.
+
+4. **Deactivate Hotel Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/hotel/{id}/deactivate` using an active Hotel ID.
+   - Expected: `200 OK`, `isActive: false`.
+   - New hotel reservations should be blocked, while existing reservations remain preserved.
+   - Repeating the request returns 409.
+
+5. **Reactivate Hotel Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/hotel/{id}/reactivate`.
+   - Expected: `200 OK`, `isActive: true`.
+   - Repeating the request returns 409.
+
+6. **Deactivate Airline Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/airline/{id}/deactivate` using an active Airline ID.
+   - Expected: `200 OK`, `isActive: false`.
+   - New flights and bookings should be blocked by the integrated Flight modules.
+   - Existing Confirmed bookings remain valid and are not automatically cancelled or refunded.
+   - Repeating the request returns 409.
+
+7. **Reactivate Airline Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/airline/{id}/reactivate`.
+   - Expected: `200 OK`, `isActive: true`.
+   - Repeating the request returns 409.
+
+8. **Verify Audit Logs and Notifications (ACC-15)**
+   - After deactivation/reactivation, call `GET /api/audit` while logged in as Admin.
+   - Verify `provider_deactivated` or `provider_reactivated`, the correct provider ID, and administrator.
+   - Log in as an affected moderator and call `GET /api/notifications`.
+   - Confirm that an in-app provider status notification appears.
+   - Log in as a customer with an existing Confirmed booking and check notifications.
+   - Airline deactivation notifications state that existing Confirmed bookings remain valid.
+
+9. **Authorization and Error Handling**
+   - Unauthenticated requests return `401 Unauthorized`.
+   - Non-admin requests to provider status routes return `403 Forbidden`.
+   - Invalid provider IDs return `400 Bad Request`.
+   - Nonexistent providers return `404 Not Found`.
+   - Duplicate status changes return `409 Conflict`.
+
+10. **Automated Tests**
+    - From the `backend` directory, run:
+      ```powershell
+      npx jest src/admin --runInBand
+      npm run build
+      npx jest --runInBand
+      ```
+    - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
 
 ### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
