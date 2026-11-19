@@ -185,3 +185,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Optional Features**:
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
+
+### Member 2: Scheduled flight editing (FLT-05)
+
+- An airline moderator edits an owned Scheduled flight with `PATCH /api/flights/{id}/schedule`. Airport-local date-times are converted using each airport IANA timezone.
+- Airport changes are rejected once any booking exists. Cabin capacity changes preserve reserved seats; time changes send deduplicated `flight_schedule_changed` notifications through `NotificationsService.createForUser` to Confirmed passengers.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-schedule.service.spec.ts src/flights/flights.controller.spec.ts src/flights/dto/update-scheduled-flight.dto.spec.ts`.

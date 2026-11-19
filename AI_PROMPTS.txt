@@ -597,3 +597,27 @@ Connect flight cancellation to Stripe refund processing by calling PaymentsServi
 How the output was used:
 Injected PaymentsService into FlightBookingsService with forwardRef to avoid circular dependencies, called issueRefund with bookingType FLIGHT, bookingId, userId, totalAmount, eventDate, and tiers, and added unit tests in flight-bookings.service.spec.ts confirming issueRefund is called when refund > 0 and skipped when refund is 0.
 ================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05, FLT-30
+Prompt:
+Implement airline-moderator schedule editing for owned Scheduled flights with local-time conversion, airport immutability after bookings, cabin price/capacity changes that preserve held and booked seats, atomic inventory protection, and confirmed-passenger notifications. Audit and test the existing FLT-30 lifecycle without duplicating status transitions.
+How the output was used:
+Transferred the isolated schedule-edit service, DTO, controller route and tests. The existing scheduler/search/booking lifecycle is covered by regression tests.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05
+Prompt:
+Use M8's confirmed NotificationsService.createForUser interface for flight schedule changes. Send flight_schedule_changed notifications to confirmed passengers without duplicating notification functionality.
+How the output was used:
+Updated schedule-change notification delivery to call the shared createForUser method once per distinct confirmed passenger and added service-level assertions.
+================================================
