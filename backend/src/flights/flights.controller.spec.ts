@@ -5,7 +5,11 @@ import { FlightsController } from './flights.controller';
 
 describe('FlightsController authorization metadata', () => {
   it('restricts flight creation to airline moderators', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, FlightsController.prototype.create)).toEqual([
+    const handler = Object.getOwnPropertyDescriptor(
+      FlightsController.prototype,
+      'create',
+    )?.value as object;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
       Role.AIRLINE_MODERATOR,
     ]);
   });
@@ -38,5 +42,17 @@ describe('FlightsController authorization metadata', () => {
     expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
       Role.AIRLINE_MODERATOR,
     ]);
+  });
+
+  it('restricts flight booking lists and CSV exports to airline moderators', () => {
+    for (const method of ['listFlightBookings', 'exportFlightBookings']) {
+      const handler = Object.getOwnPropertyDescriptor(
+        FlightsController.prototype,
+        method,
+      )?.value as object;
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        Role.AIRLINE_MODERATOR,
+      ]);
+    }
   });
 });

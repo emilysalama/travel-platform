@@ -6,6 +6,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -16,6 +17,8 @@ import {
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiParam,
+  ApiProduces,
+  ApiQuery,
   ApiNotFoundResponse,
   ApiOperation,
   ApiResponse,
@@ -33,22 +36,39 @@ import { FlightDetailsResponseDto } from './dto/flight-response.dto';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
 import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
+import { FlightBookingsQueryDto } from './dto/flight-bookings-query.dto';
+import { FlightAirlineBookingsService } from './flight-airline-bookings.service';
+import { FlightBookingsListResponseDto } from './dto/flight-bookings-response.dto';
+import type { Response } from 'express';
 
 @ApiTags('Flights')
 @Controller('flights')
 export class FlightsController {
-  constructor(private readonly flightsService: FlightsService) {}
+  constructor(
+    private readonly flightsService: FlightsService,
+    private readonly airlineBookingsService: FlightAirlineBookingsService,
+  ) {}
 
   @Post()
   @Roles(Role.AIRLINE_MODERATOR)
   @ApiCookieAuth(ACCESS_COOKIE)
-  @ApiOperation({ summary: 'Create a flight for the moderator’s airline (FLT-03)' })
-  @ApiCreatedResponse({ description: 'Flight created with times stored in UTC' })
-  @ApiBadRequestResponse({ description: 'Invalid airports, times, or chronology' })
-  @ApiConflictResponse({ description: 'Flight number already used for that local date' })
+  @ApiOperation({
+    summary: 'Create a flight for the moderator’s airline (FLT-03)',
+  })
+  @ApiCreatedResponse({
+    description: 'Flight created with times stored in UTC',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid airports, times, or chronology',
+  })
+  @ApiConflictResponse({
+    description: 'Flight number already used for that local date',
+  })
   @ApiNotFoundResponse({ description: 'Assigned airline not found' })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
-  @ApiForbiddenResponse({ description: 'Only the assigned airline moderator may create flights' })
+  @ApiForbiddenResponse({
+    description: 'Only the assigned airline moderator may create flights',
+  })
   create(@Body() dto: CreateFlightDto, @CurrentUser() user: AuthUser) {
     // The airline is derived from the authenticated user, never from the body.
     return this.flightsService.createFlight(dto, user);
@@ -126,6 +146,64 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightsService.updateFlightBaggagePolicy(id, dto, user);
+  }
+
+  @Get(':id/bookings/export')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({ summary: 'Export a flight passenger list as CSV (FLT-29)' })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({
+    description: 'CSV passenger list',
+    schema: { type: 'string', format: 'binary' },
+  })
+  @ApiBadRequestResponse({ description: 'Invalid flight ID' })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may export this flight',
+  })
+  async exportFlightBookings(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const csv = await this.airlineBookingsService.exportFlightBookings(
+      id,
+      user,
+    );
+    response.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="flight-${id}-passengers.csv"`,
+    });
+    return csv;
+  }
+
+  @Get(':id/bookings')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({
+    summary: 'List bookings and remaining seats for a flight (FLT-29)',
+  })
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1 })
+  @ApiOkResponse({
+    description: 'Paginated flight bookings and remaining cabin seats',
+    type: FlightBookingsListResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid flight ID or page' })
+  @ApiNotFoundResponse({ description: 'Flight not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the owning airline moderator may list this flight',
+  })
+  listFlightBookings(
+    @Param('id') id: string,
+    @Query() query: FlightBookingsQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.airlineBookingsService.listFlightBookings(id, query.page, user);
   }
 
   @Public()

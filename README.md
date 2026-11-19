@@ -185,3 +185,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Optional Features**:
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
+
+### Member 2: Flight bookings and passenger export (FLT-29)
+
+- An owning airline moderator lists bookings with `GET /api/flights/{id}/bookings?page=1` and downloads CSV with `GET /api/flights/{id}/bookings/export`.
+- Responses include booking status/passenger information and remaining seats by cabin. Both routes require the access cookie and enforce airline ownership.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-airline-bookings.service.spec.ts src/flights/flights.controller.spec.ts`.
