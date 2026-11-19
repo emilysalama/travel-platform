@@ -45,21 +45,29 @@ describe('Admin Providers HTTP authorization', () => {
       success: true,
     })),
 
-    deactivateHotel: jest.fn(async (_hotelId: string) => ({
-      success: true,
-    })),
+    deactivateHotel: jest.fn(
+      async (_hotelId: string, _adminId?: string) => ({
+        success: true,
+      }),
+    ),
 
-    reactivateHotel: jest.fn(async (_hotelId: string) => ({
-      success: true,
-    })),
+    reactivateHotel: jest.fn(
+      async (_hotelId: string, _adminId?: string) => ({
+        success: true,
+      }),
+    ),
 
-    deactivateAirline: jest.fn(async (_airlineId: string) => ({
-      success: true,
-    })),
+    deactivateAirline: jest.fn(
+      async (_airlineId: string, _adminId?: string) => ({
+        success: true,
+      }),
+    ),
 
-    reactivateAirline: jest.fn(async (_airlineId: string) => ({
-      success: true,
-    })),
+    reactivateAirline: jest.fn(
+      async (_airlineId: string, _adminId?: string) => ({
+        success: true,
+      }),
+    ),
   };
 
   const tokenFor = (id: string) =>
@@ -233,7 +241,12 @@ describe('Admin Providers HTTP authorization', () => {
       'admin-user',
     ).expect(200);
 
-    expect(providersService.deactivateHotel).toHaveBeenCalledWith(hotelId, 'admin-user');
+    expect(
+      providersService.deactivateHotel,
+    ).toHaveBeenCalledWith(
+      hotelId,
+      'admin-user',
+    );
   });
 
   it('allows an administrator to reactivate a hotel', async () => {
@@ -243,7 +256,12 @@ describe('Admin Providers HTTP authorization', () => {
       'admin-user',
     ).expect(200);
 
-    expect(providersService.reactivateHotel).toHaveBeenCalledWith(hotelId, 'admin-user');
+    expect(
+      providersService.reactivateHotel,
+    ).toHaveBeenCalledWith(
+      hotelId,
+      'admin-user',
+    );
   });
 
   // ==========================================
@@ -294,7 +312,10 @@ describe('Admin Providers HTTP authorization', () => {
 
     expect(
       providersService.deactivateAirline,
-    ).toHaveBeenCalledWith(airlineId);
+    ).toHaveBeenCalledWith(
+      airlineId,
+      'admin-user',
+    );
   });
 
   it('allows an administrator to reactivate an airline', async () => {
@@ -306,6 +327,9 @@ describe('Admin Providers HTTP authorization', () => {
 
     expect(
       providersService.reactivateAirline,
-    ).toHaveBeenCalledWith(airlineId);
+    ).toHaveBeenCalledWith(
+      airlineId,
+      'admin-user',
+    );
   });
 });
