@@ -8,7 +8,7 @@ import {
   Max,
   MaxLength,
   ArrayMaxSize,
-  IsUrl,
+  ArrayUnique,
 } from 'class-validator';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -42,13 +42,16 @@ export class CreateHotelDto {
   description?: string;
 
   @ApiPropertyOptional({
-    example: ['https://example.com/hotel.jpg'],
+    example: ['/api/uploads/images/123e4567-e89b-42d3-a456-426614174000.jpg'],
     type: [String],
+    description:
+      'Up to five hotel photo URLs. Upload JPG/PNG files first with POST /api/uploads/images using context=hotel.',
   })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(5)
-  @IsUrl({}, { each: true })
+  @ArrayUnique()
+  @IsString({ each: true })
   photos?: string[];
 
   @ApiProperty({ example: 5, minimum: 1, maximum: 5 })

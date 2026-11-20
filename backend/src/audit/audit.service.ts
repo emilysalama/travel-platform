@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { paginate } from '../common/utils/paginate';
@@ -15,16 +15,26 @@ export interface RecordAdminActionInput {
 
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(@InjectModel(AuditLog.name) private readonly auditLogModel: Model<AuditLog>) {}
 
   async recordAdminAction(input: RecordAdminActionInput) {
-    return this.auditLogModel.create({
-      actor: input.actorId,
-      action: input.action,
-      targetType: input.targetType,
-      targetId: input.targetId,
-      details: input.details,
-    });
+    try {
+      return await this.auditLogModel.create({
+        actor: input.actorId,
+        action: input.action,
+        targetType: input.targetType,
+        targetId: input.targetId,
+        details: input.details,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to record admin action ${input.action} for ${input.targetType} ${input.targetId.toString()}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      return null;
+    }
   }
 
   async list(query: QueryAuditLogsDto) {
