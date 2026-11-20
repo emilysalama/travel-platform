@@ -20,6 +20,7 @@ import { RoomAvailabilityStatus } from './dto/create-room-availability.dto';
 
 describe('HotelsService', () => {
   let service: HotelsService;
+  let uploadsService: { getImage: (...args: any[]) => any };
 
   const hotelId = '507f1f77bcf86cd799439011';
   const roomId = '507f191e810c19729de860ea';
@@ -152,12 +153,14 @@ describe('HotelsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    uploadsService = { getImage: jest.fn() };
 
     service = new HotelsService(
       MockHotelModel as any,
       MockRoomModel as any,
       MockAvailabilityModel as any,
       policyModel as any,
+      uploadsService as any,
     );
 
     MockHotelModel.findById.mockReturnValue(
@@ -194,6 +197,26 @@ describe('HotelsService', () => {
 
       expect(result).toEqual(savedHotel);
       expect(mockHotelSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts stored hotel photo URLs returned by the upload service', async () => {
+      const photoUrl = '/api/uploads/images/123e4567-e89b-42d3-a456-426614174000.jpg';
+      const dto = {
+        name: 'New Hotel',
+        address: 'Nile Street',
+        city: 'Cairo',
+        country: 'Egypt',
+        starClass: 5,
+        photos: [photoUrl],
+      };
+      mockHotelSave.mockResolvedValue({ ...dto, isActive: true });
+
+      const result = await service.createHotel(dto);
+
+      expect(uploadsService.getImage).toHaveBeenCalledWith(
+        '123e4567-e89b-42d3-a456-426614174000.jpg',
+      );
+      expect(result).toMatchObject({ photos: [photoUrl], isActive: true });
     });
   });
 

@@ -113,7 +113,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - Open a returned URL at `GET /api/uploads/images/:filename`; this retrieval route is public and should return `200` with image content. An unknown filename returns `404`.
 - Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
 - When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
-- Airline logo upload is integrated through M2's airline moderator route. Hotel and activity image integrations remain with M4 and M7; the shared upload service does not store uploader/provider ownership metadata.
+- Airline logo upload is integrated through M2's airline moderator route. For a hotel, upload with `context=hotel`, then use the assigned moderator's `PATCH /api/hotels/:id` request with the full `photos` array; uploaded URLs are checked against stored files. Activity image attachment remains with M7. The shared upload service does not store uploader/provider ownership metadata.
 ## Member 8: Public author page (BLG-12)
 
 - `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.

@@ -573,3 +573,13 @@ Review GEN-01 after the latest develop pull. Check ownership scoping for listing
 How the output was used:
 Updated NotificationsController to use the shared @CurrentUser() decorator. Confirmed recipient scoping in NotificationsService for lists, counts, and mark-as-read. Verified current event producers in flight, hotel-booking, payment, account, airline-provider, and flight-schedule modules. Updated the README to remove the obsolete hotel-cancellation dependency note. No Swagger tests were run in this review.
 ================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-08, HTL-01
+Prompt:
+Connect the shared upload service to M4's hotel photos field using the existing hotel profile endpoints. Preserve existing externally hosted photos, enforce the five-image hotel limit, verify uploaded file URLs exist, and document the Swagger workflow.
+How the output was used:
+Imported UploadsModule into HotelsModule, wired hotel creation and profile updates to validate uploaded photo URLs, updated DTO and Swagger guidance, and added a focused service test. The activity image integration remains in M7's separate, unmerged feature branch.
+================================================
