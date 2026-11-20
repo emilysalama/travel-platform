@@ -140,6 +140,26 @@ export class ActivitiesService {
     return activity.save();
   }
 
+  async removeImage(activityId: string, userId: string, imageId: string) {
+    // Same ownership check as attach: 404 if the activity is missing or not yours.
+    const activity = await this.getOwnedActivity(activityId, userId);
+
+    const currentImages = activity.images ?? [];
+
+    // imageId is the filename, i.e. the last segment of the stored URL.
+    const remaining = currentImages.filter(
+      (url) => url.split('/').pop() !== imageId,
+    );
+
+    if (remaining.length === currentImages.length) {
+      throw new NotFoundException('Image is not attached to this activity');
+    }
+
+    activity.images = remaining;
+
+    return activity.save();
+  }
+
   async remove(activityId: string, userId: string) {
     const activity = await this.getOwnedActivity(activityId, userId);
 
