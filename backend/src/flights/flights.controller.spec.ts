@@ -54,6 +54,18 @@ describe('FlightsController authorization metadata', () => {
     ]);
   });
 
+  it('restricts flight booking lists and CSV exports to airline moderators', () => {
+    for (const method of ['listFlightBookings', 'exportFlightBookings']) {
+      const handler = Object.getOwnPropertyDescriptor(
+        FlightsController.prototype,
+        method,
+      )?.value as object;
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        Role.AIRLINE_MODERATOR,
+      ]);
+    }
+  });
+
   it('restricts Scheduled flight edits to airline moderators', () => {
     const handler = Object.getOwnPropertyDescriptor(
       FlightsController.prototype,

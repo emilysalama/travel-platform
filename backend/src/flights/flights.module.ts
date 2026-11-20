@@ -13,6 +13,7 @@ import { FlightsService } from './flights.service';
 import { FlightsStatusScheduler } from './flights-status.scheduler';
 import { Airport, AirportSchema } from '../reference/schemas/airport.schema';
 import { Flight, FlightSchema } from './schemas/flight.schema';
+import { FlightAirlineBookingsService } from './flight-airline-bookings.service';
 import { FlightScheduleService } from './flight-schedule.service';
 
 @Module({
@@ -30,6 +31,7 @@ import { FlightScheduleService } from './flight-schedule.service';
   providers: [
     FlightsService,
     FlightsStatusScheduler,
+    FlightAirlineBookingsService,
     FlightScheduleService,
     FlightCancellationService,
   ],
