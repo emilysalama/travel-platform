@@ -641,3 +641,12 @@ Write a Node script that reads /api/docs-json and calls every route without a co
 How the output was used:
 Ran the script locally (not committed): 127 routes, 107 returned 401. Reviewed the remaining public routes against the requirements; all were expected to be public. Also used the assistant to plan the moderator ownership tests (another provider's moderator gets 403, the owner gets 200), which I ran in Swagger.
 ================================================
+Date: 2026-11-20
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-20, ITN-21, ITN-25, ITN-26
+Prompt:
+Help me write the Member 7 section of the README for my itinerary module, in the same style as the other members' sections: what each endpoint does, the rules (ownership, limits, date derivation), and a short Swagger test flow.
+How the output was used:
+Used the generated section as a draft, checked each endpoint and rule against my code and Swagger, and corrected the parts that did not match before adding it after the Member 6 section.
+================================================
