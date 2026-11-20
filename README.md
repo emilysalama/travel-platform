@@ -144,7 +144,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 
 ### Member 1: Auth, Users and Admin accounts
-**Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate), ACC-16, ACC-18, ACC-19
+**Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
 **Swagger Test Flow (`/api/docs`):**
 1. **Register (`POST /api/auth/register`)** (Public): always creates a `user`. A duplicate email returns 409; a weak password or missing consent returns 400.
@@ -157,6 +157,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Suspend / reactivate (`PATCH /api/admin/accounts/{id}/suspend` and `/reactivate`)**: for users and moderators; suspending ends their sessions; admin accounts cannot be suspended.
 9. **Reset password (`POST /api/admin/users/{id}/reset-password`)**: the admin sends a temporary password or lets the system generate one (returned once); the account must change it at the next login.
 10. All `/api/admin/*` routes return 403 for a non-admin.
+11. **Guest access**: with no cookie, every route returns 401 except the public ones: register, login, logout, the Stripe webhook, airports, airline profiles, uploaded images, flight and hotel search and details, hotel rooms, policies and reviews, public itineraries, and blog posts and author pages.
+12. **Moderator ownership (ACC-11)**: a moderator of a different airline gets 403 on `PATCH /api/flights/{id}/cabins`, `/cancellation-policy`, `/baggage-policy`, `/schedule`, `/cancel` and on `GET /api/flights/{id}/bookings` and `/bookings/export`, and the flight is unchanged; the owning moderator gets 200. Hotel moderator routes behave the same way for another hotel.
+13. **Provider deactivation (ACC-15)**: as admin, `PATCH /api/admin/providers/{airline|hotel}/{id}/deactivate`. The airline's flights or the hotel disappear from `GET /api/flights/search` and `GET /api/hotels/search`; `POST /api/flight-bookings/hold` returns 400 "This airline is currently deactivated and cannot be booked" and `POST /api/hotel-bookings` returns 404 "Hotel not found or not available for booking". Existing Confirmed bookings stay valid. `/reactivate` makes the provider searchable again.
 
 ### Member 3: Flight Search and Booking (Ziad Islam)
 **Requirements:** FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, FLT-27, FLT-28
@@ -296,6 +299,20 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
     - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
 
+### Member 5: Hotel Search, Booking and Reviews (Ahmed)
+**Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Search hotels (`GET /api/hotels/search`)** (Public): `destination` (city or country), `checkIn`, `checkOut` and `guests` are required; `rooms` defaults to 1. Only active hotels with enough free rooms for the whole stay (and enough combined occupancy for the guests) are listed. Check-out must be after check-in and check-in cannot be in the past (400).
+2. **Filter and sort**: `minPrice`/`maxPrice` (inclusive, cheapest qualifying room per night), `minRating` (1-5, unrated hotels excluded), `sortBy` price or rating with `order`; 10 results per page.
+3. **Free rooms (`GET /api/hotels/{id}/rooms/available`)** (Public): with `checkIn` and `checkOut`, lists the rooms free for those dates with type, beds, maximum occupancy, price per night and total stay price.
+4. **Reserve (`POST /api/hotel-bookings`)** (User): `hotelId`, `checkIn`, `checkOut` and `rooms[]` (`roomId`, `adults`, `children` ages 0-17). At least one adult, and no room above its maximum occupancy. All rooms are held together for 10 minutes as one Pending Payment reservation; if any room overlaps a Confirmed booking, an active hold or a blocked range, the whole request is rejected and nothing is held. Total = nights x each room's price. An unpaid hold becomes Expired and the rooms are released.
+5. **Pay**: accept the hotel policies and pay with Stripe test mode (see Member 6). The reservation becomes Confirmed with a unique booking reference and an in-app notification.
+6. **My reservations (`GET /api/hotel-bookings`, `GET /api/hotel-bookings/{id}`)**: grouped as Upcoming, Past and Cancelled (`group` query parameter); another user's reservation is not visible (403/404).
+7. **Cancel (`GET /api/hotel-bookings/{id}/refund-preview`, then `POST /api/hotel-bookings/{id}/cancel`)**: whole reservation only, before check-in. The refund uses the hotel's cancellation tiers on the full total; the rooms are released and a refund is created.
+8. **Reviews (`POST /api/hotel-bookings/{id}/review`, `PATCH` and `DELETE /api/reviews/{id}`)**: only for a Completed reservation (after check-out), one per reservation, rating 1-5 and an optional review up to 1000 characters. The hotel's average rating is recalculated after each change.
+9. **Hotel reviews (`GET /api/hotels/{id}/reviews`)** (Public): average rating, number of ratings and reviews, newest first, paginated.
+
 ### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
 **Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
 
@@ -314,3 +331,41 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
 7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
 8. **Unit tests:** `npm test -- src/payments`.
+
+### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
+
+**Itineraries (ITN-01, ITN-03)**
+- `POST /api/itineraries` creates an itinerary (title, country, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
+- Every itinerary route is owner-only through `ItinerariesService.getOwnedOrFail`; another user gets `404`.
+
+**Days (ITN-05, ITN-07, ITN-08)**
+- `POST /api/itineraries/{id}/days` adds a day with a city, optionally at a position. `PATCH .../days/{dayId}` changes its city, `DELETE .../days/{dayId}` removes it with its activities, and `PATCH .../days/reorder` reorders days.
+- Days are renumbered after every change. Dates are derived from the itinerary start date and the day number, and `GET .../days` also returns city groups (consecutive days in the same city).
+
+**Activities and images (ITN-10, ITN-12)**
+- `POST /api/itineraries/{id}/days/{dayId}/activities` adds an activity; `PATCH` and `DELETE /api/activities/{id}` edit and remove it. `endTime` must be after `startTime`.
+- Images: upload with `POST /api/uploads/images` (`context=activity`), then attach the returned URLs with `POST /api/activities/{id}/images` `{ "imageUrls": ["..."] }`. Maximum five per activity, duplicates and unknown files are rejected. `DELETE /api/activities/{id}/images/{imageId}` removes one, where `imageId` is the filename (last part of the URL); `404` if it is not attached.
+
+**Budgets and exchange rates (ITN-14, ITN-16, ITN-18)**
+- `POST /api/itineraries/{id}/days/{dayId}/budgets` adds a budget entry to a day; `PATCH` and `DELETE /api/budgets/{id}` edit and remove it. `POST /api/itineraries/{id}/transport-costs` adds an intercity transport cost; `PATCH` and `DELETE /api/transport-costs/{id}` edit and remove it.
+- `GET /api/itineraries/{id}/budgets` lists all entries in their original currencies. `GET /api/itineraries/{id}/budgets/summary` converts everything to one target currency using live rates (needs `FXRATES_API_KEY` in `backend/.env`).
+
+**Public itineraries (ITN-20, ITN-21)**
+- `GET /api/itineraries/public/search` searches public itineraries by text or country, and `GET /api/itineraries/public/{id}` shows one with its days and activities. Both work without login; hidden (moderated) itineraries return `404`.
+- `POST /api/itineraries/{id}/clone` copies a public itinerary into my own private copy, keeping attribution to the original.
+
+**Hotels and flights context (ITN-25, ITN-26)**
+- `GET /api/itineraries/{id}/flights` returns one leg for every change of city between consecutive days, with the flights on the travel day from the existing flight search (`FlightsService.searchFlights`). City names are matched to the seeded cities and airports; a city without an airport returns an empty list with a note. Optional: `adults`, `children`, `infants`, `cabinClass`.
+- `GET /api/itineraries/{id}/hotels` groups consecutive days in the same city into a stay (check-in on the first day, check-out the day after the last) and runs the existing hotel search (`HotelSearchService.search`) for each. Stays without hotels or with past dates return an empty list with a note. Optional: `guests`, `rooms`.
+- Both are owner-only. To see results, use seeded cities (Cairo, Dubai, London, New York, Paris, Tokyo, Riyadh, Frankfurt) and future dates that have flights and hotels.
+
+**Swagger test flow**
+1. Log in, create an itinerary with a future start date, and add days for Cairo, Cairo, Dubai, London.
+2. `GET .../days`: the dates follow the start date, and Cairo appears as one city group.
+3. Add an activity, upload an image, attach it, then remove it.
+4. Add a budget entry and a transport cost, then call `.../budgets/summary` with a target currency.
+5. `GET .../flights` returns 2 legs (Cairo→Dubai, Dubai→London), and `GET .../hotels` returns 3 stays (2, 1 and 1 nights).
+6. Make the itinerary public, find it with `public/search`, and clone it as a second user.
+7. As a second user, any private route on the first user's itinerary returns `404`; logged out returns `401`.
+
+**Tests:** `npm test -- src/itineraries`
