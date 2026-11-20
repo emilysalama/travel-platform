@@ -3,6 +3,8 @@ Every member adds an entry for each prompt that materially contributed to the pr
 
 Format per entry:
 ================================================
+
+================================================
 Date:
 Student:
 Tool:
@@ -42,4 +44,618 @@ Prompt:
 Asked for the Mongoose User schema (credentials, role, status, provider assignment for moderators, lockout fields, hashed refresh tokens) and the UsersModule that exports it.
 How the output was used:
 Used it as user.schema.ts and users.module.ts so other members can inject the User model. Verified the unique email index in Atlas.
+================================================
+
+================================================
+Date: 2026-11-12
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26
+Prompt:
+Design and implement the Flight Search and Flight Bookings schemas, DTOs, custom validators, and REST API controllers with Swagger documentation. Enforce passenger constraints (at least 1 adult, infants <= adults, DOB validation), price range validation, 10-minute seat hold with expiry, booking summaries, and cancellation refund tiers.
+How the output was used:
+Implemented the FlightBooking and Passenger schemas, SearchFlightsDto, HoldFlightBookingDto, CreateFlightBookingDto, custom validators, Swagger-annotated controllers, and comprehensive unit tests.
+================================================
+
+================================================
+Date: 2026-11-12
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-09, HTL-10
+
+Prompt:
+Design and implement the foundational Hotel Management MongoDB schemas using NestJS and Mongoose, including hotel profiles, rooms, room availability, check-in/check-out times, and cancellation policies. Ensure proper schema relationships, unique room names within each hotel, room occupancy and pricing constraints, and cancellation tier validation.
+
+How the output was used:
+Created the Hotel, Room, RoomAvailability, and HotelPolicy schemas with Mongoose decorators. Registered all four schemas in hotels.module.ts, added required room fields and cancellation threshold validation, fixed TypeScript compilation errors, and verified successful compilation using npm run build.
+================================================
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-19
+Prompt:
+Implement login with failed-attempt lockout (5 failures = 15 min), httpOnly
+Secure SameSite cookies, and hashed refresh tokens in NestJS/MongoDB.
+How the output was used:
+Used the login service, cookie helper and tests, reviewed and verified through
+Swagger against Atlas. Refresh token kept opaque and stored as a SHA-256 hash.
+================================================
+
+================================================
+Date: 2026-11-12
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-19, ACC-11
+Prompt:
+Implement a global JWT auth guard with @Public(), a global roles guard with
+@Roles(), a @CurrentUser() decorator, ownership helpers (owner-or-admin,
+moderator-of-provider) and a per-request account status check in NestJS.
+How the output was used:
+Used the guards, decorators and helpers, reviewed and verified through Swagger
+against Atlas. Added enforcement of mustChangePassword in the global guard.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-18
+Prompt:
+Write an idempotent seed script that creates the platform admin from
+ADMIN_EMAIL/ADMIN_PASSWORD on a shared MongoDB Atlas database, with a
+password-reset recovery flag, in NestJS/Mongoose.
+How the output was used:
+Used the seed-admin script and tests, reviewed and run against Atlas twice to
+confirm it creates once and then leaves the admin untouched.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-13
+Prompt:
+Help me implement an admin-only endpoint for creating Hotel and Airline moderators using NestJS and MongoDB. Validate provider IDs, check that the assigned provider exists and is active, prevent duplicate emails, generate temporary passwords, and assign the correct moderator role.
+
+How the output was used:
+Implemented moderator creation in AdminProvidersService and AdminProvidersController. Added provider validation, password hashing, role assignment, and error handling. Tested the functionality using Jest and verified successful NestJS compilation.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-23
+
+Prompt:
+Asked for help planning my part of the backend (hotel booking and reviews) and for Mongoose schemas, validation DTOs and pure booking rules (date and guest validation, price total, 10-minute hold, overlap check) following the existing skeleton conventions. Also asked for help fixing editor and TypeScript setup issues.
+
+How the output was used:
+Reviewed the code, ran the unit tests and the server locally, and used it as the base for the hotel-bookings and reviews modules. The booking service and controller will be written next.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-22, HTL-08
+
+Prompt:
+Asked for help writing the hotel reservation service: validating a booking, holding all selected rooms together for 10 minutes, and preventing two users from booking the same room at the same moment. Also asked for the methods the hotel module needs to ask about reservations (overlap check, reservation history, hotel reservation list, booked rooms for a date range), and for unit tests including simulated concurrent bookings.
+
+How the output was used:
+Reviewed the code and the tests, ran them locally, and used the service as the base for hotel bookings. The concurrency check saves the reservation first, then re-checks only against reservations saved earlier and deletes its own copy if it lost. The service is not connected to the module yet because it needs the hotel and room schemas from the hotels module.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Halla Mohamed Nabil
+Tool: ChatGPT
+Related Requirement: GEN-12, FLT-01, FLT-02
+Prompt:
+Requested guidance to implement reference data seeding for countries, cities, airports, and attractions, including schema design, CSV mapping and validation, idempotent MongoDB Atlas seeding, and a public airports API endpoint.
+How the output was used:
+Used the guidance to implement the reference schemas, CSV seeder, ReferenceService, ReferenceController, and GET /api/airports endpoint. Added the seed:reference script, validated the supplied CSV records and IANA airport time zones, and tested the endpoint against MongoDB Atlas.
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, FLT-09, HTL-10
+Prompt:
+Asked for help planning Member 6's Payment, Refund, and PolicyAcceptance Mongoose schemas, a Stripe wrapper service that safely checks keys lazily, and the shared cancellation-tier refund calculator with unit tests.
+How the output was used:
+Reviewed and implemented the schemas, StripeService, and calculateRefund utility inside src/payments/. Verified with Jest unit tests (6/6 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03
+Prompt:
+Asked for help implementing the PaymentsController, PaymentsService, and DTOs for policy acceptance, Stripe PaymentIntent creation/retry, webhook handling, and refund execution, along with unit tests mocking Mongoose models and StripeService.
+How the output was used:
+Reviewed and implemented all 7 endpoints in PaymentsController and PaymentsService with Swagger decorators, ownership checks (assertOwnerOrAdmin), and validation DTOs. Verified with Jest unit tests (13/13 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-13
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: ACC-17, FLT-22, HTL-18, PAY-01
+Prompt:
+Asked for help implementing the ACC-17 admin booking inspection endpoint (unified flight and hotel booking list with type/status/date-range filters and pagination) and the scheduled hold-expiry cron job that expires Pending Payment holds and cancels unpaid Stripe PaymentIntents.
+How the output was used:
+Implemented AdminBookingsController, AdminBookingsService, AdminBookingsQueryDto, and HoldExpiryService inside src/payments/ with safe dynamic Hotel model lookup, Swagger decorators, and ScheduleModule.forRoot(). Verified with ESLint, Jest, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-06, ACC-19, ACC-04
+Prompt:
+Implement session refresh with a sliding 30-minute window and hashed refresh
+tokens, logout that revokes the session, and a /auth/me endpoint in
+NestJS/MongoDB.
+How the output was used:
+Used the refresh/logout/me implementation and tests, reviewed and verified
+through Swagger against Atlas. Kept the same refresh token and slid its expiry
+instead of rotating it, to avoid logouts when two tabs refresh at once.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ACC-11, FLT-02, FLT-11, FLT-22, FLT-25, FLT-26
+Prompt:
+Integrate global auth guards and ownership helpers into flight search and booking modules. Mark public search endpoints with @Public(), inject @CurrentUser(), enforce ownership checks with assertOwnerOrAdmin, validate departure and arrival airports against the seeded Airport reference collection, and add unit test coverage.
+How the output was used:
+Updated FlightsController with @Public(), injected Airport model to validate routes against seeded airports (FLT-02), integrated @CurrentUser() and assertOwnerOrAdmin in FlightBookingsController/Service, and added unit tests in flights.service.spec.ts and flight-bookings.service.spec.ts.
+================================================
+
+================================================
+Date: 2026-11-15
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-26
+Prompt:
+Connect live Flight schema to flight search and bookings. Implement local timezone-aware date filtering, one-way and round-trip searches, concurrency-safe atomic seat holds via findOneAndUpdate, cabin price calculation, extra baggage fee rules, and cancellation refund tier evaluation with automatic seat release.
+How the output was used:
+Implemented full searchFlights with timezone conversion and sorting/filtering, getFlightById with cabin details, atomic holdSeats in FlightBookingsService, cancelBooking with airline tier refund calculation via calculateRefund, and unit tests (all 136 tests passing).
+================================================
+
+
+
+================================================
+Date: 2026-11-17
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me design and build itinerary CRUD with ownership checks in NestJS, using the team's existing auth guards and @CurrentUser().
+How the output was used:
+Used the schema, DTOs, service and controller as a starting point. I added a trim transform to the DTO after testing, and tested everything in Swagger (create, list, update, validation errors, and 404 for another user's itinerary).
+
+================================================
+Date: 2026-11-16
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-08
+Prompt:
+Implement PATCH /api/auth/change-password for my NestJS auth module: verify the current password, enforce the password rules, reject a new password equal to the current one, clear mustChangePassword, and revoke other sessions while keeping the current one. Include a Jest spec with a fake model.
+How the output was used:
+Used the generated DTO, service method, controller route and spec, adapted to the existing auth code. Verified in Swagger against Atlas: wrong current password, same password, weak password, success (204), old password rejected after logout.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-09 (and the GET /users/me profile endpoint listed under ACC-11 in the PDF)
+Prompt:
+Implement GET and PATCH /api/users/me in my NestJS users module: the user can edit name, phone and preferred currency only, everything is validated before saving, preferredCurrency must be a currency from the seeded Country collection, and email/role must not be editable. Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service, controller, module wiring and spec, adapted to the existing User schema and ReferenceModule. Checked the Excel sheet: ACC-11 is actually the ownership rule (already covered by the guards and ownership helpers), so this step is ACC-09. Verified in Swagger against Atlas: valid update, unsupported currency (400), non-editable email (400), empty body (400), clearing the phone, GET profile without secrets.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-14, ACC-15 (moderator suspend/reactivate), ACC-16, ACC-07a
+Prompt:
+Implement the admin account actions in my NestJS admin module: paginated account list with search by name/email and role/status filters, suspend and reactivate for users and moderators (admin accounts protected, sessions revoked on suspend), and admin password reset to a temporary password (admin-chosen or generated, forces a password change at next login). Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTOs, service, controller, module wiring and spec, adapted to the existing User schema, guards and paginate helper. Checked the Excel sheet for exact wording of ACC-07a, ACC-14, ACC-15 and ACC-16. Verified in Swagger against Atlas with an admin and a user session: list/search/filter, admin-only access (403 for a user), suspend (login and API blocked), reactivate, 409 on repeat actions, password reset with forced change and revoked session.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement administrator-only Hotel provider activation and deactivation in NestJS. Validate Hotel IDs, prevent duplicate status changes, handle missing providers, and preserve existing reservations when a Hotel is deactivated. Follow the project's existing Admin module structure and include automated tests.
+
+How the output was used:
+Implemented Hotel provider activation and deactivation through AdminProvidersService and AdminProvidersController. Added input validation, conflict handling, admin authorization, and Jest tests. Integrated the functionality into the shared Travel Platform backend.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: ACC-12
+Prompt:
+Implement account deactivation in my NestJS users module: DELETE /api/users/me for registered users, confirmed with their password, blocked while they have upcoming Confirmed flight or hotel bookings, ending all sessions and clearing cookies. Also provide helpers for other modules to hide a deactivated user's content and show "Deleted user". Include a Jest spec with fake models.
+How the output was used:
+Used the generated DTO, service method, controller route, module wiring, helpers and spec, adapted to the existing flight-booking (user, segments.departureTime) and hotel-booking (userId, checkOut) schemas. Decided: password confirmation, "upcoming" = Confirmed flights with a future departure and Confirmed stays whose check-out is in the future, only the user role can deactivate. Verified in Swagger against Atlas: wrong password (400), successful deactivation (204), session ended (401), login refused, account visible to the admin as deactivated.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Emily (Member 1)
+Tool: Claude
+Related Requirement: GEN-12 setup docs, ACC-18, ACC-19 (documentation)
+Prompt:
+Update the README setup instructions and .env.example so an evaluator can run the backend from a fresh clone: seed scripts, environment variables actually read by the code, how cookie authentication works in Swagger, and a Swagger test flow for the auth, users and admin account endpoints.
+How the output was used:
+Added the setup steps, environment variable table, seeding and authentication sections and the Member 1 test flow to the README without touching other members' sections. Removed JWT_REFRESH_SECRET from .env.example because the code does not read it.
+================================================
+
+================================================
+Date: 2026-11-17
+Student: Halla Mohamed Nabil
+Tool: Codex
+Related Requirement: GEN-12, FLT-01, FLT-02, FLT-03, FLT-30
+Prompt:
+Implement airline profile creation and assigned-airline moderator edits, create flights using each airport's local time and store UTC, complete the public airports response documentation, and validate/reference-seed the supplied datasets without inventing records. Ensure elapsed Scheduled flights transition to Departed. Add focused tests and preserve the existing auth, ownership, Swagger, and module patterns.
+How the output was used:
+Reviewed and integrated the airline profile, flight creation, airport response, reference-data validation, and flight lifecycle implementations. Added and ran focused tests; the final verification passed 17 test suites (77 tests), and the backend build passed. The supplied CSV files were not modified, and no database seed was run. Actual airline logo upload remains dependent on GEN-08 and is not yet implemented.
+================================================
+
+================================================
+Date: 2026-11-18
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-02, FLT-22
+Prompt:
+Asked for help wiring M2's Flight schema (cancellationPolicy, cabin baggage allowance, extraBagPrice, maxExtraBagsPerPassenger) into GET /api/bookings/flight/:id/policies, restoring held cabin seats when HoldExpiryService expires a Pending Payment flight hold, and adding dynamic HotelPolicy lookup support.
+How the output was used:
+Updated PaymentsModule, PaymentsService, HoldExpiryService, and payments.service.spec.ts. Verified with Jest (14/14 passing), ESLint, and Nest build.
+================================================
+
+================================================
+Date: 2026-11-18
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-17, HTL-20, ACC-11, HTL-23
+Prompt:
+Asked for a hotel-bookings controller, a confirmBooking method for the payment webhook, a paginated â€œmy reservationsâ€ list with upcoming/past/cancelled groups, an owner-only reservation details route, and a way to mark Confirmed reservations as Completed after check-out. Also asked for help with build errors (TS7056) and repairing a corrupted git HEAD after a power cut.
+How the output was used:
+Reviewed the code against the requirements sheet, added an explicit return type to fix the TS7056 error, registered the controller in the module, ran the build and full test suite, and verified the three routes appear in Swagger. Used the git guidance to repair the repository, confirmed with git fsck.
+
+================================================
+Date: 2026-11-19
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-21, PAY-03, HTL-20
+Prompt:
+Asked for cancelling a whole hotel reservation before check-in with a refund preview from the hotel cancellation tiers, calling the shared refund service, releasing the rooms, and showing refund status on the reservation details. Also asked how to avoid a circular dependency between the hotel bookings and payments modules.
+How the output was used:
+Reviewed the logic against HTL-21 and PAY-03, resolved the payments service through ModuleRef instead of importing the payments module, removed a duplicate confirmation notification after checking M6â€™s webhook, fixed a TypeScript return-type error and ran the build and the full test suite.
+
+================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-19, FLT-08
+Prompt:
+Add explicit extra baggage weight collection and validation per passenger for flight bookings (FLT-19) integrated with FLT-08 baggage policies. Update PassengerDto with extraBaggageWeightsKg array, persist weights in passenger schema and booking responses, and validate in FlightBookingsService that the weight array length matches extraBags, each weight is positive, and no weight exceeds the cabin's baggageMaxWeightKg for both outbound and return flights while charging pricing per bag. Add unit tests for extra baggage weight limits and validation.
+How the output was used:
+Updated PassengerDto, passenger schema, and booking response DTOs with extraBaggageWeightsKg. Implemented validation in FlightBookingsService (createSummary, holdSeats, mapToResponse) ensuring weights match extraBags count and do not exceed cabin baggageMaxWeightKg. Added unit tests in flight-bookings.service.spec.ts. Verified with Nest build and Jest tests (43 suites, 400 passed).
+================================================
+================================================
+Date: 2026-11-19
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-26, PAY-03
+Prompt:
+Safely wrap PaymentsService.issueRefund in a try-catch block inside FlightBookingsService.cancelBooking so that downstream payment/Stripe gateway errors do not reject or fail the user's booking cancellation after it has already been persisted. Log any refund processing error with Logger.error and add unit test coverage verifying the cancellation succeeds even when issueRefund rejects.
+How the output was used:
+Instantiated Logger in FlightBookingsService, wrapped issueRefund in try-catch with error logging, and added a test in flight-bookings.service.spec.ts confirming the booking status is CANCELLED and returned safely when issueRefund throws. Verified with Nest build and Jest tests (43 suites, 401 passed).
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: GEN-12
+Prompt:
+Audit the reference-data seed inputs and seeder against the reviewed requirements. Verify CSV parser behavior, field mappings, foreign-key checks, idempotent writes and safe local testing. Do not invent official data or run the seeder against a shared database.
+How the output was used:
+Reviewed the existing idempotent seeder and supplied placeholder CSVs. Official full datasets were not available in the project inputs, so no records were invented or seeded.
+Related Requirement: FLT-29
+Prompt:
+Implement an airline moderator booking list and passenger CSV export for an owned flight. Return required booking and passenger fields, remaining seats per cabin, protect the routes with role and ownership checks, document them in Swagger, and test pagination, authorization and CSV escaping.
+How the output was used:
+Transferred the isolated list/export service, DTOs, protected controller routes and tests.
+Related Requirement: FLT-06
+Prompt:
+Add airline-moderator cancellation of an owned Scheduled flight. Atomically transition it to Cancelled, cancel Confirmed bookings with 100% provider-cancellation refunds through PaymentsService.issueRefund, release pending and cancelled booking inventory, notify affected passengers, and prevent repeated cancellation side effects. Test authorization, status transitions, refunds, holds, notifications and failure handling.
+How the output was used:
+Added the protected cancellation route, durable refund recovery record, five-minute retry worker, and stable Stripe idempotency key. Provider cancellation still uses the shared 100% refund calculation; webhook results update the booking refund status. Wrapped flight inventory holds and booking creation in the same transaction used to arbitrate against cancellation, preventing an in-flight hold from being missed. Added recovery and concurrency-focused unit tests; no seed or live payment operation was run.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-06
+Prompt:
+Integrate provider cancellation with the confirmed M6 PaymentsService.issueRefund contract. Do not add retry queues, custom Stripe idempotency, or changes to M6 payment code; keep M3's confirmed atomic Scheduled-only hold implementation unchanged. Verify booking_cancelled notification support.
+How the output was used:
+Removed the unsupported retry/idempotency layer and restored M6-owned payment/Stripe files and M3 booking-hold files to the branch baseline. Provider cancellation now passes the shared refund parameters with isProviderCancellation true, records the returned refund state, and uses NotificationsService.createForUser for booking_cancelled. No seed or live payment call was run.
+================================================
+================================================
+Date: 2026-11-19
+Student: Abdelrahman
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, GEN-01
+Prompt:
+Asked for a step-by-step live Stripe Sandbox and Stripe CLI verification walkthrough in Swagger UI and a Member 6 testing guide for README.md.
+How the output was used:
+Verified the live end-to-end flow against MongoDB Atlas and Stripe Sandbox (policy blocking, policy acceptance, PaymentIntent creation, Stripe CLI webhook delivery returning 200, booking confirmation, in-app notification, hold expiry, and admin booking inspection) and added Member 6 test instructions to README.md.
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05, FLT-30
+Prompt:
+Implement airline-moderator schedule editing for owned Scheduled flights with local-time conversion, airport immutability after bookings, cabin price/capacity changes that preserve held and booked seats, atomic inventory protection, and confirmed-passenger notifications. Audit and test the existing FLT-30 lifecycle without duplicating status transitions.
+How the output was used:
+Transferred the isolated schedule-edit service, DTO, controller route and tests. The existing scheduler/search/booking lifecycle is covered by regression tests.
+Related Requirement: FLT-01
+Prompt:
+Complete the airline profile flow, including public airline details and integration with the existing GEN-08 airline-logo upload flow. Keep airline creation admin-only, derive moderator ownership from providerId, accept only stored airline-logo uploads owned by the authenticated user/provider, and add Swagger and focused authorization/service tests.
+How the output was used:
+Added the public airline detail route and DTO, recorded uploader/context/provider metadata alongside existing stored images, verified logo ownership and airline-logo eligibility on create/update, and registered UploadsModule in AirlinesModule. Kept public retrieval and other upload consumers compatible; added focused tests.
+================================================
+
+
+================================================
+Date: 2026-11-19
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Codex
+Related Requirement: FLT-05
+Prompt:
+Use M8's confirmed NotificationsService.createForUser interface for flight schedule changes. Send flight_schedule_changed notifications to confirmed passengers without duplicating notification functionality.
+How the output was used:
+Updated schedule-change notification delivery to call the shared createForUser method once per distinct confirmed passenger and added service-level assertions.
+================================================
+Related Requirement: FLT-01
+Prompt:
+Integrate airline logo upload with the confirmed GEN-08 UploadsService API. Do not rely on uploader/provider metadata that it does not record. Require an authenticated airline moderator, derive the airline from providerId, upload through the airline-logo context, prevent arbitrary logo URLs, and add focused tests.
+How the output was used:
+Added a protected moderator-only logo upload route that derives airline ownership from the authenticated providerId and stores the image through the shared UploadsService. Enforced the shared JPG/PNG, size and airline-logo batch limits; did not claim uploader/provider metadata verification.
+================================================
+
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20, ITN-21
+Prompt:
+Help me build public itinerary search, public detail and clone with attribution in NestJS: @Public() routes declared above :id, hiding private and hidden itineraries and deactivated owners, author names through publicUserName(), and a deep clone of days, activities, budgets and transport costs into a private copy.
+How the output was used:
+Used the generated service, DTO and controller changes as a starting point and reviewed them. Public views expose only the author's display name. The clone is always private and owned by the cloner, and stores a snapshot of the original owner name and title so attribution survives deletion. If the copy fails halfway, the partial copy is removed. Tested in Swagger: public search and filters, public detail, 404 for private itineraries, clone, independence from the original, 401 when logged out.
+================================================
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-23, HTL-24, GEN-10, ACC-12
+Prompt:
+Asked for hotel reviews: one rating (1-5) with an optional comment per Completed reservation, edit and delete by the author, and a public list per hotel with average rating, number of ratings, newest first and paginated. Asked how to show deactivated reviewers as â€œDeleted userâ€ and how to keep hidden reviews out of the average.
+How the output was used:
+Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
+
+================================================
+Date: 2026-11-19
+Student: Mariam
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement airline provider audit logging and affected-party notifications in the NestJS backend, following the existing Hotel ACC-15 pattern. Pass the admin ID from the controller, record audit actions for deactivation and reactivation, notify airline moderators and users with Confirmed flight bookings, and preserve existing bookings without modifying booking schemas. Update the HTTP and service tests.
+
+How the output was used:
+Updated AdminProvidersController to pass the administrator ID, added airline status-change audit logging, and implemented notifications using existing FlightBooking segments.airlineId and user fields. Registered the FlightBooking model in AdminModule and added tests for audit records, notification recipients, confirmed-booking filtering, and failed status updates. Verified with npm run build and Jest: 45 suites and 441 tests passed.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me implement Airline activation and deactivation in the Admin module. Add the isActive field to the Airline schema, handle existing records without an isActive field, implement admin-only status endpoints, and prevent assigning moderators to inactive airlines. Include tests for invalid IDs and repeated status changes.
+
+How the output was used:
+Implemented the Airline isActive field, deactivateAirline and reactivateAirline methods, and admin-only HTTP endpoints. Added service and authorization tests. Submitted the changes through PR #29, which was merged into develop.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, ACC-15
+Prompt:
+Help me understand how the Hotel Management module integrates with the Hotel Booking module. Explain room availability checks, reservation conflict prevention, room deactivation restrictions, and how to coordinate responsibilities with the teammate developing Hotel Bookings.
+
+How the output was used:
+Reviewed Hotel Booking integration requirements and discussed room availability, active reservations, and reservation history restrictions. Coordinated with the team member responsible for Hotel Bookings to identify integration dependencies.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me debug TypeScript and Jest errors related to Airline provider activation and deactivation. Update the Admin controller to pass the authenticated administrator ID, adjust service methods, and correct tests that expect outdated method arguments.
+
+How the output was used:
+Updated the Airline controller and service to accept the administrator ID. Corrected HTTP test expectations and added audit and notification tests. Verified that all 441 backend tests passed across 45 suites and that the build completed successfully.
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: ACC-15
+Prompt:
+Help me complete Airline provider audit logging and notifications using the existing Hotel implementation as a reference. Record administrator actions, send in-app notifications to airline moderators and users with Confirmed flight bookings, preserve existing bookings, and add Jest tests without modifying booking schemas.
+
+How the output was used:
+Extended AdminProvidersService with Airline audit logging and notifications using the existing FlightBooking segments.airlineId relationship. Updated AdminProvidersController to pass the administrator ID, registered the FlightBooking model in AdminModule, and added audit and notification tests. Verified that all 441 backend tests passed across 45 suites and the NestJS build succeeded.
+================================================
+================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: ChatGPT
+Related Requirement: ITN-12
+Prompt:
+Help me implement activity image uploads in my existing NestJS itinerary backend using M8's shared UploadsService. Add an images field to activities, create an endpoint to attach uploaded image URLs to an activity, enforce activity ownership, validate image URLs and existence, prevent duplicates, and enforce the five-image limit. Reuse the shared upload service rather than implementing a separate upload mechanism. Add Swagger documentation and focused service tests.
+How the output was used:
+Added activity image storage, an attachment DTO and POST /activities/:id/images endpoint. Integrated UploadsModule into ItinerariesModule and added ownership, image-existence, duplicate and maximum-image-count checks. Added six focused service tests. Also fixed explicit Mongoose String type inference for BudgetEntry.category so the itinerary service tests could load successfully. Verified the backend build and all 463 tests passed.
+================================================
+Related Requirement: ITN-18
+Prompt:
+Help me implement itinerary budget summary and currency conversion using FXRatesAPI in my existing NestJS backend. 
+Reuse the existing budget entries and intercity transport costs, preserve their original currencies in MongoDB,
+ validate currencies using the existing ReferenceService, and securely store the FXRatesAPI key in the backend .env file. Implement a protected GET /api/itineraries/:id/budgets/summary endpoint that converts all costs into a requested target currency.
+Handle invalid currencies, missing exchange rates, API failures and timeouts. Follow the existing project module, service, controller and Swagger conventions. Also implement a simple in-memory cache in ExchangeRatesService, keyed by base currency, that reuses exchange rates for 24 hours, refreshes expired rates,
+and falls back to previously cached rates if the API fails.
+How the output was used:
+Used the generated ExchangeRatesService, module configuration, budget summary logic and controller changes as a starting point and reviewed them. Registered ExchangeRatesService in ExchangeRatesModule and connected it to ItinerariesModule and BudgetsService. Added the summary endpoint with currency validation and itinerary ownership checks. The summary combines budget entries and transport costs, converts them into the requested currency and returns the combined total, separate totals, currency breakdown and exchange-rate date. Original amounts and currencies remain unchanged in MongoDB. Stored the API key in backend/.env. Added a 24-hour in-memory cache keyed by base currency, with automatic refresh after expiration and fallback to cached rates when the provider fails. Verified the implementation with a successful NestJS build and Jest tests (45 suites passed, 436 tests passed). Also tested the Swagger endpoint, including currency conversion, invalid currency handling, authentication and ownership checks.
+================================================
+Date: 2026-11-20
+Student: Arwa Wahba 
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+Prompt:
+Help me add hotels and flights context endpoints to itineraries in NestJS that reuse the existing search services instead of duplicating them: for every change of city between consecutive days, search flights on the travel day, and for every stay (consecutive days in the same city), search hotels with check-in on the first day and check-out the day after the last.
+How the output was used:
+Used the generated DTOs, service and controller as a starting point and reviewed them. The flights endpoint calls FlightsService.searchFlights (M3) and matches the free-text city names to the seeded cities and airports. The hotels endpoint calls HotelSearchService.search (M5), which was written to be reused by ITN-25. Dates are derived from the itinerary start date and the day numbers. Cities without a seeded airport, stays without hotels, and routes without flights return an empty list with a note instead of an error. Only the itinerary owner can call both endpoints, and another user gets 404. Tested in Swagger: flight legs per city change, a city with no seeded airport, hotel stays of different lengths, passenger and guest filters, validation (400), an itinerary with one city or no days, past dates, 404 for another user and 401 when logged out.
+================================================
+Date: 2026-11-19
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01, GEN-07
+Prompt:
+Make notification and audit persistence best-effort so database failures do not fail the main business action. Log errors with Nest Logger and add focused tests for single and bulk notifications and audit records.
+How the output was used:
+Wrapped NotificationsService.createForUser, NotificationsService.createForUsers, and AuditService.recordAdminAction database writes in error handling that logs failures and returns a safe empty result. Added focused specs for failed writes and zero-recipient notifications. Tests were not run in this step.
+================================================
+================================================
+Date: 2026-11-19
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01, GEN-07, GEN-08, GEN-09, GEN-10, BLG-12
+Prompt:
+Update Member 8's README testing instructions to reflect the current Swagger routes, expected outcomes, implemented integrations, and remaining M5/M7/M2/M4 dependencies without claiming unverified tests passed.
+How the output was used:
+Corrected the audit-log route, added endpoint test sequences and response expectations for uploads, notifications, audit, and reports, and updated the author-page and moderation dependency notes based on the current code. Swagger testing was not performed as part of the documentation update.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-07, GEN-01
+Prompt:
+Update the Member 8 test guide after M4's airline provider audit and notification hooks were merged into develop. Verify the admin audit route, event names, target types, and Swagger test inputs from the current code.
+How the output was used:
+Updated the README to document airline deactivate/reactivate audit entries and filters, and removed the outdated note that M4's airline notifications were still outstanding. Confirmed the route and audit action values in the pulled source.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01
+Prompt:
+Review GEN-01 after the latest develop pull. Check ownership scoping for listing, unread counts, and mark-as-read; use the shared @CurrentUser() decorator; and verify which modules now emit booking, refund, account, provider-status, and flight-schedule notifications.
+How the output was used:
+Updated NotificationsController to use the shared @CurrentUser() decorator. Confirmed recipient scoping in NotificationsService for lists, counts, and mark-as-read. Verified current event producers in flight, hotel-booking, payment, account, airline-provider, and flight-schedule modules. Updated the README to remove the obsolete hotel-cancellation dependency note. No Swagger tests were run in this review.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-08, HTL-01
+Prompt:
+Connect the shared upload service to M4's hotel photos field using the existing hotel profile endpoints. Preserve existing externally hosted photos, enforce the five-image hotel limit, verify uploaded file URLs exist, and document the Swagger workflow.
+How the output was used:
+Imported UploadsModule into HotelsModule, wired hotel creation and profile updates to validate uploaded photo URLs, updated DTO and Swagger guidance, and added a focused service test. The activity image integration remains in M7's separate, unmerged feature branch.
+Added activity image storage, an attachment DTO and POST /activities/:id/images endpoint. Integrated UploadsModule into ItinerariesModule and added ownership,image-existence, duplicate and maximum-image-count checks. Added six focused service tests. Also fixed explicit Mongoose String type inference for BudgetEntry.category so the itinerary service tests could load successfully. Verified the backend build and all 463 tests passed.
+================================================
+Date: 2026-11-20
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-12
+Prompt:
+Help me add DELETE /api/activities/:id/images/:imageId in NestJS to remove an attached image from an activity. It must be owner-only through the existing getOwnedActivity, imageId is the filename (last segment) of the stored image URL, return 404 if that image is not attached, return the updated activity, and include a small unit spec.
+How the output was used:
+Used the generated service method, controller route and spec as a starting point and reviewed them. removeImage reuses getOwnedActivity for the ownership check (404 if the activity is missing or belongs to another user), matches the image by the last segment of each stored URL, returns 404 if nothing matched, and saves and returns the updated activity. The spec covers a successful removal, an image that is not attached, another user's activity and a missing activity. Tested in Swagger: remove an attached image (200), remove it again (404), another user (404) and logged out (401).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: HTL-08
+Prompt:
+During final Swagger testing, another hotel's moderator got 200 on GET /api/hotels/:id/availability. How should this route be restricted?
+How the output was used:
+Made the route hotel-moderator-only with an assertModeratorOf ownership check, then verified in Swagger (other moderator 403, owner 200, guest 401).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-15 (deactivated providers)
+Prompt:
+During final Swagger testing, a deactivated airline's flights still appeared in flight search and could still be held. How should search and booking exclude a deactivated airline while its existing Confirmed bookings stay valid?
+How the output was used:
+Flight search (searchOneWay) now excludes flights whose airline is inactive, and FlightBookingsService checks the airline in createSummary (outbound and return), so the booking summary and POST /flight-bookings/hold return 400 for a deactivated airline. Registered the Airline model in FlightBookingsModule and updated the flights service spec mock. Verified with curl and Swagger: empty search and 400 on hold while deactivated, searchable again after reactivation. The same check on a deactivated hotel (hidden from search, booking refused with 404) passed without code changes. Full Jest suite passed.
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-11 (route access sweep)
+Prompt:
+Write a Node script that reads /api/docs-json and calls every route without a cookie, so I can confirm which routes are public and which require login.
+How the output was used:
+Ran the script locally (not committed): 127 routes, 107 returned 401. Reviewed the remaining public routes against the requirements; all were expected to be public. Also used the assistant to plan the moderator ownership tests (another provider's moderator gets 403, the owner gets 200), which I ran in Swagger.
+================================================
+Date: 2026-11-20
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-20, ITN-21, ITN-25, ITN-26
+Prompt:
+Help me write the Member 7 section of the README for my itinerary module, in the same style as the other members' sections: what each endpoint does, the rules (ownership, limits, date derivation), and a short Swagger test flow.
+How the output was used:
+Used the generated section as a draft, checked each endpoint and rule against my code and Swagger, and corrected the parts that did not match before adding it after the Member 6 section.
+================================================
+Date: 2026-11-20
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: PAY-01, FLT-22, HTL-18
+Prompt:
+While testing flight payments I found that when a hold expires, our payment record is set to canceled but the Stripe PaymentIntent stays open and can still be paid. Help me fix HoldExpiryService so it only marks a payment canceled after Stripe confirms the cancel, retries failed cancels, and add unit tests.
+How the output was used:
+Reviewed the existing HoldExpiryService and StripeService. The cause was that cancelUnpaidPaymentIntent caught a failed Stripe cancel, only logged it, and still saved the payment as canceled, so it was never retried. Added cancelOnStripe, which saves canceled only after Stripe confirms; on failure it checks the real PaymentIntent status (syncs canceled, records succeeded with an error log if it was already paid, otherwise leaves it open for the next run). Added a retry each run for open payments of expired bookings. Added hold-expiry.service.spec.ts (4 cases, mocking @nestjs/schedule because Jest cannot load it as an ES module). All 18 payments tests pass. A manual check on the shared database was inconclusive, because teammates' servers still run the old expiry job and can mark the payment canceled first.
 ================================================

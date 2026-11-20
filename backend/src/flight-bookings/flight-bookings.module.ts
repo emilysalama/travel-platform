@@ -1,4 +1,28 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { FlightBookingsController } from './flight-bookings.controller';
+import { FlightBookingsService } from './flight-bookings.service';
+import {
+  FlightBooking,
+  FlightBookingSchema,
+} from './schemas/flight-booking.schema';
+import { Flight, FlightSchema } from '../flights/schemas/flight.schema';
+import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { PaymentsModule } from '../payments/payments.module';
 
-@Module({})
+@Module({
+  imports: [
+    NotificationsModule,
+    forwardRef(() => PaymentsModule),
+    MongooseModule.forFeature([
+      { name: FlightBooking.name, schema: FlightBookingSchema },
+      { name: Flight.name, schema: FlightSchema },
+      { name: Airline.name, schema: AirlineSchema },
+    ]),
+  ],
+  controllers: [FlightBookingsController],
+  providers: [FlightBookingsService],
+  exports: [FlightBookingsService, MongooseModule],
+})
 export class FlightBookingsModule {}

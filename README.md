@@ -6,10 +6,38 @@ NestJS + MongoDB Atlas backend (Milestone 1), evaluated through Swagger UI.
 
 1. Clone the repo and check out `develop`.
 2. `cd backend && npm ci` (always install from the committed lockfile).
-3. Copy `.env.example` to `backend/.env` and fill in the values. Get `MONGODB_URI` from the team leader privately.
-4. `npm run start:dev`
+3. Copy `.env.example` to `backend/.env` and fill in the values (see Environment variables below). Get `MONGODB_URI` from the team leader privately.
+4. Seed the database (once; both scripts are safe to re-run): `npm run seed:reference`, then `npm run seed:admin`.
+5. `npm run start:dev`
+6. Run the unit tests with `npm test`.
 
 Swagger UI: http://localhost:3000/api/docs
+
+## Environment variables
+Defined in `.env.example`. The real `backend/.env` is never committed.
+
+| Variable | Needed for |
+|---|---|
+| `PORT` | Server port (default 3000) |
+| `MONGODB_URI` | Shared MongoDB Atlas connection string (required) |
+| `JWT_ACCESS_SECRET` | Signs the access token cookie (required; use a long random string) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Account created by `npm run seed:admin` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments (Stripe test mode) |
+| `FXRATES_API_KEY` | Exchange rates for itinerary budgets |
+| `COOKIE_SECURE` | Defaults to true. Set to `false` only if your browser rejects Secure cookies on http://localhost |
+
+## Seeded data
+- `npm run seed:admin` creates the administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (ACC-18). It is idempotent and never turns an existing non-admin account into an admin. `npm run seed:admin -- --reset-password` recovers a locked-out admin. Administrators cannot self-register.
+- `npm run seed:reference` loads the reference data (countries, cities, airports, attractions) from `backend/src/reference/data`. It can be run again without creating duplicates.
+
+## Authentication and roles
+- Roles: guest (no login), `user`, `admin`, `airline_moderator`, `hotel_moderator`. Users register themselves, moderators are created by an admin, and the admin is seeded.
+- Log in with `POST /api/auth/login` in Swagger. The tokens are httpOnly cookies (`access_token`, `refresh_token`), so later requests from the same browser are authenticated automatically and no Authorize button is needed.
+- Cookies belong to the browser, not the tab. To test two accounts at the same time (for example an admin and a user), use two browsers or an incognito window.
+- The access cookie lasts 15 minutes. `POST /api/auth/refresh` renews it, and the session ends after 30 minutes of inactivity. If a request returns 401, log in again.
+- Passwords need at least 8 characters with a letter and a digit. Five failed logins in a row lock the account for 15 minutes.
+- After an admin password reset or moderator creation the account has `mustChangePassword`: every endpoint except `/api/auth/me`, `/api/auth/change-password` and logout returns 403 "Password change required" until the password is changed.
+- Routes are protected by default. Guest routes carry `@Public()`, role-restricted routes carry `@Roles(...)`, and ownership checks use the helpers in `backend/src/auth/ownership.ts`.
 
 ## Branches and commits
 - Long-lived branches: `main` (stable milestones) and `develop` (integration).
@@ -32,3 +60,312 @@ Swagger UI: http://localhost:3000/api/docs
 
 ## How to test my module
 _Each member adds a short section here (endpoints, order to call them in Swagger, test data)._
+
+## Member 8: Blog post creation (BLG-01)
+
+- `POST /api/blog/posts` requires the access cookie and a JSON body with `title` and `body`.
+- `status` may be `Draft` or `Published`; omitted status defaults to `Draft`.
+- Optional `tags` are limited to 5 values of 30 characters each. Optional `images` must be uploaded post-image URLs and are limited to 5.
+- The request author is taken from the authenticated request context, never from the submitted JSON.
+## Member 8: Public blog browsing (BLG-02)
+
+- `GET /api/blog/posts?page=1&tag=travel` lists published posts, newest first, with the shared page size of 10. The tag filter is optional.
+- `GET /api/blog/posts/:id` returns a published post with its author, date, tags, images, like count, and comments ordered oldest first.
+- Drafts are not returned by either public endpoint.
+## Member 8: My posts and post management (BLG-03, BLG-04)
+
+- `GET /api/blog/my-posts?page=1` lists the authenticated user's posts, including drafts, with like and comment counts.
+- `PATCH /api/blog/posts/:id` lets the author update provided post fields (title, body, status, tags, images).
+- `DELETE /api/blog/posts/:id` deletes the author's post and its comments. Other users' posts return not found.
+## Member 8: Comment on blog posts (BLG-05)
+
+- `POST /api/blog/posts/:id/comments` adds a comment to a published post for the authenticated user.
+- The JSON body is `{ "body": "..." }`; whitespace-only comments and comments longer than 500 characters are rejected.
+- Comments appear oldest first in `GET /api/blog/posts/:id`.
+## Member 8: Like and unlike blog posts (BLG-06)
+
+- `POST /api/blog/posts/:id/like` likes a published post for the authenticated user. Repeating the request does not add a duplicate like.
+- `DELETE /api/blog/posts/:id/like` removes the authenticated user's like; repeating it leaves the count unchanged.
+- Both responses include the resulting `likeCount`; the public post detail also shows the current count.
+## Member 8: Manage your comments (BLG-07)
+
+- `PATCH /api/blog/comments/:id` updates the authenticated user's comment using `{ "body": "..." }`.
+- `DELETE /api/blog/comments/:id` deletes the authenticated user's comment. A comment owned by another user is reported as not found.
+- Edited comment text follows the same 1–500 non-whitespace character validation as a new comment.
+## Member 8: Add and search tags (BLG-08)
+
+- Posts support up to five tags, each no longer than 30 characters. Authors can update tags using `PATCH /api/blog/posts/:id`.
+- `GET /api/blog/posts?tag=...` returns published posts matching the selected tag.
+## Member 8: Search blog posts (BLG-09)
+
+- `GET /api/blog/posts?keyword=...` searches published posts by title, tag, or author name and returns title, author, date, tags, and a 200-character excerpt.
+- Search results are ranked by likes plus comments, then newest first. No matches return an empty `data` list with pagination metadata.
+- The optional `tag` filter can be combined with `keyword`; without a keyword, the list remains newest first.
+## Member 8: Attach and remove post images (BLG-10)
+
+- First call `POST /api/uploads/images` with `context=post` and up to five JPG/PNG images (5 MB max each).
+- Use the returned URLs in `POST /api/blog/posts` when creating a post, or send the full `images` array to `PATCH /api/blog/posts/:id` to attach or remove images from your own post.
+- The blog API checks that image URLs point to stored upload files and enforces the five-image post limit. Removed files are deleted when no other blog post references them.
+## Member 8: Image uploads (GEN-08)
+
+- Log in through Swagger, then call `POST /api/uploads/images` with multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and `images` file(s). Expect `201` with `files`, each containing `filename`, `url`, `mimeType`, and `size`.
+- Only JPG and PNG file contents are accepted, up to 5 MB each. Post, activity, and hotel contexts allow up to five images; `airline-logo` allows one. Invalid type, size, or count should return `400`.
+- Open a returned URL at `GET /api/uploads/images/:filename`; this retrieval route is public and should return `200` with image content. An unknown filename returns `404`.
+- Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
+- When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
+- Airline logo upload is integrated through M2's airline moderator route. For a hotel, upload with `context=hotel`, then use the assigned moderator's `PATCH /api/hotels/:id` request with the full `photos` array; uploaded URLs are checked against stored files. Activity image attachment remains with M7. The shared upload service does not store uploader/provider ownership metadata.
+## Member 8: Public author page (BLG-12)
+
+- `GET /api/blog/authors/:id?page=1` returns the author's public name, join date, and paginated published posts.
+- The public response excludes email, phone, and other private user fields. `publicItineraries` contains the author's public, non-hidden itineraries, paginated separately with the shared page size.
+## Member 8: In-app notifications (GEN-01)
+
+- Log in as a regular user. `GET /api/notifications?page=1` returns `200` with `{ data, meta }`; `data` contains only that user's notifications. `GET /api/notifications/unread-count` returns `200` with `{ "count": n }`.
+- Copy a notification `_id` from `data` and call `PATCH /api/notifications/:id/read` with no body. Expect `200` and `isRead: true`; using another user's notification ID should return `404`. If `data` is empty, trigger a supported event first; there is no notification-create Swagger route.
+- Existing notification events include booking confirmations, flight and hotel booking cancellation, refunds, account suspension, hotel and airline provider deactivation/reactivation, and flight schedule changes.
+- Other feature modules can use `NotificationsService.createForUser` or `createForUsers` for additional events. Notification database-write failures are logged and do not fail the main action.
+## Member 8: Admin audit log (GEN-07)
+
+- As a regular user, call `GET /api/admin/audit-logs?page=1`; expect `403 Forbidden`. As an admin, the same route returns `200` with `{ data, meta }`, newest entries first. Optional `action` and `targetType` filters are supported.
+- `GET /api/admin/audit-logs/:id` returns one entry (`200`), or `404` for an unknown ID. To verify a new entry, have an admin suspend a throwaway account, then query `?action=account_suspended&targetType=user`; expect the matching entry in `data`.
+- Account suspend/reactivate/password reset, hotel and airline provider activate/deactivate, and report resolution/content moderation are logged. To verify airline actions, deactivate or reactivate a valid airline through `PATCH /api/admin/providers/airline/:id/deactivate` or `PATCH /api/admin/providers/airline/:id/reactivate`, then filter this list with `?action=provider_deactivated&targetType=airline` or `?action=provider_reactivated&targetType=airline`. Audit database-write failures are logged and do not fail the main action.
+## Member 8: Report content (GEN-09)
+
+- As a logged-in user, call `POST /api/reports` with `{ "targetType": "post", "targetId": "<visible-content-id>", "reason": "Temporary Swagger test report." }`. Supported `targetType` values are `post`, `comment`, `review`, and `itinerary`. A valid report returns `201` with status `Open`; reporting the same target again from that account returns `409`; an invalid or non-public target returns `404`.
+- To test a comment, create one on a published blog post first and report its comment ID. To test an itinerary, create one with `POST /api/itineraries` and `"isPublic": true`, then report the returned ID. To test a review report, create a review through the hotel review endpoints after completing an eligible stay, or use an existing visible review ID.
+
+## Member 8: Resolve reports and moderate content (GEN-10)
+
+- As a regular user, `GET /api/reports/admin/open?page=1` should return `403`. As an admin, it returns `200` with paginated open reports.
+- `PATCH /api/reports/admin/:id/resolve` accepts `{ "action": "dismiss" }`, `{ "action": "hide" }`, or `{ "action": "delete" }` and returns `200` for an open report. Hiding a blog post/comment should make it unavailable in public blog results; deleting a post also deletes its comments and removes unreferenced uploaded images.
+- Admins can moderate content without a report through `PATCH /api/reports/admin/content/:targetType/:targetId` with `{ "action": "hide" }` or `{ "action": "delete" }`. Actions on posts, comments, reviews, and itineraries are recorded in the audit log.
+- Review reports and moderation use M5's review model; hidden reviews are excluded from public hotel review results and hotel rating summaries. Itinerary reports and moderation use M7's itinerary model; public search is `GET /api/itineraries/public/search`, and public detail is `GET /api/itineraries/public/:id`. After hiding either type, confirm it no longer appears publicly; a hidden or otherwise unavailable itinerary detail returns `404`.
+
+
+
+### Member 1: Auth, Users and Admin accounts
+**Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Register (`POST /api/auth/register`)** (Public): always creates a `user`. A duplicate email returns 409; a weak password or missing consent returns 400.
+2. **Login (`POST /api/auth/login`)** (Public): sets the cookies. Five wrong passwords lock the account for 15 minutes (429); a suspended account gets 403 only with the correct password.
+3. **Session (`POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me`)**: refresh slides the 30-minute window; logout revokes this session and clears the cookies; `/auth/me` returns the current user.
+4. **Change password (`PATCH /api/auth/change-password`)**: needs the current password; the new one must follow the rules and differ from it. Other sessions are logged out.
+5. **My profile (`GET` and `PATCH /api/users/me`)**: only name, phone and preferred currency can be edited; the currency must be one used by the seeded countries.
+6. **Deactivate account (`DELETE /api/users/me`)**: needs the current password in the body; blocked with 409 while the user has upcoming Confirmed bookings. Only the `user` role can do this.
+7. **Admin accounts (`GET /api/admin/accounts`)**: paginated, with `search`, `role` and `status` filters.
+8. **Suspend / reactivate (`PATCH /api/admin/accounts/{id}/suspend` and `/reactivate`)**: for users and moderators; suspending ends their sessions; admin accounts cannot be suspended.
+9. **Reset password (`POST /api/admin/users/{id}/reset-password`)**: the admin sends a temporary password or lets the system generate one (returned once); the account must change it at the next login.
+10. All `/api/admin/*` routes return 403 for a non-admin.
+11. **Guest access**: with no cookie, every route returns 401 except the public ones: register, login, logout, the Stripe webhook, airports, airline profiles, uploaded images, flight and hotel search and details, hotel rooms, policies and reviews, public itineraries, and blog posts and author pages.
+12. **Moderator ownership (ACC-11)**: a moderator of a different airline gets 403 on `PATCH /api/flights/{id}/cabins`, `/cancellation-policy`, `/baggage-policy`, `/schedule`, `/cancel` and on `GET /api/flights/{id}/bookings` and `/bookings/export`, and the flight is unchanged; the owning moderator gets 200. Hotel moderator routes behave the same way for another hotel.
+13. **Provider deactivation (ACC-15)**: as admin, `PATCH /api/admin/providers/{airline|hotel}/{id}/deactivate`. The airline's flights or the hotel disappear from `GET /api/flights/search` and `GET /api/hotels/search`; `POST /api/flight-bookings/hold` returns 400 "This airline is currently deactivated and cannot be booked" and `POST /api/hotel-bookings` returns 404 "Hotel not found or not available for booking". Existing Confirmed bookings stay valid. `/reactivate` makes the provider searchable again.
+
+### Member 3: Flight Search and Booking (Ziad Islam)
+**Requirements:** FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, FLT-27, FLT-28
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Flight Search (`GET /api/flights/search`)** (Public):
+   - One-way search: `departureAirport: CAI`, `arrivalAirport: LHR`, `departureDate: 2026-12-01`, `adults: 1`.
+   - Round-trip search: Add `returnDate: 2026-12-10` to receive both outbound and return segments.
+   - Filter & sort: Provide `cabinClass`, `minPrice`, `maxPrice`, `sortBy` (price, duration, departureTime), and `sortOrder`.
+   - Route validation: Entering an unknown airport code returns `400 Bad Request` per FLT-02.
+2. **Flight Details (`GET /api/flights/{id}`)** (Public):
+   - Returns airline, airports, duration, local times, each cabin's remaining seats/pricing/baggage allowance, and cancellation policy (FLT-17).
+3. **Booking Summary (`POST /api/flight-bookings`)**:
+   - Provide `flightId`, `cabinClass`, and `passengers` list with names, DOBs, passport numbers, and extra bags (FLT-19, FLT-21).
+   - Validates passenger constraints: at least 1 adult, infants $\le$ adults, DOB matching passenger type.
+4. **Hold Seats (`POST /api/flight-bookings/hold`)**:
+   - Atomically decrements available cabin seats on the flight and creates a booking in `Pending Payment` with a 10-minute hold expiry (FLT-22).
+5. **My Bookings (`GET /api/flight-bookings`)**:
+   - Lists authenticated user's flight bookings, filterable by `category` (upcoming, past, cancelled) with ownership checks (FLT-25, ACC-11).
+   - Details: `GET /api/flight-bookings/{id}`.
+6. **Cancel Booking (`POST /api/flight-bookings/{id}/cancel`)**:
+   - For a `Confirmed` booking before departure, calculates refund percentage from the airline's cancellation policy tiers, marks status `Cancelled`, and restores seats to inventory (FLT-26, PAY-03).
+7. **E-Ticket (`GET /api/flight-bookings/{id}/e-ticket`)**:
+   - Returns e-ticket data for confirmed bookings (FLT-23).
+8. **Optional Features**:
+   - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
+   - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
+
+### Member 2: Reference data seeding (GEN-12)
+
+- The existing `npm.cmd run seed:reference` script reads CSVs from `backend/src/reference/data`, validates required columns and references, and uses upserts.
+- The supplied project CSVs contain placeholder datasets. Official full country, city, airport and attraction datasets are not currently verified; do not run the seed against the shared database or claim full coverage until official inputs are approved.
+- Test parser and validation behavior with `npm.cmd test -- --runInBand --runTestsByPath src/scripts/seed-reference.spec.ts`; never run the seed command for unit testing.
+### Member 2: Flight bookings and passenger export (FLT-29)
+
+- An owning airline moderator lists bookings with `GET /api/flights/{id}/bookings?page=1` and downloads CSV with `GET /api/flights/{id}/bookings/export`.
+- Responses include booking status/passenger information and remaining seats by cabin. Both routes require the access cookie and enforce airline ownership.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-airline-bookings.service.spec.ts src/flights/flights.controller.spec.ts`.
+### Member 2: Provider flight cancellation (FLT-06)
+
+- An owning airline moderator cancels a Scheduled flight with `PATCH /api/flights/{id}/cancel`. Confirmed bookings are cancelled and processed through the shared provider refund integration; pending holds are released.
+- The cancellation response reports processed bookings and failed refunds. Repeating cancellation does not repeat side effects.
+- The cancellation transaction changes flight status, cancels affected bookings, and releases their inventory. M3's existing atomic, Scheduled-only seat-hold path is unchanged.
+- Confirmed bookings use the shared `PaymentsService.issueRefund` contract with flight booking type, booking/user IDs, total amount, departure event date, flight cancellation tiers, and `isProviderCancellation: true`. M6's provider-cancellation path forces a 100% refund. Refund status is recorded on each cancelled booking; this flow adds no retry queue, endpoint, or custom Stripe idempotency key.
+- Each affected passenger receives a `booking_cancelled` notification through the shared `NotificationsService.createForUser`; refund notifications remain owned by PaymentsService.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-cancellation.service.spec.ts src/flights/flights.controller.spec.ts`. Tests mock PaymentsService and notifications; they do not call a live payment provider.
+### Member 2: Scheduled flight editing (FLT-05)
+
+- An airline moderator edits an owned Scheduled flight with `PATCH /api/flights/{id}/schedule`. Airport-local date-times are converted using each airport IANA timezone.
+- Airport changes are rejected once any booking exists. Cabin capacity changes preserve reserved seats; time changes send deduplicated `flight_schedule_changed` notifications through `NotificationsService.createForUser` to Confirmed passengers.
+- Run focused tests with `npm.cmd test -- --runInBand --runTestsByPath src/flights/flight-schedule.service.spec.ts src/flights/flights.controller.spec.ts src/flights/dto/update-scheduled-flight.dto.spec.ts`.
+### Member 2: Airline profiles (FLT-01)
+
+- In Swagger, an admin creates an airline with `POST /api/airlines`. An airline moderator edits only their assigned profile with `PATCH /api/airlines/me`.
+- Upload a logo with `PATCH /api/airlines/me/logo` using multipart field `image`. The route requires an airline moderator and derives the airline from the authenticated user's `providerId`; it uses `UploadsService.saveImages(AIRLINE_LOGO, files)`, which enforces JPG/PNG, the 5 MB limit, and one image per logo upload. The shared upload service does not record uploader/provider metadata, so uploader ownership metadata is not verified. Logo URLs cannot be supplied through the profile DTO.
+- `GET /api/airlines/{id}` is public and returns the public profile fields. Protected operations use the access cookie.
+- Run airline and logo-upload tests with `npm.cmd test -- --runInBand --runTestsByPath src/airlines/airlines.service.spec.ts src/airlines/airlines.controller.spec.ts src/airlines/dto/airline.dto.spec.ts src/uploads/uploads.controller.spec.ts src/uploads/uploads.service.spec.ts`.
+
+### Member 4: Hotel Management and Provider Administration (Mariam Ahmed)
+
+**Requirements:** HTL-01, HTL-03, HTL-04, HTL-09, HTL-10, ACC-13, ACC-15
+
+**Swagger Test Flow (`http://localhost:3000/api/docs`):**
+
+1. **Admin Login**
+   - Start the backend using `npm run start:dev`.
+   - Log in through `POST /api/auth/login` using the seeded administrator credentials from `.env`.
+   - Authentication uses HTTP-only cookies, so no manual token entry is required.
+
+2. **Hotel Management (HTL)**
+   - Use the Hotel endpoints in Swagger to create and manage hotel profiles, rooms, availability, and policies.
+   - Verify hotel information, room occupancy, pricing, check-in/check-out times, and cancellation policies.
+   - Test invalid room details, duplicate room names, and unauthorized access.
+   - Hotel moderators should only manage their assigned hotels.
+
+3. **Create Provider Moderator (ACC-13)**
+   - Log in as Admin and call `POST /api/admin/moderators`.
+   - Example request:
+     ```json
+     {
+       "name": "Test Hotel Moderator",
+       "email": "hotelmoderator@example.com",
+       "providerType": "hotel",
+       "providerId": "<existing-hotel-id>"
+     }
+     ```
+   - For an airline moderator, use `providerType: "airline"` and an existing Airline ID.
+   - Expected: `201 Created`, returning moderator details and a temporary password.
+   - The moderator must change their temporary password before using protected functionality.
+   - Duplicate email returns 409; invalid provider ID returns 400; nonexistent provider returns 404; inactive provider returns 409.
+
+4. **Deactivate Hotel Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/hotel/{id}/deactivate` using an active Hotel ID.
+   - Expected: `200 OK`, `isActive: false`.
+   - New hotel reservations should be blocked, while existing reservations remain preserved.
+   - Repeating the request returns 409.
+
+5. **Reactivate Hotel Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/hotel/{id}/reactivate`.
+   - Expected: `200 OK`, `isActive: true`.
+   - Repeating the request returns 409.
+
+6. **Deactivate Airline Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/airline/{id}/deactivate` using an active Airline ID.
+   - Expected: `200 OK`, `isActive: false`.
+   - New flights and bookings should be blocked by the integrated Flight modules.
+   - Existing Confirmed bookings remain valid and are not automatically cancelled or refunded.
+   - Repeating the request returns 409.
+
+7. **Reactivate Airline Provider (ACC-15)**
+   - Call `PATCH /api/admin/providers/airline/{id}/reactivate`.
+   - Expected: `200 OK`, `isActive: true`.
+   - Repeating the request returns 409.
+
+8. **Verify Audit Logs and Notifications (ACC-15)**
+   - After deactivation/reactivation, call `GET /api/audit` while logged in as Admin.
+   - Verify `provider_deactivated` or `provider_reactivated`, the correct provider ID, and administrator.
+   - Log in as an affected moderator and call `GET /api/notifications`.
+   - Confirm that an in-app provider status notification appears.
+   - Log in as a customer with an existing Confirmed booking and check notifications.
+   - Airline deactivation notifications state that existing Confirmed bookings remain valid.
+
+9. **Authorization and Error Handling**
+   - Unauthenticated requests return `401 Unauthorized`.
+   - Non-admin requests to provider status routes return `403 Forbidden`.
+   - Invalid provider IDs return `400 Bad Request`.
+   - Nonexistent providers return `404 Not Found`.
+   - Duplicate status changes return `409 Conflict`.
+
+10. **Automated Tests**
+    - From the `backend` directory, run:
+      ```powershell
+      npx jest src/admin --runInBand
+      npm run build
+      npx jest --runInBand
+      ```
+    - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
+
+
+### Member 5: Hotel Search, Booking and Reviews (Ahmed)
+**Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Search hotels (`GET /api/hotels/search`)** (Public): `destination` (city or country), `checkIn`, `checkOut` and `guests` are required; `rooms` defaults to 1. Only active hotels with enough free rooms for the whole stay (and enough combined occupancy for the guests) are listed. Check-out must be after check-in and check-in cannot be in the past (400).
+2. **Filter and sort**: `minPrice`/`maxPrice` (inclusive, cheapest qualifying room per night), `minRating` (1-5, unrated hotels excluded), `sortBy` price or rating with `order`; 10 results per page.
+3. **Free rooms (`GET /api/hotels/{id}/rooms/available`)** (Public): with `checkIn` and `checkOut`, lists the rooms free for those dates with type, beds, maximum occupancy, price per night and total stay price.
+4. **Reserve (`POST /api/hotel-bookings`)** (User): `hotelId`, `checkIn`, `checkOut` and `rooms[]` (`roomId`, `adults`, `children` ages 0-17). At least one adult, and no room above its maximum occupancy. All rooms are held together for 10 minutes as one Pending Payment reservation; if any room overlaps a Confirmed booking, an active hold or a blocked range, the whole request is rejected and nothing is held. Total = nights x each room's price. An unpaid hold becomes Expired and the rooms are released.
+5. **Pay**: accept the hotel policies and pay with Stripe test mode (see Member 6). The reservation becomes Confirmed with a unique booking reference and an in-app notification.
+6. **My reservations (`GET /api/hotel-bookings`, `GET /api/hotel-bookings/{id}`)**: grouped as Upcoming, Past and Cancelled (`group` query parameter); another user's reservation is not visible (403/404).
+7. **Cancel (`GET /api/hotel-bookings/{id}/refund-preview`, then `POST /api/hotel-bookings/{id}/cancel`)**: whole reservation only, before check-in. The refund uses the hotel's cancellation tiers on the full total; the rooms are released and a refund is created.
+8. **Reviews (`POST /api/hotel-bookings/{id}/review`, `PATCH` and `DELETE /api/reviews/{id}`)**: only for a Completed reservation (after check-out), one per reservation, rating 1-5 and an optional review up to 1000 characters. The hotel's average rating is recalculated after each change.
+9. **Hotel reviews (`GET /api/hotels/{id}/reviews`)** (Public): average rating, number of ratings and reviews, newest first, paginated.
+
+### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
+**Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
+
+**Stripe Setup:**
+1. Set `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` in `backend/.env` (Test / Sandbox mode).
+2. In a separate terminal, forward webhooks locally:
+
+    stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.refund.updated --forward-to localhost:3000/api/payments/webhook
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Policies (`PAY-02`):** Create a booking hold (`POST /api/flight-bookings/hold` or `POST /api/hotel-bookings`), then call `GET /api/bookings/{type}/{id}/policies` (`type` = `flight` or `hotel`). Calling `POST /api/payments` before acceptance returns `400`.
+2. **Accept Policies (`PAY-02`):** Call `POST /api/bookings/{type}/{id}/accept-policies` with `{ "accepted": true }` (records `acceptedAt`).
+3. **Create / Retry Payment (`PAY-01`, `PAY-04`):** Call `POST /api/payments` with `{ "bookingType": "flight" | "hotel", "bookingId": "<id>" }` to create a Stripe `PaymentIntent` in `USD` (no raw card data or `clientSecret` persisted). Use `POST /api/payments/{id}/retry` to retry before hold expiry, and `GET /api/payments/{id}` to inspect status.
+4. **Confirm via Stripe CLI & Webhook (`PAY-01`, `GEN-01`):** Run `stripe payment_intents confirm <pi_...> --payment-method=pm_card_visa`, verify `stripe listen` logs `200` on `POST /api/payments/webhook`, `GET /api/payments/{id}` becomes `succeeded`, the booking becomes `Confirmed`, and `GET /api/notifications` shows `booking_confirmed`.
+5. **Refunds (`PAY-03`):** Cancel a `Confirmed` flight booking via `POST /api/flight-bookings/{id}/cancel`, then check `GET /api/refunds/{id}` (`Pending` / `Refunded` / `Failed`) and `GET /api/notifications` (`refund`).
+6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
+7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
+8. **Unit tests:** `npm test -- src/payments`.
+
+### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
+
+**Itineraries (ITN-01, ITN-03)**
+- `POST /api/itineraries` creates an itinerary (title, country, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
+- Every itinerary route is owner-only through `ItinerariesService.getOwnedOrFail`; another user gets `404`.
+
+**Days (ITN-05, ITN-07, ITN-08)**
+- `POST /api/itineraries/{id}/days` adds a day with a city, optionally at a position. `PATCH .../days/{dayId}` changes its city, `DELETE .../days/{dayId}` removes it with its activities, and `PATCH .../days/reorder` reorders days.
+- Days are renumbered after every change. Dates are derived from the itinerary start date and the day number, and `GET .../days` also returns city groups (consecutive days in the same city).
+
+**Activities and images (ITN-10, ITN-12)**
+- `POST /api/itineraries/{id}/days/{dayId}/activities` adds an activity; `PATCH` and `DELETE /api/activities/{id}` edit and remove it. `endTime` must be after `startTime`.
+- Images: upload with `POST /api/uploads/images` (`context=activity`), then attach the returned URLs with `POST /api/activities/{id}/images` `{ "imageUrls": ["..."] }`. Maximum five per activity, duplicates and unknown files are rejected. `DELETE /api/activities/{id}/images/{imageId}` removes one, where `imageId` is the filename (last part of the URL); `404` if it is not attached.
+
+**Budgets and exchange rates (ITN-14, ITN-16, ITN-18)**
+- `POST /api/itineraries/{id}/days/{dayId}/budgets` adds a budget entry to a day; `PATCH` and `DELETE /api/budgets/{id}` edit and remove it. `POST /api/itineraries/{id}/transport-costs` adds an intercity transport cost; `PATCH` and `DELETE /api/transport-costs/{id}` edit and remove it.
+- `GET /api/itineraries/{id}/budgets` lists all entries in their original currencies. `GET /api/itineraries/{id}/budgets/summary` converts everything to one target currency using live rates (needs `FXRATES_API_KEY` in `backend/.env`).
+
+**Public itineraries (ITN-20, ITN-21)**
+- `GET /api/itineraries/public/search` searches public itineraries by text or country, and `GET /api/itineraries/public/{id}` shows one with its days and activities. Both work without login; hidden (moderated) itineraries return `404`.
+- `POST /api/itineraries/{id}/clone` copies a public itinerary into my own private copy, keeping attribution to the original.
+
+**Hotels and flights context (ITN-25, ITN-26)**
+- `GET /api/itineraries/{id}/flights` returns one leg for every change of city between consecutive days, with the flights on the travel day from the existing flight search (`FlightsService.searchFlights`). City names are matched to the seeded cities and airports; a city without an airport returns an empty list with a note. Optional: `adults`, `children`, `infants`, `cabinClass`.
+- `GET /api/itineraries/{id}/hotels` groups consecutive days in the same city into a stay (check-in on the first day, check-out the day after the last) and runs the existing hotel search (`HotelSearchService.search`) for each. Stays without hotels or with past dates return an empty list with a note. Optional: `guests`, `rooms`.
+- Both are owner-only. To see results, use seeded cities (Cairo, Dubai, London, New York, Paris, Tokyo, Riyadh, Frankfurt) and future dates that have flights and hotels.
+
+**Swagger test flow**
+1. Log in, create an itinerary with a future start date, and add days for Cairo, Cairo, Dubai, London.
+2. `GET .../days`: the dates follow the start date, and Cairo appears as one city group.
+3. Add an activity, upload an image, attach it, then remove it.
+4. Add a budget entry and a transport cost, then call `.../budgets/summary` with a target currency.
+5. `GET .../flights` returns 2 legs (Cairo→Dubai, Dubai→London), and `GET .../hotels` returns 3 stays (2, 1 and 1 nights).
+6. Make the itinerary public, find it with `public/search`, and clone it as a second user.
+7. As a second user, any private route on the first user's itinerary returns `404`; logged out returns `401`.
+
+**Tests:** `npm test -- src/itineraries`

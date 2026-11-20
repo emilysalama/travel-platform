@@ -1,0 +1,182 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiCookieAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { FlightBookingsService } from './flight-bookings.service';
+import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
+import { HoldFlightBookingDto } from './dto/hold-flight.dto';
+import { CancelFlightBookingDto } from './dto/cancel-booking.dto';
+import { ChangeFlightDto, SelectSeatDto } from './dto/optional-booking.dto';
+import {
+  BookingSummaryResponseDto,
+  FlightBookingResponseDto,
+} from './dto/booking-response.dto';
+import { ACCESS_COOKIE } from '../common/constants';
+import { CurrentUser } from '../auth/decorators';
+import type { AuthUser } from '../auth/auth-user.interface';
+
+@ApiTags('Flight Bookings')
+@ApiCookieAuth(ACCESS_COOKIE)
+@Controller('flight-bookings')
+export class FlightBookingsController {
+  constructor(private readonly flightBookingsService: FlightBookingsService) {}
+
+  @Post()
+  @ApiOperation({
+    summary: 'Create booking summary with passengers and baggage',
+    description:
+      'Compute booking summary, passenger counts, baggage fees, and total price before proceeding to payment (FLT-19, FLT-21).',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Booking summary with pricing breakdown',
+    type: BookingSummaryResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  async createSummary(@Body() dto: CreateFlightBookingDto) {
+    return this.flightBookingsService.createSummary(dto);
+  }
+
+  @Post('hold')
+  @ApiOperation({
+    summary: 'Hold flight seats for payment',
+    description:
+      'Atomically reserve requested seats for 10 minutes creating a booking in Pending Payment status (FLT-22).',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Booking created in Pending Payment with 10-minute hold expiry',
+    type: FlightBookingResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Insufficient seats or validation error' })
+  async holdSeats(
+    @Body() dto: HoldFlightBookingDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.holdSeats(dto, user.id);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'List user flight bookings',
+    description:
+      'View registered user flight bookings grouped as upcoming, past, or cancelled (FLT-25, ACC-11).',
+  })
+  @ApiQuery({
+    name: 'category',
+    required: false,
+    enum: ['upcoming', 'past', 'cancelled'],
+    description: 'Filter bookings by lifecycle category',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'List of user flight bookings',
+    type: [FlightBookingResponseDto],
+  })
+  async getUserBookings(
+    @CurrentUser() user: AuthUser,
+    @Query('category') category?: 'upcoming' | 'past' | 'cancelled',
+  ) {
+    return this.flightBookingsService.getUserBookings(user.id, category);
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Get flight booking details',
+    description:
+      'Retrieve complete flight booking details with ownership verification (FLT-25, ACC-11).',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Flight booking details',
+    type: FlightBookingResponseDto,
+  })
+  @ApiResponse({ status: 403, description: 'Access forbidden: not the owner' })
+  @ApiResponse({ status: 404, description: 'Booking not found' })
+  async getBookingById(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.getBookingById(id, user);
+  }
+
+  @Post(':id/cancel')
+  @ApiOperation({
+    summary: 'Cancel flight booking',
+    description:
+      'Cancel a Confirmed booking before departure, calculate refund amount from airline tiers, release seats, and create refund (FLT-26, PAY-03).',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Booking cancelled with refund details recorded',
+    type: FlightBookingResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Cannot cancel past or unconfirmed flight' })
+  @ApiResponse({ status: 403, description: 'Forbidden: not the booking owner' })
+  async cancelBooking(
+    @Param('id') id: string,
+    @Body() dto: CancelFlightBookingDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.cancelBooking(id, user, dto);
+  }
+
+  @Get(':id/e-ticket')
+  @ApiOperation({
+    summary: 'Download flight e-ticket',
+    description:
+      'Retrieve confirmed booking e-ticket data / PDF representation (FLT-23).',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'E-ticket data and ticket number',
+  })
+  @ApiResponse({ status: 400, description: 'E-ticket only available for Confirmed bookings' })
+  @ApiResponse({ status: 404, description: 'Booking not found' })
+  async getETicket(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.getETicket(id, user);
+  }
+
+  @Patch(':id/change-flight')
+  @ApiOperation({
+    summary: 'Change flight (Optional)',
+    description: 'Modify flight selection on an existing booking (FLT-27).',
+  })
+  @ApiResponse({ status: 200, type: FlightBookingResponseDto })
+  async changeFlight(
+    @Param('id') id: string,
+    @Body() dto: ChangeFlightDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.changeFlight(id, user, dto);
+  }
+
+  @Patch(':id/seat')
+  @ApiOperation({
+    summary: 'Select seat (Optional)',
+    description: 'Select seat for a passenger on a flight booking (FLT-28).',
+  })
+  @ApiResponse({ status: 200, type: FlightBookingResponseDto })
+  async selectSeat(
+    @Param('id') id: string,
+    @Body() dto: SelectSeatDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.selectSeat(id, user, dto);
+  }
+}
