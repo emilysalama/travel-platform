@@ -540,6 +540,54 @@ and falls back to previously cached rates if the API fails.
 How the output was used:
 Used the generated ExchangeRatesService, module configuration, budget summary logic and controller changes as a starting point and reviewed them. Registered ExchangeRatesService in ExchangeRatesModule and connected it to ItinerariesModule and BudgetsService. Added the summary endpoint with currency validation and itinerary ownership checks. The summary combines budget entries and transport costs, converts them into the requested currency and returns the combined total, separate totals, currency breakdown and exchange-rate date. Original amounts and currencies remain unchanged in MongoDB. Stored the API key in backend/.env. Added a 24-hour in-memory cache keyed by base currency, with automatic refresh after expiration and fallback to cached rates when the provider fails. Verified the implementation with a successful NestJS build and Jest tests (45 suites passed, 436 tests passed). Also tested the Swagger endpoint, including currency conversion, invalid currency handling, authentication and ownership checks.
 ================================================
+Date: 2026-11-19
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01, GEN-07
+Prompt:
+Make notification and audit persistence best-effort so database failures do not fail the main business action. Log errors with Nest Logger and add focused tests for single and bulk notifications and audit records.
+How the output was used:
+Wrapped NotificationsService.createForUser, NotificationsService.createForUsers, and AuditService.recordAdminAction database writes in error handling that logs failures and returns a safe empty result. Added focused specs for failed writes and zero-recipient notifications. Tests were not run in this step.
+================================================
+================================================
+Date: 2026-11-19
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01, GEN-07, GEN-08, GEN-09, GEN-10, BLG-12
+Prompt:
+Update Member 8's README testing instructions to reflect the current Swagger routes, expected outcomes, implemented integrations, and remaining M5/M7/M2/M4 dependencies without claiming unverified tests passed.
+How the output was used:
+Corrected the audit-log route, added endpoint test sequences and response expectations for uploads, notifications, audit, and reports, and updated the author-page and moderation dependency notes based on the current code. Swagger testing was not performed as part of the documentation update.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-07, GEN-01
+Prompt:
+Update the Member 8 test guide after M4's airline provider audit and notification hooks were merged into develop. Verify the admin audit route, event names, target types, and Swagger test inputs from the current code.
+How the output was used:
+Updated the README to document airline deactivate/reactivate audit entries and filters, and removed the outdated note that M4's airline notifications were still outstanding. Confirmed the route and audit action values in the pulled source.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-01
+Prompt:
+Review GEN-01 after the latest develop pull. Check ownership scoping for listing, unread counts, and mark-as-read; use the shared @CurrentUser() decorator; and verify which modules now emit booking, refund, account, provider-status, and flight-schedule notifications.
+How the output was used:
+Updated NotificationsController to use the shared @CurrentUser() decorator. Confirmed recipient scoping in NotificationsService for lists, counts, and mark-as-read. Verified current event producers in flight, hotel-booking, payment, account, airline-provider, and flight-schedule modules. Updated the README to remove the obsolete hotel-cancellation dependency note. No Swagger tests were run in this review.
+================================================
+================================================
+Date: 2026-11-20
+Student: Sara (Member 8)
+Tool: Codex
+Related Requirement: GEN-08, HTL-01
+Prompt:
+Connect the shared upload service to M4's hotel photos field using the existing hotel profile endpoints. Preserve existing externally hosted photos, enforce the five-image hotel limit, verify uploaded file URLs exist, and document the Swagger workflow.
+How the output was used:
+Imported UploadsModule into HotelsModule, wired hotel creation and profile updates to validate uploaded photo URLs, updated DTO and Swagger guidance, and added a focused service test. The activity image integration remains in M7's separate, unmerged feature branch.
 Added activity image storage, an attachment DTO and POST /activities/:id/images endpoint. Integrated UploadsModule into ItinerariesModule and added ownership,image-existence, duplicate and maximum-image-count checks. Added six focused service tests. Also fixed explicit Mongoose String type inference for BudgetEntry.category so the itinerary service tests could load successfully. Verified the backend build and all 463 tests passed.
 ================================================
 Date: 2026-11-20

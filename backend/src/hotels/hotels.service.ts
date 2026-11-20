@@ -14,6 +14,8 @@ import { Hotel } from './schemas/hotel.schema';
 import { Room } from './schemas/room.schema';
 import { RoomAvailability } from './schemas/room-availability.schema';
 import { HotelPolicy } from './schemas/hotel-policy.schema';
+import { UploadsService, assertCanAttachImages } from '../uploads/uploads.service';
+import { ImageUploadContext } from '../uploads/uploads.constants';
 
 import { CreateHotelDto } from './dto/create-hotel.dto';
 import { UpdateHotelDto } from './dto/update-hotel.dto';
@@ -44,6 +46,8 @@ export class HotelsService {
 
     @InjectModel(HotelPolicy.name)
     private readonly policyModel: Model<HotelPolicy>,
+
+    private readonly uploadsService: UploadsService,
 
     @Optional()
     @Inject(HOTEL_RESERVATION_READER)
@@ -100,6 +104,30 @@ export class HotelsService {
     }
 
     return this.reservationReader;
+  }
+
+  private validatePhotos(photos?: string[]): void {
+    if (!photos || photos.length === 0) return;
+
+    assertCanAttachImages(ImageUploadContext.HOTEL, 0, photos.length);
+
+    const uploadPrefix = '/api/uploads/images/';
+    for (const photo of photos) {
+      if (photo.startsWith(uploadPrefix)) {
+        this.uploadsService.getImage(photo.slice(uploadPrefix.length));
+        continue;
+      }
+
+      // Keep support for existing externally hosted hotel photos.
+      try {
+        const url = new URL(photo);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error();
+      } catch {
+        throw new BadRequestException(
+          'Hotel photos must be HTTP URLs or images returned by the upload service',
+        );
+      }
+    }
   }
 
   private async getRoomOrThrow(
@@ -192,6 +220,7 @@ export class HotelsService {
   // ==========================================
 
   async createHotel(dto: CreateHotelDto) {
+    this.validatePhotos(dto.photos);
     const hotel = new this.hotelModel({
       ...dto,
       isActive: true,
@@ -205,6 +234,7 @@ export class HotelsService {
     dto: UpdateHotelDto,
   ) {
     this.validateId(hotelId);
+    this.validatePhotos(dto.photos);
 
     const updatedHotel = await this.hotelModel
       .findByIdAndUpdate(

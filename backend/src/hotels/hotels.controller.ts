@@ -123,6 +123,8 @@ export class HotelsController {
   @Patch(':id')
   @ApiOperation({
     summary: 'HTL-01: Update hotel profile',
+    description:
+      'For uploaded photos, first call POST /api/uploads/images with context=hotel, then include the returned URLs in the full photos array.',
   })
   @ApiParam({
     name: 'id',
