@@ -608,3 +608,14 @@ Help me add DELETE /api/activities/:id/images/:imageId in NestJS to remove an at
 How the output was used:
 Used the generated service method, controller route and spec as a starting point and reviewed them. removeImage reuses getOwnedActivity for the ownership check (404 if the activity is missing or belongs to another user), matches the image by the last segment of each stored URL, returns 404 if nothing matched, and saves and returns the updated activity. The spec covers a successful removal, an image that is not attached, another user's activity and a missing activity. Tested in Swagger: remove an attached image (200), remove it again (404), another user (404) and logged out (401).
 ================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: HTL-08
+Prompt:
+During final Swagger testing, another hotel's moderator got 200 on GET /api/hotels/:id/availability. How should this route be restricted?
+How the output was used:
+Made the route hotel-moderator-only with an assertModeratorOf ownership check, then verified in Swagger (other moderator 403, owner 200, guest 401).
+================================================

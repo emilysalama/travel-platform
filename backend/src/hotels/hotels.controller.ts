@@ -415,15 +415,15 @@ export class HotelsController {
 
   // =====================================
   // HTL-04 / HTL-08: GET AVAILABILITY
-  // PUBLIC
+  // ASSIGNED HOTEL MODERATOR
   // =====================================
 
-  @Public()
+  @Roles(Role.HOTEL_MODERATOR)
   @Get(':id/availability')
   @ApiOperation({
     summary: 'HTL-04/08: Get hotel availability',
     description:
-      'Retrieves room availability for a requested date range.',
+      'Retrieves room availability and reservation references for a requested date range. Assigned hotel moderator only.',
   })
   @ApiParam({
     name: 'id',
@@ -451,7 +451,14 @@ export class HotelsController {
     @Param('id') hotelId: string,
     @Query('start') start: string,
     @Query('end') end: string,
+    @CurrentUser() user: AuthUser,
   ) {
+    assertModeratorOf(
+      user,
+      ProviderType.HOTEL,
+      hotelId,
+    );
+
     return this.hotelsService.getHotelAvailability(
       hotelId,
       start,
