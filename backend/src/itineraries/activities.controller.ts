@@ -57,6 +57,22 @@ export class ActivitiesController {
     return this.service.attachImages(id, user.id, dto);
   }
 
+  @Delete('activities/:id/images/:imageId')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Remove an image from an activity (ITN-12)',
+    description:
+      'imageId is the filename (last segment) of the stored image URL. ' +
+      'The activity must belong to the authenticated user. Returns the updated activity, or 404 if the image is not attached.',
+  })
+  removeImage(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Param('imageId') imageId: string,
+  ) {
+    return this.service.removeImage(id, user.id, imageId);
+  }
+
   @Delete('activities/:id')
   @HttpCode(200)
   @ApiOperation({ summary: 'Delete an activity (ITN-10)' })
