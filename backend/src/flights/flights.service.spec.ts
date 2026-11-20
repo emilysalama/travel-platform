@@ -21,6 +21,11 @@ describe('FlightsService', () => {
     };
     mockAirlineModel = {
       findById: jest.fn(),
+      find: jest.fn().mockReturnValue({
+        select: () => ({
+          lean: () => ({ exec: jest.fn().mockResolvedValue([]) }),
+        }),
+      }),
     };
     mockFlightModel = {
       find: jest.fn(),

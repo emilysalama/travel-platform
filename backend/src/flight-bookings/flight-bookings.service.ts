@@ -34,6 +34,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { PaymentBookingType } from '../payments/enums/payment.enums';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+import { Airline, AirlineDocument } from '../airlines/schemas/airline.schema';
 
 @Injectable()
 export class FlightBookingsService {
@@ -48,7 +49,28 @@ export class FlightBookingsService {
     @Optional()
     @Inject(forwardRef(() => PaymentsService))
     private readonly paymentsService?: PaymentsService,
+    @Optional()
+    @InjectModel(Airline.name)
+    private readonly airlineModel?: Model<AirlineDocument>,
   ) {}
+
+  /**
+   * ACC-15: a deactivated airline cannot be booked (existing Confirmed
+   * bookings are not affected, this only guards new summaries and holds).
+   */
+  private async assertAirlineActive(airlineId: Types.ObjectId): Promise<void> {
+    if (!this.airlineModel) return;
+    const airline = await this.airlineModel
+      .findById(airlineId)
+      .select('isActive')
+      .lean()
+      .exec();
+    if (airline && airline.isActive === false) {
+      throw new BadRequestException(
+        'This airline is currently deactivated and cannot be booked',
+      );
+    }
+  }
 
   /**
    * Generates an uppercase unique booking reference (e.g. FB-8K9M2P)
@@ -81,6 +103,7 @@ export class FlightBookingsService {
     ) {
       throw new BadRequestException('Outbound flight is not available for booking');
     }
+    await this.assertAirlineActive(outboundFlight.airlineId);
 
     const outboundCabin = outboundFlight.cabins.find(
       (c) => c.cabinClass === dto.cabinClass,
@@ -106,6 +129,7 @@ export class FlightBookingsService {
       ) {
         throw new BadRequestException('Return flight is not available for booking');
       }
+      await this.assertAirlineActive(returnFlight.airlineId);
       returnCabin = returnFlight.cabins.find(
         (c) => c.cabinClass === dto.cabinClass,
       );
