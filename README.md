@@ -144,7 +144,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 
 ### Member 1: Auth, Users and Admin accounts
-**Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate), ACC-16, ACC-18, ACC-19
+**Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
 **Swagger Test Flow (`/api/docs`):**
 1. **Register (`POST /api/auth/register`)** (Public): always creates a `user`. A duplicate email returns 409; a weak password or missing consent returns 400.
@@ -157,6 +157,9 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Suspend / reactivate (`PATCH /api/admin/accounts/{id}/suspend` and `/reactivate`)**: for users and moderators; suspending ends their sessions; admin accounts cannot be suspended.
 9. **Reset password (`POST /api/admin/users/{id}/reset-password`)**: the admin sends a temporary password or lets the system generate one (returned once); the account must change it at the next login.
 10. All `/api/admin/*` routes return 403 for a non-admin.
+11. **Guest access**: with no cookie, every route returns 401 except the public ones: register, login, logout, the Stripe webhook, airports, airline profiles, uploaded images, flight and hotel search and details, hotel rooms, policies and reviews, public itineraries, and blog posts and author pages.
+12. **Moderator ownership (ACC-11)**: a moderator of a different airline gets 403 on `PATCH /api/flights/{id}/cabins`, `/cancellation-policy`, `/baggage-policy`, `/schedule`, `/cancel` and on `GET /api/flights/{id}/bookings` and `/bookings/export`, and the flight is unchanged; the owning moderator gets 200. Hotel moderator routes behave the same way for another hotel.
+13. **Provider deactivation (ACC-15)**: as admin, `PATCH /api/admin/providers/{airline|hotel}/{id}/deactivate`. The airline's flights or the hotel disappear from `GET /api/flights/search` and `GET /api/hotels/search`; `POST /api/flight-bookings/hold` returns 400 "This airline is currently deactivated and cannot be booked" and `POST /api/hotel-bookings` returns 404 "Hotel not found or not available for booking". Existing Confirmed bookings stay valid. `/reactivate` makes the provider searchable again.
 
 ### Member 3: Flight Search and Booking (Ziad Islam)
 **Requirements:** FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, FLT-27, FLT-28
@@ -295,6 +298,20 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
       ```
     - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
+
+### Member 5: Hotel Search, Booking and Reviews (Ahmed)
+**Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
+
+**Swagger Test Flow (`/api/docs`):**
+1. **Search hotels (`GET /api/hotels/search`)** (Public): `destination` (city or country), `checkIn`, `checkOut` and `guests` are required; `rooms` defaults to 1. Only active hotels with enough free rooms for the whole stay (and enough combined occupancy for the guests) are listed. Check-out must be after check-in and check-in cannot be in the past (400).
+2. **Filter and sort**: `minPrice`/`maxPrice` (inclusive, cheapest qualifying room per night), `minRating` (1-5, unrated hotels excluded), `sortBy` price or rating with `order`; 10 results per page.
+3. **Free rooms (`GET /api/hotels/{id}/rooms/available`)** (Public): with `checkIn` and `checkOut`, lists the rooms free for those dates with type, beds, maximum occupancy, price per night and total stay price.
+4. **Reserve (`POST /api/hotel-bookings`)** (User): `hotelId`, `checkIn`, `checkOut` and `rooms[]` (`roomId`, `adults`, `children` ages 0-17). At least one adult, and no room above its maximum occupancy. All rooms are held together for 10 minutes as one Pending Payment reservation; if any room overlaps a Confirmed booking, an active hold or a blocked range, the whole request is rejected and nothing is held. Total = nights x each room's price. An unpaid hold becomes Expired and the rooms are released.
+5. **Pay**: accept the hotel policies and pay with Stripe test mode (see Member 6). The reservation becomes Confirmed with a unique booking reference and an in-app notification.
+6. **My reservations (`GET /api/hotel-bookings`, `GET /api/hotel-bookings/{id}`)**: grouped as Upcoming, Past and Cancelled (`group` query parameter); another user's reservation is not visible (403/404).
+7. **Cancel (`GET /api/hotel-bookings/{id}/refund-preview`, then `POST /api/hotel-bookings/{id}/cancel`)**: whole reservation only, before check-in. The refund uses the hotel's cancellation tiers on the full total; the rooms are released and a refund is created.
+8. **Reviews (`POST /api/hotel-bookings/{id}/review`, `PATCH` and `DELETE /api/reviews/{id}`)**: only for a Completed reservation (after check-out), one per reservation, rating 1-5 and an optional review up to 1000 characters. The hotel's average rating is recalculated after each change.
+9. **Hotel reviews (`GET /api/hotels/{id}/reviews`)** (Public): average rating, number of ratings and reviews, newest first, paginated.
 
 ### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
 **Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
