@@ -619,3 +619,25 @@ During final Swagger testing, another hotel's moderator got 200 on GET /api/hote
 How the output was used:
 Made the route hotel-moderator-only with an assertModeratorOf ownership check, then verified in Swagger (other moderator 403, owner 200, guest 401).
 ================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-15 (deactivated providers)
+Prompt:
+During final Swagger testing, a deactivated airline's flights still appeared in flight search and could still be held. How should search and booking exclude a deactivated airline while its existing Confirmed bookings stay valid?
+How the output was used:
+Flight search (searchOneWay) now excludes flights whose airline is inactive, and FlightBookingsService checks the airline in createSummary (outbound and return), so the booking summary and POST /flight-bookings/hold return 400 for a deactivated airline. Registered the Airline model in FlightBookingsModule and updated the flights service spec mock. Verified with curl and Swagger: empty search and 400 on hold while deactivated, searchable again after reactivation. The same check on a deactivated hotel (hidden from search, booking refused with 404) passed without code changes. Full Jest suite passed.
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Emily
+Tool: Claude
+Related Requirement: ACC-11 (route access sweep)
+Prompt:
+Write a Node script that reads /api/docs-json and calls every route without a cookie, so I can confirm which routes are public and which require login.
+How the output was used:
+Ran the script locally (not committed): 127 routes, 107 returned 401. Reviewed the remaining public routes against the requirements; all were expected to be public. Also used the assistant to plan the moderator ownership tests (another provider's moderator gets 403, the owner gets 200), which I ran in Swagger.
+================================================
