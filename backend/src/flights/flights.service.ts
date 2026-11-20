@@ -447,6 +447,16 @@ export class FlightsService {
       },
     };
 
+    // ACC-15: flights of deactivated airlines are hidden from search.
+    const inactiveAirlines = await this.airlineModel
+      .find({ isActive: false })
+      .select('_id')
+      .lean()
+      .exec();
+    if (inactiveAirlines.length > 0) {
+      mongoFilter.airlineId = { $nin: inactiveAirlines.map((a) => a._id) };
+    }
+
     const flights = await this.flightModel.find(mongoFilter).lean().exec();
 
     // Filter by exact departure date in origin airport's local timezone (GEN-06, FLT-11)
