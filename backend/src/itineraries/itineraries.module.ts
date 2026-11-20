@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ReferenceModule } from '../reference/reference.module';
 import { UsersModule } from '../users/users.module';
+import { UploadsModule } from '../uploads/uploads.module';
 import { ExchangeRatesModule } from '../exchange-rates/exchange-rates.module';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
@@ -29,6 +30,7 @@ import { TransportCost, TransportCostSchema } from './schemas/transport-cost.sch
     ]),
     ReferenceModule,
     UsersModule,
+    UploadsModule,
     ExchangeRatesModule,
   ],
   controllers: [

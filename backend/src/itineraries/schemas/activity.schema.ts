@@ -1,6 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { ACTIVITY_DESCRIPTION_MAX, ACTIVITY_TITLE_MAX, TIME_REGEX } from '../itinerary.constants';
+import {
+  ACTIVITY_DESCRIPTION_MAX,
+  ACTIVITY_TITLE_MAX,
+  TIME_REGEX,
+} from '../itinerary.constants';
 
 @Schema({ timestamps: true })
 export class Activity {
@@ -24,6 +28,9 @@ export class Activity {
 
   @Prop({ required: true, min: 1 })
   order!: number;
+
+  @Prop({ type: [String], default: [] })
+  images!: string[];
 }
 
 export type ActivityDocument = HydratedDocument<Activity>;
