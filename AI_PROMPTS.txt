@@ -650,3 +650,12 @@ Help me write the Member 7 section of the README for my itinerary module, in the
 How the output was used:
 Used the generated section as a draft, checked each endpoint and rule against my code and Swagger, and corrected the parts that did not match before adding it after the Member 6 section.
 ================================================
+Date: 2026-11-20
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: PAY-01, FLT-22, HTL-18
+Prompt:
+While testing flight payments I found that when a hold expires, our payment record is set to canceled but the Stripe PaymentIntent stays open and can still be paid. Help me fix HoldExpiryService so it only marks a payment canceled after Stripe confirms the cancel, retries failed cancels, and add unit tests.
+How the output was used:
+Reviewed the existing HoldExpiryService and StripeService. The cause was that cancelUnpaidPaymentIntent caught a failed Stripe cancel, only logged it, and still saved the payment as canceled, so it was never retried. Added cancelOnStripe, which saves canceled only after Stripe confirms; on failure it checks the real PaymentIntent status (syncs canceled, records succeeded with an error log if it was already paid, otherwise leaves it open for the next run). Added a retry each run for open payments of expired bookings. Added hold-expiry.service.spec.ts (4 cases, mocking @nestjs/schedule because Jest cannot load it as an ES module). All 18 payments tests pass. A manual check on the shared database was inconclusive, because teammates' servers still run the old expiry job and can mark the payment canceled first.
+================================================
