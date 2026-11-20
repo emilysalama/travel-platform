@@ -331,3 +331,41 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
 7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
 8. **Unit tests:** `npm test -- src/payments`.
+
+### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
+
+**Itineraries (ITN-01, ITN-03)**
+- `POST /api/itineraries` creates an itinerary (title, country, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
+- Every itinerary route is owner-only through `ItinerariesService.getOwnedOrFail`; another user gets `404`.
+
+**Days (ITN-05, ITN-07, ITN-08)**
+- `POST /api/itineraries/{id}/days` adds a day with a city, optionally at a position. `PATCH .../days/{dayId}` changes its city, `DELETE .../days/{dayId}` removes it with its activities, and `PATCH .../days/reorder` reorders days.
+- Days are renumbered after every change. Dates are derived from the itinerary start date and the day number, and `GET .../days` also returns city groups (consecutive days in the same city).
+
+**Activities and images (ITN-10, ITN-12)**
+- `POST /api/itineraries/{id}/days/{dayId}/activities` adds an activity; `PATCH` and `DELETE /api/activities/{id}` edit and remove it. `endTime` must be after `startTime`.
+- Images: upload with `POST /api/uploads/images` (`context=activity`), then attach the returned URLs with `POST /api/activities/{id}/images` `{ "imageUrls": ["..."] }`. Maximum five per activity, duplicates and unknown files are rejected. `DELETE /api/activities/{id}/images/{imageId}` removes one, where `imageId` is the filename (last part of the URL); `404` if it is not attached.
+
+**Budgets and exchange rates (ITN-14, ITN-16, ITN-18)**
+- `POST /api/itineraries/{id}/days/{dayId}/budgets` adds a budget entry to a day; `PATCH` and `DELETE /api/budgets/{id}` edit and remove it. `POST /api/itineraries/{id}/transport-costs` adds an intercity transport cost; `PATCH` and `DELETE /api/transport-costs/{id}` edit and remove it.
+- `GET /api/itineraries/{id}/budgets` lists all entries in their original currencies. `GET /api/itineraries/{id}/budgets/summary` converts everything to one target currency using live rates (needs `FXRATES_API_KEY` in `backend/.env`).
+
+**Public itineraries (ITN-20, ITN-21)**
+- `GET /api/itineraries/public/search` searches public itineraries by text or country, and `GET /api/itineraries/public/{id}` shows one with its days and activities. Both work without login; hidden (moderated) itineraries return `404`.
+- `POST /api/itineraries/{id}/clone` copies a public itinerary into my own private copy, keeping attribution to the original.
+
+**Hotels and flights context (ITN-25, ITN-26)**
+- `GET /api/itineraries/{id}/flights` returns one leg for every change of city between consecutive days, with the flights on the travel day from the existing flight search (`FlightsService.searchFlights`). City names are matched to the seeded cities and airports; a city without an airport returns an empty list with a note. Optional: `adults`, `children`, `infants`, `cabinClass`.
+- `GET /api/itineraries/{id}/hotels` groups consecutive days in the same city into a stay (check-in on the first day, check-out the day after the last) and runs the existing hotel search (`HotelSearchService.search`) for each. Stays without hotels or with past dates return an empty list with a note. Optional: `guests`, `rooms`.
+- Both are owner-only. To see results, use seeded cities (Cairo, Dubai, London, New York, Paris, Tokyo, Riyadh, Frankfurt) and future dates that have flights and hotels.
+
+**Swagger test flow**
+1. Log in, create an itinerary with a future start date, and add days for Cairo, Cairo, Dubai, London.
+2. `GET .../days`: the dates follow the start date, and Cairo appears as one city group.
+3. Add an activity, upload an image, attach it, then remove it.
+4. Add a budget entry and a transport cost, then call `.../budgets/summary` with a target currency.
+5. `GET .../flights` returns 2 legs (Cairo→Dubai, Dubai→London), and `GET .../hotels` returns 3 stays (2, 1 and 1 nights).
+6. Make the itinerary public, find it with `public/search`, and clone it as a second user.
+7. As a second user, any private route on the first user's itinerary returns `404`; logged out returns `401`.
+
+**Tests:** `npm test -- src/itineraries`
