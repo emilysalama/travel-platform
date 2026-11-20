@@ -540,6 +540,15 @@ and falls back to previously cached rates if the API fails.
 How the output was used:
 Used the generated ExchangeRatesService, module configuration, budget summary logic and controller changes as a starting point and reviewed them. Registered ExchangeRatesService in ExchangeRatesModule and connected it to ItinerariesModule and BudgetsService. Added the summary endpoint with currency validation and itinerary ownership checks. The summary combines budget entries and transport costs, converts them into the requested currency and returns the combined total, separate totals, currency breakdown and exchange-rate date. Original amounts and currencies remain unchanged in MongoDB. Stored the API key in backend/.env. Added a 24-hour in-memory cache keyed by base currency, with automatic refresh after expiration and fallback to cached rates when the provider fails. Verified the implementation with a successful NestJS build and Jest tests (45 suites passed, 436 tests passed). Also tested the Swagger endpoint, including currency conversion, invalid currency handling, authentication and ownership checks.
 ================================================
+Date: 2026-11-20
+Student: Arwa Wahba 
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+Prompt:
+Help me add hotels and flights context endpoints to itineraries in NestJS that reuse the existing search services instead of duplicating them: for every change of city between consecutive days, search flights on the travel day, and for every stay (consecutive days in the same city), search hotels with check-in on the first day and check-out the day after the last.
+How the output was used:
+Used the generated DTOs, service and controller as a starting point and reviewed them. The flights endpoint calls FlightsService.searchFlights (M3) and matches the free-text city names to the seeded cities and airports. The hotels endpoint calls HotelSearchService.search (M5), which was written to be reused by ITN-25. Dates are derived from the itinerary start date and the day numbers. Cities without a seeded airport, stays without hotels, and routes without flights return an empty list with a note instead of an error. Only the itinerary owner can call both endpoints, and another user gets 404. Tested in Swagger: flight legs per city change, a city with no seeded airport, hotel stays of different lengths, passenger and guest filters, validation (400), an itinerary with one city or no days, past dates, 404 for another user and 401 when logged out.
+================================================
 Date: 2026-11-19
 Student: Sara (Member 8)
 Tool: Codex
