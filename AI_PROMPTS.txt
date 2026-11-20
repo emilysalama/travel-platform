@@ -403,9 +403,17 @@ Asked for hotel reviews: one rating (1-5) with an optional comment per Completed
 How the output was used:
 Reviewed the logic against HTL-23 and HTL-24, reused the existing review schema and the shared deleted-user helper, excluded hidden reviews from the average and from hotel search ratings, and ran the build and the full test suite.
 ================================================
+Date: 2026-11-19
+Student: Arwa Wahba
+Tool: ChatGPT
+Related Requirement: ITN-12
+Prompt:
+Help me implement activity image uploads in my existing NestJS itinerary backend using M8's shared UploadsService. Add an images field to activities, create an endpoint to attach uploaded image URLs to an activity, enforce activity ownership, validate image URLs and existence, prevent duplicates, and enforce the five-image limit. Reuse the shared upload service rather than implementing a separate upload mechanism. Add Swagger documentation and focused service tests.
+How the output was used:
+Added activity image storage, an attachment DTO and POST /activities/:id/images endpoint. Integrated UploadsModule into ItinerariesModule and added ownership,image-existence, duplicate and maximum-image-count checks. Added six focused service tests. Also fixed explicit Mongoose String type inference for BudgetEntry.category so the itinerary service tests could load successfully. Verified the backend build and all 463 tests passed.
 ================================================
 Date: 2026-11-20
-Student: Arwa Wahba 
+Student: Arwa Wahba
 Tool: Claude
 Related Requirement: ITN-12
 Prompt:
