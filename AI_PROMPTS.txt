@@ -659,3 +659,21 @@ While testing flight payments I found that when a hold expires, our payment reco
 How the output was used:
 Reviewed the existing HoldExpiryService and StripeService. The cause was that cancelUnpaidPaymentIntent caught a failed Stripe cancel, only logged it, and still saved the payment as canceled, so it was never retried. Added cancelOnStripe, which saves canceled only after Stripe confirms; on failure it checks the real PaymentIntent status (syncs canceled, records succeeded with an error log if it was already paid, otherwise leaves it open for the next run). Added a retry each run for open payments of expired bookings. Added hold-expiry.service.spec.ts (4 cases, mocking @nestjs/schedule because Jest cannot load it as an ES module). All 18 payments tests pass. A manual check on the shared database was inconclusive, because teammates' servers still run the old expiry job and can mark the payment canceled first.
 ================================================
+
+================================================
+Date: 2026-11-28
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-19, ACC-10, GEN-02..05, GEN-14..17
+Prompt:
+Plan and scaffold the Next.js frontend for Milestone 2: team task split,
+library choices, a same-origin /api rewrite to the NestJS backend, httpOnly
+cookie session handling (refresh cookie scoped to /api/auth), route guards,
+and a shared UI kit and app shell.
+How the output was used:
+Used the reasoning to choose the rewrite over CORS, a page-level refresh route
+(/api/auth/session) because server components cannot set cookies, role checks
+in server layouts, and client-side user loading in the header so public pages
+can stay static/ISR. Reviewed and tested the generated code locally against
+the real backend before committing.
+================================================
