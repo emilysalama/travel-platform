@@ -713,3 +713,25 @@ Help me build the days section of the itinerary editor (/itineraries/[id]/edit) 
 How the output was used:
 Used the generated editor page, shared server loader and DaysEditor client component, and reviewed them against the days API. Reordering uses Up/Down buttons that send all day ids in the new order (no new drag-and-drop dependency); after each change the server page is refreshed so dates and city groups always come from the backend. Validation errors show under the fields (client rules plus backend errors via applyApiErrors); delete uses ConfirmDialog. Tested in the browser: empty city, add at the end and at position 1, invalid position, change city, move up/down, delete with cancel and confirm, and the private page reflecting the changes.
 ================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-08, GEN-09
+Prompt:
+Begin the shared ImageUploader and ReportButton stub PR from the Phase 0
+frontend scaffold, using the component contracts discussed with teammates.
+How the output was used:
+Added importable placeholders with typed props based on the generated API
+schema so teammates can wire their pages before the components are implemented.
+================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-08
+Prompt:
+Check whether the shared ImageUploader can be implemented before teammate
+changes land, then implement it using the agreed activity image contract.
+How the output was used:
+Implemented image selection, file validation, upload feedback and the
+unchanged URL callback using the shared frontend API client and UI kit.
+================================================
