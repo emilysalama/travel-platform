@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ListSkeleton } from "@/components/common/loading";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { PaginationBar } from "@/components/common/pagination-bar";
+import { DeleteItineraryButton } from "@/components/itineraries/delete-itinerary-button";
 import { ItineraryCard } from "@/components/itineraries/itinerary-card";
 import type { ItinerarySummary, Paginated } from "@/components/itineraries/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -66,6 +67,7 @@ async function ItineraryList({ page }: { page: number }) {
           <ItineraryCard
             key={item._id}
             href={`/itineraries/${item._id}`}
+            actions={<DeleteItineraryButton id={item._id} title={item.title} />}
             itinerary={{
               id: item._id,
               title: item.title,
