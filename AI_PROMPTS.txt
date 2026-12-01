@@ -677,3 +677,12 @@ in server layouts, and client-side user loading in the header so public pages
 can stay static/ISR. Reviewed and tested the generated code locally against
 the real backend before committing.
 ================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-03, ITN-20, ITN-21
+Prompt:
+Help me write the props and a placeholder body for the shared ItineraryCard component (Next.js, shadcn Card), usable by my itinerary list, the public itinerary search and the author page, and safe to render in ISR pages.
+How the output was used:
+Used the generated component as the stub. The link is passed in by the caller because owner and public pages use different routes; countries is an array so the props stay the same when ITN-01 multiple countries is added; the component has no hooks or fetching so it works in server, client and ISR pages. Checked with tsc and lint.
+================================================
