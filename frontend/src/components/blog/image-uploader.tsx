@@ -1,6 +1,6 @@
 "use client";
 
-import type { paths } from "../../lib/api/schema";
+import type { paths } from "@/lib/api/schema";
 import { useId, useState, type ChangeEvent } from "react";
 import { FormAlert } from "@/components/common/error-state";
 import { Input } from "@/components/ui/input";

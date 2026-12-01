@@ -1,6 +1,6 @@
 "use client";
 
-import type { components } from "../../lib/api/schema";
+import type { components } from "@/lib/api/schema";
 
 export interface ReportButtonProps {
   targetType: components["schemas"]["CreateReportDto"]["targetType"];
