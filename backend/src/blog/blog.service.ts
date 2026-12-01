@@ -1,4 +1,3 @@
-import { toItineraryView } from '../itineraries/utils/itinerary-view';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -7,6 +6,7 @@ import { AccountStatus } from '../common/enums';
 import { UsersService } from '../users/users.service';
 import { publicUserName } from '../users/user-display';
 import { Itinerary } from '../itineraries/schemas/itinerary.schema';
+import { toItineraryView } from '../itineraries/utils/itinerary-view';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
@@ -236,7 +236,7 @@ export class BlogService {
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
     );
     const deactivatedOwnerIds = await this.usersService.deactivatedUserIds();
-       const itineraryPage = await paginate(
+    const itineraryPage = await paginate(
       this.itineraryModel,
       {
         owner: { $eq: author._id, $nin: deactivatedOwnerIds },
