@@ -688,3 +688,14 @@ How the output was used:
 Added importable placeholders with typed props based on the generated API
 schema so teammates can wire their pages before the components are implemented.
 ================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-08
+Prompt:
+Check whether the shared ImageUploader can be implemented before teammate
+changes land, then implement it using the agreed activity image contract.
+How the output was used:
+Implemented image selection, file validation, upload feedback and the
+unchanged URL callback using the shared frontend API client and UI kit.
+================================================
