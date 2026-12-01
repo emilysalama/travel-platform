@@ -9,6 +9,7 @@ import { BudgetEntry } from './schemas/budget-entry.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { Itinerary, ItineraryDocument } from './schemas/itinerary.schema';
 import { TransportCost } from './schemas/transport-cost.schema';
+import { countriesOf, toItineraryView } from './utils/itinerary-view';
 
 @Injectable()
 export class ItinerariesService {
@@ -32,33 +33,43 @@ export class ItinerariesService {
     return itinerary;
   }
 
-  create(userId: string, dto: CreateItineraryDto) {
-    return this.itineraryModel.create({
+  async create(userId: string, dto: CreateItineraryDto) {
+    const itinerary = await this.itineraryModel.create({
       ...dto,
       startDate: new Date(dto.startDate),
       owner: new Types.ObjectId(userId),
     });
+    return toItineraryView(itinerary);
   }
 
-  findMine(userId: string, page: number) {
-    return paginate(this.itineraryModel, { owner: new Types.ObjectId(userId) }, page, {
+  async findMine(userId: string, page: number) {
+    const result = await paginate(this.itineraryModel, { owner: new Types.ObjectId(userId) }, page, {
       sort: { createdAt: -1 },
     });
+    return { ...result, data: result.data.map(toItineraryView) };
   }
 
   async findOne(id: string, userId: string, isAdmin = false) {
     const itinerary = await this.itineraryModel.findById(id);
     if (!itinerary) throw new NotFoundException('Itinerary not found');
-    if (itinerary.owner.equals(userId) || (isAdmin && (itinerary.isPublic || itinerary.isHidden))) return itinerary;
+    if (itinerary.owner.equals(userId) || (isAdmin && (itinerary.isPublic || itinerary.isHidden))) {
+      return toItineraryView(itinerary);
+    }
     throw new NotFoundException('Itinerary not found');
   }
 
   async update(id: string, userId: string, dto: UpdateItineraryDto) {
     const itinerary = await this.getOwnedOrFail(id, userId);
-    const { startDate, ...rest } = dto;
+    const { startDate, countries, ...rest } = dto;
     Object.assign(itinerary, rest);
     if (startDate) itinerary.startDate = new Date(startDate);
-    return itinerary.save();
+
+    // New writes store `countries` only. A legacy single `country` is migrated on save.
+    itinerary.countries = countries ?? countriesOf(itinerary);
+    itinerary.set('country', undefined);
+
+    await itinerary.save();
+    return toItineraryView(itinerary);
   }
 
   async remove(id: string, userId: string) {

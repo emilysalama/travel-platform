@@ -677,3 +677,12 @@ in server layouts, and client-side user loading in the header so public pages
 can stay static/ISR. Reviewed and tested the generated code locally against
 the real backend before committing.
 ================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-20, ITN-21
+Prompt:
+ITN-01 says an itinerary has one or more countries, but the backend stored a single country. Help me change it to countries: string[] without breaking existing itineraries in the shared database: responses return only countries, public search still matches the legacy country, the update DTO keeps countries optional but non-empty and unique when sent, clone copies countries, and the Swagger examples show the new field.
+How the output was used:
+Implemented the plan agreed with the team leader. The schema has countries plus the legacy country as an optional fallback; countriesOf() and toItineraryView() make every response return countries only (also the blog author page); updates write countries only and migrate the legacy field on save; search and exact-country filter match both fields; clone copies countriesOf(original). Duplicates are checked case-insensitively. Added itinerary-countries.spec.ts (helpers and DTO validation). All itinerary tests pass and the build is clean; checked in Swagger: create, validation errors, legacy itineraries in the list, update migration, search and clone.
+================================================

@@ -1,3 +1,4 @@
+import { toItineraryView } from '../itineraries/utils/itinerary-view';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -235,7 +236,7 @@ export class BlogService {
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
     );
     const deactivatedOwnerIds = await this.usersService.deactivatedUserIds();
-    const publicItineraries = await paginate(
+       const itineraryPage = await paginate(
       this.itineraryModel,
       {
         owner: { $eq: author._id, $nin: deactivatedOwnerIds },
@@ -243,8 +244,10 @@ export class BlogService {
         isHidden: { $ne: true },
       },
       query.page,
-      { select: 'title country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },
+      { select: 'title countries country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },
     );
+    // ITN-01: always `countries`, also for itineraries saved with the legacy single `country`
+    const publicItineraries = { ...itineraryPage, data: itineraryPage.data.map(toItineraryView) };
 
     return {
       author: { id: author._id, name: author.name, joinedAt: author.createdAt },
