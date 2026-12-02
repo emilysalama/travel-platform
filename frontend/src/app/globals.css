@@ -153,3 +153,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* Faint map contour lines behind every page (public/topo.svg as a mask, tinted with the theme teal) */
+body {
+  position: relative;
+  isolation: isolate;
+}
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--primary);
+  opacity: 0.16;
+  mask: url("/topo.svg") 0 0 / 900px repeat;
+}
+.dark body::before {
+  opacity: 0.14;
+}
