@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { MenuIcon, PlaneTakeoffIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,8 +85,8 @@ export function SiteHeader() {
           </SheetContent>
         </Sheet>
 
-        <Link href="/" className="flex items-center gap-2 font-semibold text-primary">
-          <PlaneTakeoffIcon className="size-5" />
+        <Link href="/" className="flex items-center gap-2 font-heading text-lg font-semibold">
+          <PlaneTakeoffIcon className="size-5 text-primary" />
           <span>Travel Platform</span>
         </Link>
 
@@ -107,6 +108,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           {isPending ? (
             <Skeleton className="h-8 w-24" />
           ) : user ? (

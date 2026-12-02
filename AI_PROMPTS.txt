@@ -735,3 +735,12 @@ How the output was used:
 Implemented image selection, file validation, upload feedback and the
 unchanged URL callback using the shared frontend API client and UI kit.
 ================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-17 (frontend design system, PDF 7.2)
+Prompt:
+Propose 2-3 visual directions for the travel platform frontend as screenshots (home and an inner page, light and dark, with imagery options), then implement the chosen "Nile" direction in the shared Next.js scaffold: theme tokens, fonts, a light/dark toggle with next-themes, and shared component styling.
+How the output was used:
+Picked direction B from the mockups. Used the generated globals.css palette (teal on cool stone with a sand accent, separate dark palette), Figtree and Newsreader through next/font, the ThemeProvider and header ThemeToggle, pill-shaped buttons and serif page titles. Checked type-check, lint and build, and reviewed light, dark and mobile screenshots of the home and itinerary pages; the toggle keeps the chosen theme after a reload with no hydration warnings.
+================================================
