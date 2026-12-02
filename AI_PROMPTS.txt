@@ -762,3 +762,19 @@ Build the login and register pages in Next.js against our NestJS auth endpoints 
 How the output was used:
 Used the generated LoginForm, RegisterForm (react-hook-form + zod), AuthShell layout and the redirect logic (never back to /login or /register, unsafe ?next= ignored). Both pages stay static; useSearchParams sits in a Suspense boundary. Also made inputs, textareas and selects use an opaque card background so the page's contour lines don't show through, and switched the hero photo from the deprecated priority prop to preload + eager loading. Tested against a mock backend: empty form, duplicate email, success redirect, wrong password, suspended, locked, ?next=, bad ?next=, admin landing, mustChangePassword, and opening /login while logged in.
 ================================================
+================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-08, ACC-07a, ACC-13
+Prompt:
+Build the Next.js change-password page: current password, new password with the
+backend's password rules, confirmation, and a forced-change mode for accounts
+with a temporary password (mustChangePassword).
+How the output was used:
+Checked the backend first: change-password keeps the current session and the
+guard reads mustChangePassword from the database, so the page only refetches the
+cached user and redirects to the role's home page. Used the generated page, form
+and zod schema after testing wrong-current, same-as-current, mismatch and success
+cases locally and against the real backend.
+================================================
