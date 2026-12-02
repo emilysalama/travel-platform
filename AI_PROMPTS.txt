@@ -753,3 +753,12 @@ Redesign the home page in the chosen "Nile" direction with the city photos I pic
 How the output was used:
 Used the generated Hero (CSS-only crossfade, respects reduced motion), Destinations mosaic and a shared CITY_PHOTOS list that later pages can reuse for city banners. Photos resized to 1600 px and served with next/image. From four background mockups I chose faint map contour lines behind every page (public/topo.svg as a CSS mask tinted with the theme color) plus a sand band on the home page. Checked that / still prerenders as static, and reviewed light, dark and mobile screenshots.
 ================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-01, ACC-04, ACC-05, ACC-19
+Prompt:
+Build the login and register pages in Next.js against our NestJS auth endpoints (POST /auth/login, POST /auth/register): client-side rules matching the backend DTOs, the backend's messages for invalid credentials (401), suspended accounts (403) and lockout (429), the 409 duplicate email on the email field, redirect after login to a safe ?next=, the forced password change or the role's home page, and registration that does not log in. Use a city photo beside the form.
+How the output was used:
+Used the generated LoginForm, RegisterForm (react-hook-form + zod), AuthShell layout and the redirect logic (never back to /login or /register, unsafe ?next= ignored). Both pages stay static; useSearchParams sits in a Suspense boundary. Also made inputs, textareas and selects use an opaque card background so the page's contour lines don't show through, and switched the hero photo from the deprecated priority prop to preload + eager loading. Tested against a mock backend: empty form, duplicate email, success redirect, wrong password, suspended, locked, ?next=, bad ?next=, admin landing, mustChangePassword, and opening /login while logged in.
+================================================
