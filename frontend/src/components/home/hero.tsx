@@ -19,7 +19,7 @@ export function Hero() {
             // Start the first slide already faded in, the rest one after another.
             style={{ animationDelay: `${i * SECONDS_PER_SLIDE - 1.44}s` }}
           >
-            <Image src={photo.src} alt={photo.alt} fill priority={i === 0} sizes="(min-width: 1280px) 1280px, 100vw" className="object-cover" />
+            <Image src={photo.src} alt={photo.alt} fill preload={i === 0} loading={i === 0 ? "eager" : "lazy"} sizes="(min-width: 1280px) 1280px, 100vw" className="object-cover" />
             <span className="absolute right-5 bottom-4 text-sm text-white/85 drop-shadow">
               {photo.city}, {photo.country}
             </span>

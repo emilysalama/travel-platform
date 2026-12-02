@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader />
             <main className="flex flex-1 flex-col">{children}</main>
             <SiteFooter />
-            <Toaster richColors position="top-right" />
+            <Toaster richColors closeButton duration={3000} position="top-right" />
           </TooltipProvider>
         </Providers>
       </body>
