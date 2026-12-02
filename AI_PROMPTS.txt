@@ -744,3 +744,12 @@ Propose 2-3 visual directions for the travel platform frontend as screenshots (h
 How the output was used:
 Picked direction B from the mockups. Used the generated globals.css palette (teal on cool stone with a sand accent, separate dark palette), Figtree and Newsreader through next/font, the ThemeProvider and header ThemeToggle, pill-shaped buttons and serif page titles. Checked type-check, lint and build, and reviewed light, dark and mobile screenshots of the home and itinerary pages; the toggle keeps the chosen theme after a reload with no hydration warnings.
 ================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-17 (frontend design system, PDF 7.2), PDF 9 (static home page)
+Prompt:
+Redesign the home page in the chosen "Nile" direction with the city photos I picked from Unsplash: a full-width hero photo that slowly crossfades between cities, a "Where to next" photo mosaic of the seeded cities and the feature cards, keeping the page static. Then suggest background treatments so the page looks less plain.
+How the output was used:
+Used the generated Hero (CSS-only crossfade, respects reduced motion), Destinations mosaic and a shared CITY_PHOTOS list that later pages can reuse for city banners. Photos resized to 1600 px and served with next/image. From four background mockups I chose faint map contour lines behind every page (public/topo.svg as a CSS mask tinted with the theme color) plus a sand band on the home page. Checked that / still prerenders as static, and reviewed light, dark and mobile screenshots.
+================================================
