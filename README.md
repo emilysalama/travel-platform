@@ -192,6 +192,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 1. **Flight Search (`/flights`)** (Public, Dynamic SSR):
    - Search one-way or round-trip flights (or navigate from home page with `?from=CAI&to=LHR&date=2027-01-15&passengers=1`).
    - Test price filter (`minPrice > maxPrice` shows validation error), cabin filter, sorting (`price`, `duration`, `departureTime`), pagination, and empty state (`FLT-11`, `FLT-12`, `FLT-15`).
+   - Cabins with fewer available seats than the selected party (adults + children) are disabled, so an unbookable cabin cannot be selected.
 2. **Flight Details (`/flights/[id]`)** (Public, Dynamic SSR):
    - Verify airline, flight number, local departure/arrival times (`GEN-06`), cabin availability, free/extra baggage rules, and cancellation refund tiers (`FLT-17`).
 3. **Passenger Form, Summary & Hold (`/flights/book`)** (Registered User):

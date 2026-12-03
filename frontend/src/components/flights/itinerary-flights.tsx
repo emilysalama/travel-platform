@@ -278,6 +278,7 @@ export function ItineraryFlights({
             <h2 className="text-xl font-semibold">Outbound flights</h2>
             <FlightResults
               flights={outboundResults}
+              requiredSeats={Math.max(1, Number(adults) || 1)}
               bookHref={(f, cabin) =>
                 `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&adults=${Math.max(1, Number(adults) || 1)}`
               }

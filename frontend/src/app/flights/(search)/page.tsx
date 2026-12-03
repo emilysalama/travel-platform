@@ -167,6 +167,7 @@ export default async function FlightsSearchPage({
         <>
           <FlightResults
             flights={searchResult.data}
+            requiredSeats={adults + childrenCount}
             detailsHref={(f) => `/flights/${f.id}?${passengerQuery}`}
             bookHref={(f, cabin) =>
               `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&${passengerQuery}`

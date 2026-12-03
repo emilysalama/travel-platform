@@ -88,6 +88,7 @@ export function RoundTripSelector({
         <h2 className="text-xl font-semibold">Outbound flights</h2>
         <FlightResults
           flights={outbound.data}
+          requiredSeats={adults + childrenCount}
           selectedFlightId={selectedOutbound?.flight.id}
           selectedCabinClass={selectedOutbound?.cabin}
           onSelect={(flight, cabin) => setSelectedOutbound({ flight, cabin })}
@@ -103,6 +104,7 @@ export function RoundTripSelector({
         <h2 className="text-xl font-semibold">Return flights</h2>
         <FlightResults
           flights={returnFlights.data}
+          requiredSeats={adults + childrenCount}
           selectedFlightId={selectedReturn?.flight.id}
           selectedCabinClass={selectedReturn?.cabin}
           onSelect={(flight, cabin) => setSelectedReturn({ flight, cabin })}
