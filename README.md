@@ -188,6 +188,21 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
 
+**Frontend Test Flow (`http://localhost:3001`):**
+1. **Flight Search (`/flights`)** (Public, Dynamic SSR):
+   - Search one-way or round-trip flights (or navigate from home page with `?from=CAI&to=LHR&date=2026-12-10&passengers=1`).
+   - Test price filter (`minPrice > maxPrice` shows validation error), cabin filter, sorting (`price`, `duration`, `departureTime`), pagination, and empty state (`FLT-11`, `FLT-12`, `FLT-15`).
+2. **Flight Details (`/flights/[id]`)** (Public, Dynamic SSR):
+   - Verify airline, flight number, local departure/arrival times (`GEN-06`), cabin availability, free/extra baggage rules, and cancellation refund tiers (`FLT-17`).
+3. **Passenger Form, Summary & Hold (`/flights/book`)** (Registered User):
+   - Enter passenger details (validates adult 12+, child 2–11, infant <2 DOBs, and extra bag weights) (`FLT-19`).
+   - Review server-computed summary (`FLT-21`), then click **Hold seats & proceed to payment** to create a 10-minute hold (`FLT-22`) and redirect to `/checkout/flight/[id]`.
+4. **My Flight Bookings (`/bookings/flights` & `/bookings/flights/[id]`)** (Registered User):
+   - Switch between **Upcoming**, **Past**, and **Cancelled** tabs (`FLT-25`).
+   - Open a confirmed booking to download its e-ticket (`FLT-23`) or cancel with refund preview confirmation (`FLT-26`).
+5. **Itinerary Flight Search (`/itineraries/[id]/flights`)** (Registered User):
+   - Search one-way or round-trip flights from a chosen origin airport to the itinerary's first city with dates defaulted to the itinerary start/end dates, and view city-to-city legs (`ITN-26`).
+
 ### Member 2: Reference data seeding (GEN-12)
 
 - The existing `npm.cmd run seed:reference` script reads CSVs from `backend/src/reference/data`, validates required columns and references, and uses upserts.
