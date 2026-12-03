@@ -778,3 +778,13 @@ cached user and redirects to the role's home page. Used the generated page, form
 and zod schema after testing wrong-current, same-as-current, mismatch and success
 cases locally and against the real backend.
 ================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-09
+Prompt:
+Implement the shared ReportButton using the Phase 0 UI and API helpers.
+How the output was used:
+Implemented a reusable reporting dialog with reason validation, sign-in
+return, and feedback for successful and duplicate reports.
+================================================
