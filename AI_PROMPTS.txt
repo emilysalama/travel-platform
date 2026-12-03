@@ -787,3 +787,18 @@ Create the stub files for the shared reference-data pieces other members import:
 How the output was used:
 Checked the backend first: flight DTOs take airports as IATA codes and local "YYYY-MM-DDTHH:mm" times (the backend converts to UTC), hotel and itinerary DTOs take country and city names, and currencies are ISO codes. Found that only GET /api/airports is exposed over HTTP, so the country, city and currency hooks are typed but wait on an endpoint decision. Reviewed the generated props and signatures against how the create/edit flight forms and the other modules will use them, kept the files in components/airline/, and confirmed npm run lint and npm run build pass before committing.
 ================================================
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-09, ACC-12
+Prompt:
+Build the Next.js /account page: edit name, phone and preferred currency, link to
+change password, and deactivate the account with a password confirmation
+(blocked while there are upcoming confirmed bookings).
+How the output was used:
+Checked the users module first (PATCH /users/me rules, empty phone removes it,
+currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
+Used the generated page, profile form and deactivate dialog after testing field
+errors, sending only changed fields, wrong password, the 409 case and a
+successful deactivation against a mock backend, then against the real backend.
