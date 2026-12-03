@@ -27,6 +27,8 @@ export interface FlightResultsProps {
   detailsHref?: (flight: FlightResultItem) => string;
   /** Optional builder for direct booking links per cabin (used for one-way search). */
   bookHref?: (flight: FlightResultItem, cabinClass: CabinClass) => string;
+  /** Seats needed on one flight (adults + children). Cabins below this are disabled. */
+  requiredSeats?: number;
   /** Optional empty-state overrides. */
   emptyTitle?: ReactNode;
   emptyDescription?: ReactNode;
@@ -45,6 +47,7 @@ export function FlightResults({
   onSelect,
   detailsHref = (f) => `/flights/${f.id}`,
   bookHref,
+  requiredSeats = 1,
   emptyTitle = "No flights found",
   emptyDescription = "Try different dates, airports, or remove filters.",
   emptyAction,
@@ -118,6 +121,10 @@ export function FlightResults({
                   const cabinSelected =
                     isSelected && selectedCabinClass === cabin.cabinClass;
                   const soldOut = cabin.availableSeats <= 0;
+                  // A flight can have some cabins with fewer seats than the party needs.
+                  const notEnoughSeats =
+                    !soldOut && cabin.availableSeats < requiredSeats;
+                  const unavailable = soldOut || notEnoughSeats;
 
                   return (
                     <div
@@ -132,7 +139,11 @@ export function FlightResults({
                           <span className="font-semibold">${cabin.price}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {soldOut ? "Sold out" : `${cabin.availableSeats} seats left`}
+                          {soldOut
+                            ? "Sold out"
+                            : notEnoughSeats
+                              ? `Only ${cabin.availableSeats} seats left (need ${requiredSeats})`
+                              : `${cabin.availableSeats} seats left`}
                         </p>
                         <p className="flex items-center gap-1 text-xs text-muted-foreground">
                           <LuggageIcon className="size-3.5" />
@@ -146,21 +157,27 @@ export function FlightResults({
                           size="sm"
                           className="mt-3 w-full"
                           variant={cabinSelected ? "default" : "outline"}
-                          disabled={soldOut}
+                          disabled={unavailable}
                           onClick={() => onSelect(flight, cabin.cabinClass)}
                         >
-                          {cabinSelected ? "Selected" : "Select"}
+                          {cabinSelected
+                            ? "Selected"
+                            : notEnoughSeats
+                              ? "Not enough seats"
+                              : "Select"}
                         </Button>
                       ) : bookHref ? (
                         <Button
-                          asChild={!soldOut}
+                          asChild={!unavailable}
                           size="sm"
                           className="mt-3 w-full"
                           variant="outline"
-                          disabled={soldOut}
+                          disabled={unavailable}
                         >
                           {soldOut ? (
                             <span>Sold out</span>
+                          ) : notEnoughSeats ? (
+                            <span>Not enough seats</span>
                           ) : (
                             <Link href={bookHref(flight, cabin.cabinClass)}>
                               Book {cabin.cabinClass}

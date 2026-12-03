@@ -38,15 +38,8 @@ function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
-async function loadFlight(id: string): Promise<FlightResultItem | null> {
-  try {
-    return await publicFetch<FlightResultItem>(`/flights/${id}`, { revalidate: 0 });
-  } catch (err) {
-    if (err instanceof ApiError && (err.status === 404 || err.status === 400)) {
-      notFound();
-    }
-    throw err;
-  }
+async function loadFlight(id: string): Promise<FlightResultItem> {
+  return publicFetch<FlightResultItem>(`/flights/${id}`, { revalidate: 0 });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -56,11 +49,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       revalidate: 60,
     });
     return {
-      title: `${flight.airlineName} ${flight.flightNumber} (${flight.departureAirport} → ${flight.arrivalAirport}) | Travel Platform`,
+      title: `${flight.airlineName} ${flight.flightNumber} (${flight.departureAirport} → ${flight.arrivalAirport})`,
       description: `Flight details, cabin pricing, baggage allowance, and cancellation policy for ${flight.airlineName} ${flight.flightNumber}.`,
     };
   } catch {
-    return { title: "Flight Details | Travel Platform" };
+    return { title: "Flight Details" };
   }
 }
 
@@ -78,6 +71,10 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
   try {
     flight = await loadFlight(id);
   } catch (err) {
+    // 404: unknown flight. 400: malformed id. Both are "not found" to the user.
+    if (err instanceof ApiError && (err.status === 404 || err.status === 400)) {
+      notFound();
+    }
     loadError = err;
   }
 

@@ -27,7 +27,7 @@ import { publicFetch } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Search Flights | Travel Platform",
+  title: "Search Flights",
   description:
     "Search one-way and round-trip scheduled flights by route, date, passengers, cabin class, and price.",
 };
@@ -167,6 +167,7 @@ export default async function FlightsSearchPage({
         <>
           <FlightResults
             flights={searchResult.data}
+            requiredSeats={adults + childrenCount}
             detailsHref={(f) => `/flights/${f.id}?${passengerQuery}`}
             bookHref={(f, cabin) =>
               `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&${passengerQuery}`
@@ -178,8 +179,8 @@ export default async function FlightsSearchPage({
             }
           />
           <PaginationBar
-            page={searchResult.page}
-            totalPages={searchResult.totalPages}
+            page={searchResult.meta.page}
+            totalPages={searchResult.meta.totalPages}
           />
         </>
       ) : null}

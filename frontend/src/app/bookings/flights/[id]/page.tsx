@@ -5,7 +5,12 @@ import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { FlightBookingActions } from "@/components/flights/booking-actions";
+import {
+  airportTimeZone,
+  formatAirportDateTime,
+} from "@/components/flights/format";
 import type {
+  AirportOption,
   CancellationTier,
   FlightBookingResponse,
   FlightResultItem,
@@ -20,13 +25,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { serverFetch } from "@/lib/api/server";
+import { publicFetch, serverFetch } from "@/lib/api/server";
 import { ApiError } from "@/lib/api/shared";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Flight Booking Details | Travel Platform",
+  title: "Flight Booking Details",
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -97,6 +102,16 @@ export default async function FlightBookingDetailPage({
 
   if (!booking) notFound();
 
+  // Airport time zones are used to show local flight times (GEN-06).
+  let airports: AirportOption[] = [];
+  try {
+    airports = await publicFetch<AirportOption[]>("/airports", {
+      revalidate: 3600,
+    });
+  } catch {
+    // Non-fatal: times fall back to UTC if reference data is unavailable.
+  }
+
   const { isBeforeDeparture, refundPercentage, refundAmount } =
     await loadCancellationPreview(booking);
 
@@ -150,7 +165,19 @@ export default async function FlightBookingDetailPage({
                 </p>
               </div>
               <div className="text-right">
-                <p>{dateFormatter.format(new Date(seg.departureTime))} UTC</p>
+                <p>
+                  {formatAirportDateTime(
+                    seg.departureTime,
+                    airportTimeZone(airports, seg.departureAirport),
+                  )}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Arrives{" "}
+                  {formatAirportDateTime(
+                    seg.arrivalTime,
+                    airportTimeZone(airports, seg.arrivalAirport),
+                  )}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Seat price: {booking.currency} {seg.seatPrice}
                 </p>

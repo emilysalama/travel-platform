@@ -6,7 +6,14 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { PaginationBar } from "@/components/common/pagination-bar";
-import type { FlightBookingResponse } from "@/components/flights/types";
+import {
+  airportTimeZone,
+  formatAirportDateTime,
+} from "@/components/flights/format";
+import type {
+  AirportOption,
+  FlightBookingResponse,
+} from "@/components/flights/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,12 +24,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { serverFetch } from "@/lib/api/server";
+import { publicFetch, serverFetch } from "@/lib/api/server";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My Flight Bookings | Travel Platform",
+  title: "My Flight Bookings",
 };
 
 const PAGE_SIZE = 10;
@@ -40,15 +47,6 @@ function statusVariant(status: FlightBookingResponse["status"]) {
   if (status === "Cancelled" || status === "Expired") return "destructive" as const;
   return "secondary" as const;
 }
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
 
 export default async function MyFlightBookingsPage({
   searchParams,
@@ -69,6 +67,16 @@ export default async function MyFlightBookingsPage({
     });
   } catch (err) {
     loadError = err;
+  }
+
+  // Airport time zones are used to show local flight times (GEN-06).
+  let airports: AirportOption[] = [];
+  try {
+    airports = await publicFetch<AirportOption[]>("/airports", {
+      revalidate: 3600,
+    });
+  } catch {
+    // Non-fatal: times fall back to UTC if reference data is unavailable.
   }
 
   const totalPages = Math.max(1, Math.ceil(bookings.length / PAGE_SIZE));
@@ -153,9 +161,18 @@ export default async function MyFlightBookingsPage({
                       <CardDescription>
                         {outbound.airlineName} {outbound.flightNumber} ·{" "}
                         {outbound.departureAirport} → {outbound.arrivalAirport} ·{" "}
-                        {dateFormatter.format(new Date(outbound.departureTime))} UTC
+                        {formatAirportDateTime(
+                          outbound.departureTime,
+                          airportTimeZone(airports, outbound.departureAirport),
+                        )}
                         {returnSeg &&
-                          ` | Return: ${returnSeg.flightNumber} (${returnSeg.departureAirport} → ${returnSeg.arrivalAirport})`}
+                          ` | Return: ${returnSeg.flightNumber} (${returnSeg.departureAirport} → ${returnSeg.arrivalAirport}) · ${formatAirportDateTime(
+                            returnSeg.departureTime,
+                            airportTimeZone(
+                              airports,
+                              returnSeg.departureAirport,
+                            ),
+                          )}`}
                       </CardDescription>
                     )}
                   </CardHeader>

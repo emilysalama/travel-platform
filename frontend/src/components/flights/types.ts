@@ -14,7 +14,7 @@ export type BookingStatus =
 
 export type PassengerType = "adult" | "child" | "infant";
 
-export type RefundStatus = "pending" | "refunded" | "failed";
+export type RefundStatus = "Pending" | "Refunded" | "Failed";
 
 export interface AirportOption {
   iataCode: string;
@@ -61,10 +61,12 @@ export interface FlightResultItem {
 
 export interface PaginatedResponse<T> {
   data: T[];
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface RoundTripSearchResponse {
@@ -128,4 +130,13 @@ export interface FlightBookingResponse {
     refundStatus: RefundStatus;
     reason?: string;
   };
+}
+
+export interface FlightETicketResponse {
+  ticketNumber: string;
+  bookingReference: string;
+  issuedTo: string[];
+  flights: FlightSegmentSummary[];
+  issueDate: string;
+  status: BookingStatus;
 }

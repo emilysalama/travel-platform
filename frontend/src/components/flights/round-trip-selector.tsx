@@ -88,26 +88,31 @@ export function RoundTripSelector({
         <h2 className="text-xl font-semibold">Outbound flights</h2>
         <FlightResults
           flights={outbound.data}
+          requiredSeats={adults + childrenCount}
           selectedFlightId={selectedOutbound?.flight.id}
           selectedCabinClass={selectedOutbound?.cabin}
           onSelect={(flight, cabin) => setSelectedOutbound({ flight, cabin })}
           emptyTitle="No outbound flights found"
         />
-        <PaginationBar page={outbound.page} totalPages={outbound.totalPages} />
+        <PaginationBar
+          page={outbound.meta.page}
+          totalPages={outbound.meta.totalPages}
+        />
       </section>
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Return flights</h2>
         <FlightResults
           flights={returnFlights.data}
+          requiredSeats={adults + childrenCount}
           selectedFlightId={selectedReturn?.flight.id}
           selectedCabinClass={selectedReturn?.cabin}
           onSelect={(flight, cabin) => setSelectedReturn({ flight, cabin })}
           emptyTitle="No return flights found"
         />
         <PaginationBar
-          page={returnFlights.page}
-          totalPages={returnFlights.totalPages}
+          page={returnFlights.meta.page}
+          totalPages={returnFlights.meta.totalPages}
         />
       </section>
     </div>
