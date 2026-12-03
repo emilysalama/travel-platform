@@ -805,3 +805,18 @@ Address Emily's review on the flights PR stack (#73-#78): stop the /flights load
 How the output was used:
 Moved the search page and loading UI into app/flights/(search)/, removed the title suffixes because the root layout template adds them, switched to the backend { data, meta } pagination shape and the capitalized RefundStatus values, mapped 404/400 flight lookups to notFound(), added app/flights/[id]/loading.tsx and app/bookings/flights/loading.tsx below the guard layout, used the public /airports reference data for local-time formatting, added /bookings/flights/[id]/e-ticket with a Print/Save-as-PDF button, disabled cabins that do not have enough seats for the party (adults + children), and reused RoundTripSelector on the itinerary page. Re-ran the frontend build/lint and the focused flights and flight-bookings Jest suites.
 ================================================
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-09, ACC-12
+Prompt:
+Build the Next.js /account page: edit name, phone and preferred currency, link to
+change password, and deactivate the account with a password confirmation
+(blocked while there are upcoming confirmed bookings).
+How the output was used:
+Checked the users module first (PATCH /users/me rules, empty phone removes it,
+currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
+Used the generated page, profile form and deactivate dialog after testing field
+errors, sending only changed fields, wrong password, the 409 case and a
+successful deactivation against a mock backend, then against the real backend.
