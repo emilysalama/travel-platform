@@ -27,7 +27,7 @@ import { publicFetch } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Search Flights | Travel Platform",
+  title: "Search Flights",
   description:
     "Search one-way and round-trip scheduled flights by route, date, passengers, cabin class, and price.",
 };

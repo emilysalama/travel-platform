@@ -56,11 +56,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       revalidate: 60,
     });
     return {
-      title: `${flight.airlineName} ${flight.flightNumber} (${flight.departureAirport} → ${flight.arrivalAirport}) | Travel Platform`,
+      title: `${flight.airlineName} ${flight.flightNumber} (${flight.departureAirport} → ${flight.arrivalAirport})`,
       description: `Flight details, cabin pricing, baggage allowance, and cancellation policy for ${flight.airlineName} ${flight.flightNumber}.`,
     };
   } catch {
-    return { title: "Flight Details | Travel Platform" };
+    return { title: "Flight Details" };
   }
 }
 

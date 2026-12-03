@@ -22,7 +22,7 @@ import { serverFetch } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My Flight Bookings | Travel Platform",
+  title: "My Flight Bookings",
 };
 
 const PAGE_SIZE = 10;

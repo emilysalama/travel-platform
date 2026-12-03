@@ -17,7 +17,7 @@ import { ApiError } from "@/lib/api/shared";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Itinerary Flights | Travel Platform",
+  title: "Itinerary Flights",
 };
 
 export default async function ItineraryFlightsPage({

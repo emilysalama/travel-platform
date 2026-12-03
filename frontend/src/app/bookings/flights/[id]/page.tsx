@@ -26,7 +26,7 @@ import { ApiError } from "@/lib/api/shared";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Flight Booking Details | Travel Platform",
+  title: "Flight Booking Details",
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
