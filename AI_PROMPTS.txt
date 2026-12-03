@@ -802,3 +802,19 @@ currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
 Used the generated page, profile form and deactivate dialog after testing field
 errors, sending only changed fields, wrong password, the 409 case and a
 successful deactivation against a mock backend, then against the real backend.
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-14, ACC-15, ACC-16, ACC-07a
+Prompt:
+Build the Next.js admin accounts page: list all accounts with search, role and
+status filters and pagination, suspend/reactivate with a confirmation, and reset
+a password to a temporary one that is shown only once.
+How the output was used:
+Checked the admin accounts controller and service first (query params, the
+{ data, meta } page shape, which accounts can't be changed and the 403/409
+messages, temporaryPassword returned only when generated). Used the generated
+page, filters and row actions after testing filters in the URL, pagination,
+suspend/reactivate, both reset modes and the weak-password check against a mock
+backend, then against the real backend.
