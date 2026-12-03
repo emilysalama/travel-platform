@@ -178,8 +178,8 @@ export default async function FlightsSearchPage({
             }
           />
           <PaginationBar
-            page={searchResult.page}
-            totalPages={searchResult.totalPages}
+            page={searchResult.meta.page}
+            totalPages={searchResult.meta.totalPages}
           />
         </>
       ) : null}

@@ -93,7 +93,10 @@ export function RoundTripSelector({
           onSelect={(flight, cabin) => setSelectedOutbound({ flight, cabin })}
           emptyTitle="No outbound flights found"
         />
-        <PaginationBar page={outbound.page} totalPages={outbound.totalPages} />
+        <PaginationBar
+          page={outbound.meta.page}
+          totalPages={outbound.meta.totalPages}
+        />
       </section>
 
       <section className="space-y-4">
@@ -106,8 +109,8 @@ export function RoundTripSelector({
           emptyTitle="No return flights found"
         />
         <PaginationBar
-          page={returnFlights.page}
-          totalPages={returnFlights.totalPages}
+          page={returnFlights.meta.page}
+          totalPages={returnFlights.meta.totalPages}
         />
       </section>
     </div>
