@@ -778,3 +778,12 @@ cached user and redirects to the role's home page. Used the generated page, form
 and zod schema after testing wrong-current, same-as-current, mismatch and success
 cases locally and against the real backend.
 ================================================
+Date: 2026-12-03
+Student: Sara
+Tool: Codex
+Related Requirement: BLG-02
+Prompt:
+Pull develop and build the public blog post detail page.
+How the output was used:
+Added the revalidated public route, post metadata, and read-only comments.
+================================================
