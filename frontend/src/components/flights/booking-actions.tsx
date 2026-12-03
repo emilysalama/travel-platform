@@ -42,14 +42,10 @@ export function FlightBookingActions({
 
       {booking.status === "Confirmed" && (
         <Button asChild variant="outline">
-          <a
-            href={`/api/flight-bookings/${booking.id}/e-ticket`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link href={`/bookings/flights/${booking.id}/e-ticket`}>
             <DownloadIcon className="mr-2 size-4" />
             Download E-Ticket
-          </a>
+          </Link>
         </Button>
       )}
 

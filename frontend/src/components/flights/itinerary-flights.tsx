@@ -25,12 +25,24 @@ import {
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api/client";
 import { FlightResults } from "./flight-results";
+import { RoundTripSelector } from "./round-trip-selector";
 import type {
   AirportOption,
   FlightResultItem,
   PaginatedResponse,
   RoundTripSearchResponse,
 } from "./types";
+
+// The itinerary search loads one page of results for each direction, so it can
+// reuse the shared selector by wrapping the arrays in a paginated response.
+function toPage(
+  flights: FlightResultItem[],
+): PaginatedResponse<FlightResultItem> {
+  return {
+    data: flights,
+    meta: { page: 1, limit: flights.length, total: flights.length, totalPages: 1 },
+  };
+}
 
 export interface ItineraryFlightLeg {
   fromCity: string;
@@ -75,6 +87,9 @@ export function ItineraryFlights({
   const [validationError, setValidationError] = useState<string | null>(null);
   const [outboundResults, setOutboundResults] = useState<FlightResultItem[] | null>(null);
   const [returnResults, setReturnResults] = useState<FlightResultItem[] | null>(null);
+  // Remount the selector after each search so a stale outbound/return selection
+  // can never be submitted against a new list of flights.
+  const [searchSeq, setSearchSeq] = useState(0);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -91,6 +106,8 @@ export function ItineraryFlights({
     }
 
     setSearching(true);
+    setOutboundResults(null);
+    setReturnResults(null);
     try {
       const res = await apiFetch<
         PaginatedResponse<FlightResultItem> | RoundTripSearchResponse
@@ -111,6 +128,7 @@ export function ItineraryFlights({
         setOutboundResults(res.data);
         setReturnResults(null);
       }
+      setSearchSeq((seq) => seq + 1);
     } catch (err) {
       setSearchError(err);
     } finally {
@@ -246,27 +264,26 @@ export function ItineraryFlights({
       )}
 
       {outboundResults !== null && !searching && (
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Outbound flights</h2>
-          <FlightResults
-            flights={outboundResults}
-            bookHref={(f, cabin) =>
-              `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&adults=${Math.max(1, Number(adults) || 1)}`
-            }
+        tripType === "round-trip" && returnResults !== null ? (
+          <RoundTripSelector
+            key={searchSeq}
+            outbound={toPage(outboundResults)}
+            returnFlights={toPage(returnResults)}
+            adults={Math.max(1, Number(adults) || 1)}
+            childrenCount={0}
+            infants={0}
           />
-        </section>
-      )}
-
-      {returnResults !== null && !searching && (
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Return flights</h2>
-          <FlightResults
-            flights={returnResults}
-            bookHref={(f, cabin) =>
-              `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&adults=${Math.max(1, Number(adults) || 1)}`
-            }
-          />
-        </section>
+        ) : (
+          <section className="space-y-4">
+            <h2 className="text-xl font-semibold">Outbound flights</h2>
+            <FlightResults
+              flights={outboundResults}
+              bookHref={(f, cabin) =>
+                `/flights/book?flightId=${f.id}&cabinClass=${encodeURIComponent(cabin)}&adults=${Math.max(1, Number(adults) || 1)}`
+              }
+            />
+          </section>
+        )
       )}
 
       {legs.length > 0 && (
