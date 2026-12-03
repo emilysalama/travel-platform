@@ -778,3 +778,12 @@ cached user and redirects to the role's home page. Used the generated page, form
 and zod schema after testing wrong-current, same-as-current, mismatch and success
 cases locally and against the real backend.
 ================================================
+Date: 2026-12-03
+Student: Sara
+Tool: Codex
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt:
+Build the public blog listing with pagination, tag filters, and keyword search.
+How the output was used:
+Built the dynamic blog listing with shared UI and kept the API result order.
+================================================
