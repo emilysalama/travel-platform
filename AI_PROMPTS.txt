@@ -831,3 +831,14 @@ ITN-01 says an itinerary has one or more countries, but the backend stored a sin
 How the output was used:
 Implemented the plan agreed with the team leader. The schema has countries plus the legacy country as an optional fallback; countriesOf() and toItineraryView() make every response return countries only (also the blog author page); updates write countries only and migrate the legacy field on save; search and exact-country filter match both fields; clone copies countriesOf(original). Duplicates are checked case-insensitively. Added itinerary-countries.spec.ts (helpers and DTO validation). All itinerary tests pass and the build is clean; checked in Swagger: create, validation errors, legacy itineraries in the list, update migration, search and clone.
 ================================================
+
+================================================
+Date: 2026-12-04
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Help me add the activities section to the itinerary editor in Next.js: per day, add/edit/delete activities (title, optional start/end time, description) with field errors and confirmation, plus activity images using the shared ImageUploader (attach the returned URLs, show thumbnails with remove, max 5 per activity).
+How the output was used:
+Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
+================================================
