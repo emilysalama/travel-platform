@@ -36,7 +36,7 @@ export default async function ItineraryPage({ params }: Props) {
 
   const lastDay = days.at(-1);
   const summary = [
-    itinerary.country,
+    itinerary.countries.join(", "),
     lastDay
       ? `${formatDate(itinerary.startDate)} – ${formatDate(lastDay.date)}`
       : `from ${formatDate(itinerary.startDate)}`,
@@ -65,6 +65,10 @@ export default async function ItineraryPage({ params }: Props) {
           <>
             <Link href="/itineraries" className={buttonVariants({ variant: "outline" })}>
               Back to my itineraries
+            </Link>
+            {/* ITN-26: Ziad's flight search for this itinerary */}
+            <Link href={`/itineraries/${id}/flights`} className={buttonVariants({ variant: "outline" })}>
+              Search flights
             </Link>
             {editLink}
           </>

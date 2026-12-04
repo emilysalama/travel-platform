@@ -20,8 +20,20 @@ export class Itinerary {
   @Prop({ required: true, trim: true, maxlength: ITINERARY_TITLE_MAX })
   title!: string;
 
-  @Prop({ required: true, trim: true, maxlength: ITINERARY_COUNTRY_MAX })
-  country!: string;
+  /** One or more countries (ITN-01). The DTOs require at least one on create. */
+  @Prop({
+    type: [{ type: String, trim: true, maxlength: ITINERARY_COUNTRY_MAX }],
+    default: undefined,
+    index: true,
+  })
+  countries?: string[];
+
+  /**
+   * Legacy single country from before ITN-01. Only read as a fallback
+   * (see utils/itinerary-view.ts) and removed the next time the itinerary is saved.
+   */
+  @Prop({ trim: true, maxlength: ITINERARY_COUNTRY_MAX })
+  country?: string;
 
   @Prop({ type: Date, required: true })
   startDate!: Date;

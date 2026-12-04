@@ -9,8 +9,8 @@ export type Paginated<T> = {
 export type ItinerarySummary = {
   _id: string;
   title: string;
-  /** Single country for now; becomes countries[] with the ITN-01 fix. */
-  country: string;
+    /** One or more countries (ITN-01). */
+  countries: string[];
   startDate: string;
   isPublic: boolean;
   clonedFrom: {
