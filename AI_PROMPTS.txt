@@ -820,3 +820,14 @@ currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
 Used the generated page, profile form and deactivate dialog after testing field
 errors, sending only changed fields, wrong password, the 409 case and a
 successful deactivation against a mock backend, then against the real backend.
+
+================================================
+Date: 2026-12-04
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Help me add the activities section to the itinerary editor in Next.js: per day, add/edit/delete activities (title, optional start/end time, description) with field errors and confirmation, plus activity images using the shared ImageUploader (attach the returned URLs, show thumbnails with remove, max 5 per activity).
+How the output was used:
+Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
+================================================
