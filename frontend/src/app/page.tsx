@@ -1,8 +1,9 @@
-// Home page: static (no data), so it is prerendered at build time.
+// Home page: static (no data, photos from /public), so it is prerendered at build time.
 import Link from "next/link";
 import { BedDoubleIcon, MapIcon, NotebookPenIcon, PlaneIcon } from "lucide-react";
 import { PageContainer } from "@/components/common/page";
-import { Button } from "@/components/ui/button";
+import { Destinations } from "@/components/home/destinations";
+import { Hero } from "@/components/home/hero";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const FEATURES = [
@@ -15,37 +16,34 @@ const FEATURES = [
 export default function Home() {
   return (
     <>
-      <section className="border-b bg-muted/40">
-        <PageContainer className="py-16 text-center sm:py-24">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">Plan, book and share your trips</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground sm:text-lg">
-            Flights, hotels, day-by-day itineraries with budgets, and a travel community, all in one place.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button size="lg" asChild>
-              <Link href="/flights">Search flights</Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/hotels">Find hotels</Link>
-            </Button>
+      <Hero />
+      <PageContainer className="py-14">
+        <section>
+          <h2 className="mb-5 text-3xl font-medium">Where to next</h2>
+          <Destinations />
+        </section>
+      </PageContainer>
+      {/* Full-width sand band to break up the page */}
+      <section className="bg-sand dark:bg-secondary">
+        <PageContainer className="py-12">
+          <h2 className="mb-5 text-3xl font-medium">Everything for the trip</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map(({ href, icon: Icon, title, text }) => (
+              <Link key={href} href={href} className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <Card className="h-full transition-colors hover:ring-primary/40">
+                  <CardHeader>
+                    <span className="mb-2 flex size-10 items-center justify-center rounded-full bg-sand text-sand-foreground">
+                      <Icon className="size-5" />
+                    </span>
+                    <CardTitle className="text-lg">{title}</CardTitle>
+                    <CardDescription>{text}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
+            ))}
           </div>
         </PageContainer>
       </section>
-      <PageContainer>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ href, icon: Icon, title, text }) => (
-            <Link key={href} href={href} className="rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-              <Card className="h-full transition-colors hover:border-primary">
-                <CardHeader>
-                  <Icon className="mb-2 size-6 text-primary" />
-                  <CardTitle>{title}</CardTitle>
-                  <CardDescription>{text}</CardDescription>
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </PageContainer>
     </>
   );
 }

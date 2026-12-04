@@ -680,6 +680,151 @@ the real backend before committing.
 Date: 2026-12-01
 Student: Arwa Wahba
 Tool: Claude
+Related Requirement: ITN-03, ITN-20, ITN-21
+Prompt:
+Help me write the props and a placeholder body for the shared ItineraryCard component (Next.js, shadcn Card), usable by my itinerary list, the public itinerary search and the author page, and safe to render in ISR pages.
+How the output was used:
+Used the generated component as the stub. The link is passed in by the caller because owner and public pages use different routes; countries is an array so the props stay the same when ITN-01 multiple countries is added; the component has no hooks or fetching so it works in server, client and ISR pages. Checked with tsc and lint.
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the My itineraries page in Next.js using the team's scaffold (serverFetch, PageContainer/PageHeader, EmptyState, ErrorState, PaginationBar, ConfirmDialog, apiFetch): a paginated list of my itineraries as ItineraryCards, with a New itinerary button, empty/error/loading states and delete with confirmation.
+How the output was used:
+Used the generated page, error boundary, response types and delete button and adjusted them to the scaffold. The page is server-rendered with serverFetch (per-user, dynamic SSR) and relies on the itineraries guard layout; errors go to an error.tsx boundary with retry; the list loads inside Suspense with ListSkeleton; delete uses ConfirmDialog and apiFetch and refreshes the server page. Tested in the browser: list, empty state, pagination, delete with cancel and confirm.
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-03, ITN-05, ITN-08, ITN-10
+Prompt:
+Help me build the private itinerary page /itineraries/[id] in Next.js: show the itinerary's title, visibility, dates, its days with derived dates, the consecutive city groups and each day's activities with times and images, using the team scaffold and returning not-found for other users' itineraries.
+How the output was used:
+Used the generated page, loading state, response types, date formatter and the read-only day list component, and reviewed them against the backend responses. The page is dynamic SSR with serverFetch; the itinerary and its days load in parallel; a 404 or 400 from the backend shows the not-found page so another user's itinerary is not revealed. The day list has no hooks so the editor can reuse it. Tested in the browser: normal itinerary, activity images, an itinerary without days, an invalid id, another user (not found) and logged out (redirect to login).
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-05, ITN-07, ITN-08
+Prompt:
+Help me build the days section of the itinerary editor (/itineraries/[id]/edit) in Next.js with react-hook-form and the team scaffold: add a day (city, optional position), change a day's city, reorder days and delete a day with confirmation, showing derived dates and city groups.
+How the output was used:
+Used the generated editor page, shared server loader and DaysEditor client component, and reviewed them against the days API. Reordering uses Up/Down buttons that send all day ids in the new order (no new drag-and-drop dependency); after each change the server page is refreshed so dates and city groups always come from the backend. Validation errors show under the fields (client rules plus backend errors via applyApiErrors); delete uses ConfirmDialog. Tested in the browser: empty city, add at the end and at position 1, invalid position, change city, move up/down, delete with cancel and confirm, and the private page reflecting the changes.
+================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-08, GEN-09
+Prompt:
+Begin the shared ImageUploader and ReportButton stub PR from the Phase 0
+frontend scaffold, using the component contracts discussed with teammates.
+How the output was used:
+Added importable placeholders with typed props based on the generated API
+schema so teammates can wire their pages before the components are implemented.
+================================================
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-08
+Prompt:
+Check whether the shared ImageUploader can be implemented before teammate
+changes land, then implement it using the agreed activity image contract.
+How the output was used:
+Implemented image selection, file validation, upload feedback and the
+unchanged URL callback using the shared frontend API client and UI kit.
+================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-17 (frontend design system, PDF 7.2)
+Prompt:
+Propose 2-3 visual directions for the travel platform frontend as screenshots (home and an inner page, light and dark, with imagery options), then implement the chosen "Nile" direction in the shared Next.js scaffold: theme tokens, fonts, a light/dark toggle with next-themes, and shared component styling.
+How the output was used:
+Picked direction B from the mockups. Used the generated globals.css palette (teal on cool stone with a sand accent, separate dark palette), Figtree and Newsreader through next/font, the ThemeProvider and header ThemeToggle, pill-shaped buttons and serif page titles. Checked type-check, lint and build, and reviewed light, dark and mobile screenshots of the home and itinerary pages; the toggle keeps the chosen theme after a reload with no hydration warnings.
+================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-17 (frontend design system, PDF 7.2), PDF 9 (static home page)
+Prompt:
+Redesign the home page in the chosen "Nile" direction with the city photos I picked from Unsplash: a full-width hero photo that slowly crossfades between cities, a "Where to next" photo mosaic of the seeded cities and the feature cards, keeping the page static. Then suggest background treatments so the page looks less plain.
+How the output was used:
+Used the generated Hero (CSS-only crossfade, respects reduced motion), Destinations mosaic and a shared CITY_PHOTOS list that later pages can reuse for city banners. Photos resized to 1600 px and served with next/image. From four background mockups I chose faint map contour lines behind every page (public/topo.svg as a CSS mask tinted with the theme color) plus a sand band on the home page. Checked that / still prerenders as static, and reviewed light, dark and mobile screenshots.
+================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-01, ACC-04, ACC-05, ACC-19
+Prompt:
+Build the login and register pages in Next.js against our NestJS auth endpoints (POST /auth/login, POST /auth/register): client-side rules matching the backend DTOs, the backend's messages for invalid credentials (401), suspended accounts (403) and lockout (429), the 409 duplicate email on the email field, redirect after login to a safe ?next=, the forced password change or the role's home page, and registration that does not log in. Use a city photo beside the form.
+How the output was used:
+Used the generated LoginForm, RegisterForm (react-hook-form + zod), AuthShell layout and the redirect logic (never back to /login or /register, unsafe ?next= ignored). Both pages stay static; useSearchParams sits in a Suspense boundary. Also made inputs, textareas and selects use an opaque card background so the page's contour lines don't show through, and switched the hero photo from the deprecated priority prop to preload + eager loading. Tested against a mock backend: empty form, duplicate email, success redirect, wrong password, suspended, locked, ?next=, bad ?next=, admin landing, mustChangePassword, and opening /login while logged in.
+================================================
+================================================
+Date: 2026-12-02
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-08, ACC-07a, ACC-13
+Prompt:
+Build the Next.js change-password page: current password, new password with the
+backend's password rules, confirmation, and a forced-change mode for accounts
+with a temporary password (mustChangePassword).
+How the output was used:
+Checked the backend first: change-password keeps the current session and the
+guard reads mustChangePassword from the database, so the page only refetches the
+cached user and redirects to the role's home page. Used the generated page, form
+and zod schema after testing wrong-current, same-as-current, mismatch and success
+cases locally and against the real backend.
+================================================
+Date: 2026-12-02
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02, GEN-06, FLT-03
+Prompt:
+Create the stub files for the shared reference-data pieces other members import: AirportSelect (final props, placeholder body), the airport local-time formatter functions (final signatures, simple bodies) and the hooks for airports, countries, cities and currencies (final names and return types, placeholder data). Read the backend reference endpoints, DTOs and schema.d.ts first so the value types match the backend. No styling, no backend changes.
+How the output was used:
+Checked the backend first: flight DTOs take airports as IATA codes and local "YYYY-MM-DDTHH:mm" times (the backend converts to UTC), hotel and itinerary DTOs take country and city names, and currencies are ISO codes. Found that only GET /api/airports is exposed over HTTP, so the country, city and currency hooks are typed but wait on an endpoint decision. Reviewed the generated props and signatures against how the create/edit flight forms and the other modules will use them, kept the files in components/airline/, and confirmed npm run lint and npm run build pass before committing.
+================================================
+Date: 2026-12-03
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, ITN-26
+Prompt:
+Fix the failing date assertion in flights.service.spec.ts, create the shared FlightResults stub, and build the Milestone 2 Next.js frontend pages for flight search (/flights), flight details (/flights/[id]), passenger & booking flow (/flights/book), my flight bookings (/bookings/flights and /bookings/flights/[id]), and itinerary flight search (/itineraries/[id]/flights).
+How the output was used:
+Updated flights.service.spec.ts to use a relative future date (+30 days), implemented the shared FlightResults component and all M3 flight pages using the Phase 0 UI kit and API helpers, verified backend Jest tests and frontend TypeScript/ESLint/Next.js build, and documented frontend testing steps in README.md.
+================================================
+Date: 2026-12-03
+Student: Ziad Islam
+Tool: OpenCode
+Related Requirement: FLT-11, FLT-15, FLT-17, FLT-23, FLT-25, FLT-26, ITN-26, GEN-06
+Prompt:
+Address Emily's review on the flights PR stack (#73-#78): stop the /flights loading boundary from wrapping the guarded /flights/book page and remove the duplicated "| Travel Platform" title suffixes. Also fix the pagination and refund-status API contracts, return a real 404 for invalid flight ids, show booking and e-ticket times in each airport's local time zone, add the missing loading states, replace the JSON e-ticket link with a printable e-ticket page, and book itinerary round trips as one outbound+return trip.
+How the output was used:
+Moved the search page and loading UI into app/flights/(search)/, removed the title suffixes because the root layout template adds them, switched to the backend { data, meta } pagination shape and the capitalized RefundStatus values, mapped 404/400 flight lookups to notFound(), added app/flights/[id]/loading.tsx and app/bookings/flights/loading.tsx below the guard layout, used the public /airports reference data for local-time formatting, added /bookings/flights/[id]/e-ticket with a Print/Save-as-PDF button, disabled cabins that do not have enough seats for the party (adults + children), and reused RoundTripSelector on the itinerary page. Re-ran the frontend build/lint and the focused flights and flight-bookings Jest suites.
+================================================
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-09, ACC-12
+Prompt:
+Build the Next.js /account page: edit name, phone and preferred currency, link to
+change password, and deactivate the account with a password confirmation
+(blocked while there are upcoming confirmed bookings).
+How the output was used:
+Checked the users module first (PATCH /users/me rules, empty phone removes it,
+currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
+Used the generated page, profile form and deactivate dialog after testing field
+errors, sending only changed fields, wrong password, the 409 case and a
+successful deactivation against a mock backend, then against the real backend.
+
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
 Related Requirement: ITN-01, ITN-20, ITN-21
 Prompt:
 ITN-01 says an itinerary has one or more countries, but the backend stored a single country. Help me change it to countries: string[] without breaking existing itineraries in the shared database: responses return only countries, public search still matches the legacy country, the update DTO keeps countries optional but non-empty and unique when sent, clone copies countries, and the Swagger examples show the new field.
