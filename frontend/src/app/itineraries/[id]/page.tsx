@@ -36,7 +36,7 @@ export default async function ItineraryPage({ params }: Props) {
 
   const lastDay = days.at(-1);
   const summary = [
-    itinerary.country,
+    itinerary.countries.join(", "),
     lastDay
       ? `${formatDate(itinerary.startDate)} – ${formatDate(lastDay.date)}`
       : `from ${formatDate(itinerary.startDate)}`,
