@@ -66,6 +66,10 @@ export default async function ItineraryPage({ params }: Props) {
             <Link href="/itineraries" className={buttonVariants({ variant: "outline" })}>
               Back to my itineraries
             </Link>
+            {/* ITN-26: Ziad's flight search for this itinerary */}
+            <Link href={`/itineraries/${id}/flights`} className={buttonVariants({ variant: "outline" })}>
+              Search flights
+            </Link>
             {editLink}
           </>
         }
