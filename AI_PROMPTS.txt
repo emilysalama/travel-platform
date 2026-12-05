@@ -886,3 +886,14 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-02
+Prompt:
+Build the admin page /admin/airlines/new in Next.js (Dynamic SSR, requireUser admin) with a react-hook-form form for airline name and code that calls POST /api/airlines, shows backend field errors (409 = code already in use) and confirms success.
+How the output was used:
+Used the page and CreateAirlineForm. Only admins reach it (the /admin guard plus requireUser). Client checks mirror the backend DTO, and backend errors, including the duplicate code, are shown under the fields through applyApiErrors. No logo at creation; the airline's moderator adds it on the profile page. Ran tsc, lint and the production build.
+================================================
