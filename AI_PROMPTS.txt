@@ -886,3 +886,14 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02, GEN-06
+Prompt:
+Replace my GEN-12 stubs with the real implementation without changing names or props: AirportSelect (shadcn Select, value = IATA code), the airport local-time helpers matching the backend's localAirportTimeToUtc including DST, the useAirports/useAirport/useCountries/useCities/useCurrencies hooks calling the public reference endpoints with React Query caching, and a server-side reference fetch helper.
+How the output was used:
+Used the hook bodies (apiFetch to /airports, /countries, /cities, /currencies, cached for the session), the AirportSelect implementation and the time helpers. I kept every exported name and prop from the stubs PR because Ziad, Arwa, Mariam and Emily already import them (useCurrencies in the account page and budgets, useCountries in Create itinerary). Checked DST cases against the backend helper, ran tsc, lint and the production build.
+================================================
