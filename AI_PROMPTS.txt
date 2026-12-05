@@ -886,3 +886,18 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20
+Prompt:
+Add a public/private visibility switch to my itinerary editor using the shared
+Switch and Card components. It should PATCH /itineraries/:id with isPublic,
+show a toast, refresh the page data, and put the switch back if the request fails.
+How the output was used:
+Used for visibility-toggle.tsx and the Visibility card at the top of the edit page.
+I checked that PATCH /itineraries/:id accepts isPublic, ran typegen, tsc and lint,
+and tested switching on/off, refresh, the Public/Private badge and the error case.
+================================================
