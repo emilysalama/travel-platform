@@ -908,3 +908,14 @@ Build the airline moderator's flights pages in Next.js (Dynamic SSR with require
 How the output was used:
 Used the list page, AirlineFlightsTable, the placeholder status badge (marked TODO to swap for Abdelrahman's shared badge), flight types, CreateFlightForm, the time checks and the local-time hint. Times are sent as local YYYY-MM-DDTHH:mm and converted by the backend with each airport's time zone; backend field errors reach the form through applyApiErrors. Ran tsc, lint and the production build.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-04, FLT-05, FLT-06, FLT-08, FLT-09, FLT-29, ACC-11, GEN-03
+Prompt:
+Build the per-flight manage page /dashboard/airline/flights/[id] for airline moderators with tabs: Overview, Cabins (PATCH /flights/:id/cabins, each class once, seats >0, price >0), Edit schedule (PATCH /flights/:id/schedule, only Scheduled, airports locked once booked, seats not below booked + held), Policies (baggage PATCH /flights/:id/baggage-policy and cancellation tiers PATCH /flights/:id/cancellation-policy with unique thresholds and 0-100 refunds), Bookings with seats left per cabin, pagination and CSV export, and a Cancel flight button behind a ConfirmDialog. Another airline's flight must go to /forbidden.
+How the output was used:
+Used the page and every tab component. Ownership is checked on the server through the bookings endpoint (flight details have no airlineId), so another airline's moderator lands on /forbidden. Edit and cancel only show for Scheduled flights. Every form shows client and backend field errors; cancel asks for confirmation first. The booking status badge and money format are placeholders marked TODO for Abdelrahman's shared components. Ran tsc, lint and the production build.
+================================================
