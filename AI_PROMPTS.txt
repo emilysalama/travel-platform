@@ -886,3 +886,14 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02
+Prompt:
+Add public read-only endpoints for the seeded reference data so the frontend hooks can use them: GET /api/countries (code, name, currency), GET /api/cities with an optional ?countryCode= filter (cityId, name, countryCode) and GET /api/currencies (sorted ISO codes), keeping GET /api/airports unchanged, with Swagger docs, validation of countryCode and unit tests.
+How the output was used:
+Used the controller routes, the CitiesQueryDto (2-letter code), the response DTOs and the service selects that leave out _id. I checked that /api/airports still works the same, that currencies come back as a sorted string[] (needed by the account page and itinerary budgets), and that hotel/itinerary DTOs take the country/city name, which is what the frontend sends. Ran the backend build and the whole Jest suite (all passing).
+================================================
