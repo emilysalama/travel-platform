@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3000";
 
 const nextConfig: NextConfig = {
+  // Turbopack's saved dev cache (.next/dev/cache) kept getting corrupted on Windows,
+  // which made next dev recompile on every request. Off: only the first load after a restart is slower.
+  experimental: { turbopackFileSystemCacheForDev: false },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
   },
