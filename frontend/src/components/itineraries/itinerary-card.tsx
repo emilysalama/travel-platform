@@ -15,8 +15,7 @@ import {
  * What ItineraryCard needs to render. Build it from either response:
  * - GET /api/itineraries (owner list): pass isPublic, leave author out.
  * - GET /api/itineraries/public/search: pass author, leave isPublic out.
- * The backend currently returns a single `country`; pass `[item.country]`
- * until it returns an array (ITN-01, one or more countries).
+ * One or more countries (ITN-01), as returned by the backend in `countries`.
  */
 export type ItineraryCardData = {
   id: string;

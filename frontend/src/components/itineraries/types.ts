@@ -64,3 +64,46 @@ export type DaysResponse = {
   days: DayView[];
   cityGroups: CityGroup[];
 };
+
+/** One budget entry of a day (ITN-14). */
+export type BudgetEntry = {
+  _id: string;
+  day: string;
+  category: "food" | "accommodation" | "local_transport" | "activities";
+  description?: string | null;
+  amount: number;
+  currency: string;
+};
+
+/** One transport cost between two cities (ITN-16). */
+export type TransportCost = {
+  _id: string;
+  fromCity: string;
+  toCity: string;
+  mode?: string | null;
+  amount: number;
+  currency: string;
+};
+
+/** GET /api/itineraries/:id/budgets: everything in its original currency. */
+export type BudgetsResponse = {
+  budgetEntries: BudgetEntry[];
+  transportCosts: TransportCost[];
+};
+
+/** GET /api/itineraries/:id/budgets/summary?currency=XXX (ITN-18). */
+export type BudgetSummary = {
+  itineraryId: string;
+  currency: string;
+  total: number;
+  budgetEntriesTotal: number;
+  transportCostsTotal: number;
+  breakdown: {
+    originalCurrency: string;
+    originalTotal: number;
+    exchangeRate: number;
+    convertedTotal: number;
+  }[];
+  /** null when nothing needed converting */
+  exchangeRateDate: string | null;
+};
