@@ -843,35 +843,46 @@ How the output was used:
 Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
 ================================================
 
-----------------------------------------------------------------
+================================================
 Date: 2026-12-05
-Member: Arwa Wahba 
-Branch: feature/ITN-14-budgets
-Requirements: ITN-14, ITN-16, ITN-18
+Student: Arwa Wahba
 Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Clearing an activity's start time, end time or description in the editor didn't save, because the PATCH body left empty fields out and the backend kept the old values. Help me send null for cleared optional fields on edit only, and replace the hard-coded image limit on the edit page with an exported constant.
+How the output was used:
+toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
+================================================
 
-Prompt (summary):
-"Build the Budget section of my itinerary editor in Next.js using the shared UI kit:
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
+How the output was used:
+Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-14, ITN-16, ITN-18
+Prompt:
+Build the Budget section of my itinerary editor in Next.js using the shared UI kit:
 per-day budget entries (category, optional description, amount, currency) with
 add/edit/delete, transport costs between cities (from, to, optional mode, amount,
 currency) with add/edit/delete, and a total budget card that converts everything
 to a currency the user chooses using GET /itineraries/:id/budgets/summary.
 Validate like the backend (amount >= 0 with max 2 decimals, 3-letter currency,
 from != to), show backend errors under the fields, confirm before delete, and
-send null when an optional field is cleared on edit."
-
-What AI produced:
-- components/itineraries/money.ts (categories, formatMoney, validation patterns, default currency)
-- components/itineraries/currency-options.tsx (currency suggestions from useCurrencies)
-- components/itineraries/budget-editor.tsx (BudgetEntriesEditor, TransportCostsEditor)
-- components/itineraries/budget-summary.tsx (BudgetSummaryCard with react-query)
-- components/itineraries/types.ts (BudgetEntry, TransportCost, BudgetsResponse, BudgetSummary)
-- app/itineraries/[id]/edit/page.tsx (new Budget section)
-
-What I changed / verified:
-- Checked every route, field and enum against the backend budgets DTOs and service.
-- Ran next typegen, tsc and lint (clean apart from warnings in other modules).
-- Tested 16 cases in the browser: validation, unsupported currency, add/edit/delete
-  entries and transport costs, clearing optional fields, conversion and total refresh.
-- Kept the "up to 5 images" text until the fix/ITN-10 PR (#83) is merged.
-----------------------------------------------------------------
+send null when an optional field is cleared on edit.
+How the output was used:
+Used for money.ts, currency-options.tsx, budget-editor.tsx, budget-summary.tsx,
+the budget types in types.ts and the Budget section of the edit page. I checked
+every route, field and enum against the backend budgets DTOs and service, ran
+typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
+currency, add/edit/delete, clearing optional fields, conversion, total refresh).
+================================================

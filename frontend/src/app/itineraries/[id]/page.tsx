@@ -1,38 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
-import type { DaysResponse, ItineraryDetail } from "@/components/itineraries/types";
+import { loadItinerary } from "@/components/itineraries/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { serverFetch } from "@/lib/api/server";
-import { ApiError } from "@/lib/api/shared";
 
 // Private page: not indexed, a tab title is enough.
 export const metadata: Metadata = { title: "Itinerary" };
 
 type Props = { params: Promise<{ id: string }> };
 
-async function load(id: string) {
-  try {
-    return await Promise.all([
-      serverFetch<ItineraryDetail>(`/itineraries/${id}`),
-      serverFetch<DaysResponse>(`/itineraries/${id}/days`),
-    ]);
-  } catch (error) {
-    // 404: missing or not yours. 400: malformed id. Both look like "not found".
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
-    throw error; // anything else goes to app/itineraries/error.tsx
-  }
-}
-
 export default async function ItineraryPage({ params }: Props) {
   const { id } = await params;
-  const [itinerary, { days, cityGroups }] = await load(id);
+  // Shared loader: 404/400 from the backend shows the not-found page
+  const [itinerary, { days, cityGroups }] = await loadItinerary(id);
 
   const lastDay = days.at(-1);
   const summary = [

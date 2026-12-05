@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/common/page";
-import { ActivitiesEditor } from "@/components/itineraries/activities-editor";
+import { ActivitiesEditor, MAX_ACTIVITY_IMAGES } from "@/components/itineraries/activities-editor";
 import { BudgetEntriesEditor, TransportCostsEditor } from "@/components/itineraries/budget-editor";
 import { BudgetSummaryCard } from "@/components/itineraries/budget-summary";
 import { DaysEditor } from "@/components/itineraries/days-editor";
@@ -65,8 +65,8 @@ export default async function EditItineraryPage({ params }: Props) {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Activities</h2>
             <p className="text-sm text-muted-foreground">
-              Plan what you&apos;ll do each day, with optional times, notes and up to 5 images per
-              activity.
+              Plan what you&apos;ll do each day, with optional times, notes and up to{" "}
+              {MAX_ACTIVITY_IMAGES} images per activity.
             </p>
           </div>
           <ActivitiesEditor itineraryId={id} days={days} />

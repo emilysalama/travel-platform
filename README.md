@@ -351,7 +351,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 ### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
 
 **Itineraries (ITN-01, ITN-03)**
-- `POST /api/itineraries` creates an itinerary (title, country, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
+- `POST /api/itineraries` creates an itinerary (title, one or more `countries`, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
 - Every itinerary route is owner-only through `ItinerariesService.getOwnedOrFail`; another user gets `404`.
 
 **Days (ITN-05, ITN-07, ITN-08)**
@@ -385,3 +385,43 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 7. As a second user, any private route on the first user's itinerary returns `404`; logged out returns `401`.
 
 **Tests:** `npm test -- src/itineraries`
+
+**Frontend Test Flow (`http://localhost:3001`):**
+
+Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a second terminal (`cd frontend` → `npm run dev`). Log in at `/login` with `barwa.test1@example.com` / `Test@12345` (second user: `m7-user2@example.com` / `Test@12345`). All itinerary pages need login; logged-out users are sent to `/login`.
+
+1. **My itineraries (`/itineraries`)** (Registered User, Dynamic SSR) (`ITN-03`):
+   - Paginated list using the shared `ItineraryCard` (title, countries, start date, number of days, public/private).
+   - With no itineraries, an empty state with a create button is shown; with more than 10, the pagination bar appears.
+   - **Delete** opens a confirm dialog: Cancel keeps the itinerary, Confirm deletes it and refreshes the list.
+2. **Create itinerary (`/itineraries/new`)** (Registered User) (`ITN-01`):
+   - Submitting empty shows errors on title, countries and start date; the same country cannot be added twice.
+   - Add one or more countries (e.g. Egypt, Italy), pick a start date and public/private, then submit. You land on the editor of the new itinerary.
+3. **Itinerary page (`/itineraries/[id]`)** (Registered User, owner only):
+   - Shows the city route (e.g. "Cairo · days 1–2 → Dubai · day 3"), each day with its date, city and activities with images.
+   - **Search flights** opens `/itineraries/[id]/flights` (`ITN-26`, see Member 3); **Edit** opens the editor.
+4. **Editor: Days (`/itineraries/[id]/edit`)** (`ITN-05`, `ITN-07`, `ITN-08`):
+   - Add days with cities (Cairo, Cairo, Dubai, London): dates follow the start date and the city route updates.
+   - Add a day at a position (e.g. 2): it is inserted and later days shift. Change a day's city and Save; **Up**/**Down** reorder; **Delete** asks for confirmation.
+5. **Editor: Activities and images** (`ITN-10`, `ITN-12`):
+   - Add an activity with a title and optional start/end time and description; an end time before the start time is rejected.
+   - Edit the activity and clear its times or description, then refresh the page: they stay cleared.
+   - Upload up to 5 JPG/PNG images per activity (the uploader blocks more), then remove one.
+6. **Editor: Budget entries per day** (`ITN-14`):
+   - Submitting empty shows errors on category and amount; amount `12.345` and currency `EU` are rejected.
+   - Currency `XYZ` shows the backend error "Unsupported currency code".
+   - Add Food / "Dinner" / 25.50 / EUR: the row appears and the total updates. Edit it and clear the description (stays cleared after refresh). Delete asks for confirmation.
+7. **Editor: Transport between cities** (`ITN-16`):
+   - From `Rome` To `rome` shows "From and To must be different cities".
+   - Add Rome → Florence, mode `train`, 30 EUR; edit it and clear the mode; delete with confirmation.
+8. **Editor: Total budget** (`ITN-18`):
+   - With entries in EUR and USD, the card shows the total, daily and transport subtotals, and each conversion with its rate and the rates' date. It refreshes after every add, edit or delete.
+   - Type `EGP` and click **Convert**: everything is shown in EGP. `AB` shows a field error; `XYZ` shows "Unsupported currency code".
+9. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
+
+**Frontend checks** (from `frontend`):
+```powershell
+npx next typegen
+npx tsc --noEmit
+npm run lint
+```
