@@ -901,3 +901,16 @@ Used for visibility-toggle.tsx and the Visibility card at the top of the edit pa
 I checked that PATCH /itineraries/:id accepts isPublic, ran typegen, tsc and lint,
 and tested switching on/off, refresh, the Public/Private badge and the error case.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20, ITN-01
+Prompt:
+Update the outdated single-country comment in itinerary-card.tsx and add the
+visibility steps to my Frontend Test Flow in the README.
+How the output was used:
+Replaced the comment with the current countries behaviour and added step 9
+(Visibility) to the M7 Frontend Test Flow. Checked the steps against the editor.
+================================================
