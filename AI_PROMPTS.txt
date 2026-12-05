@@ -886,3 +886,14 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-08, GEN-02
+Prompt:
+Build /dashboard/airline/profile for airline moderators (Dynamic SSR: read GET /api/airlines/:id with the moderator's providerId) with a form to edit name and code (PATCH /api/airlines/me) and a logo upload control (PATCH /api/airlines/me/logo, multipart field image) that accepts one JPG/PNG up to 5 MB and shows backend errors.
+How the output was used:
+Used the page, AirlineProfileForm and AirlineLogoUpload. The backend resolves 'me' from the logged-in moderator, so only the own airline can be edited. The logo control checks type and size in the browser first and still shows the backend's error if it rejects the file. I wrote a dedicated logo control because the shared ImageUploader can't attach a single airline logo. Ran tsc, lint and the production build.
+================================================
