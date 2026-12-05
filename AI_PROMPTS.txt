@@ -886,3 +886,19 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: GEN-01, ACC-06
+Prompt:
+Implement the NotificationBell header badge (polling GET /api/notifications/unread-count
+with { noRefresh: true } so 30-minute session expiry is preserved) and the
+/notifications page with Dynamic SSR, unread count, mark-as-read action,
+pagination (size 10), empty/error states, and deep links to booking/refund details.
+How the output was used:
+Replaced the stub in frontend/src/components/notifications/notification-bell.tsx,
+added notifications types and client list component, and created
+frontend/src/app/notifications/page.tsx. Verified with next typegen, tsc --noEmit,
+and eslint, and tested in the browser against the booking confirmation notification.
+================================================
