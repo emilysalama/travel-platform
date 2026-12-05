@@ -1121,3 +1121,24 @@ that the route still uses public fetching and 60-second revalidation. Ran
 route type generation, TypeScript and targeted lint. Live and light/dark
 checks are pending in the frontend testing chat.
 ================================================
+Date: 2026-12-03
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt:
+Build the public blog listing with pagination, tag filters, and keyword search.
+How the output was used:
+Checked the list response and filter limits against the backend. Built the
+dynamic listing with shared UI, preserved backend ranking, and passed route
+type generation, TypeScript, and targeted lint.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt:
+Sync and submit the blog listing and search PR.
+How the output was used:
+Synced with develop and reran route type generation, TypeScript, targeted
+lint, and the feature diff check. Manual checks remain in frontend testing.
+================================================
