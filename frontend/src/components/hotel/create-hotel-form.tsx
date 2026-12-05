@@ -41,6 +41,7 @@ export function CreateHotelForm() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState("");
   const [photoError, setPhotoError] = useState("");
+
   const [createdHotel, setCreatedHotel] =
     useState<CreatedHotel | null>(null);
 
@@ -48,6 +49,7 @@ export function CreateHotelForm() {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateHotelValues>({
     defaultValues: {
@@ -61,6 +63,7 @@ export function CreateHotelForm() {
     },
   });
 
+  // Add uploaded image URLs.
   function handleUploaded(urls: string[]) {
     setPhotoError("");
 
@@ -70,12 +73,14 @@ export function CreateHotelForm() {
       setPhotoError(
         "You can upload a maximum of five hotel photos.",
       );
+
       throw new Error("Maximum five photos allowed.");
     }
 
     setPhotos(updated);
   }
 
+  // HTL-01: Create a new hotel using the existing backend API.
   async function onSubmit(values: CreateHotelValues) {
     setSubmitError("");
 
@@ -116,13 +121,26 @@ export function CreateHotelForm() {
     }
   }
 
+  // Clear all values when the admin wants to create another hotel.
+  function handleCreateAnother() {
+    reset();
+
+    setPhotos([]);
+    setSubmitError("");
+    setPhotoError("");
+    setCreatedHotel(null);
+  }
+
+  // Hotel creation success screen.
   if (createdHotel) {
     const id = createdHotel._id ?? createdHotel.id;
 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Hotel created successfully</CardTitle>
+          <CardTitle>
+            Hotel created successfully
+          </CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -145,27 +163,28 @@ export function CreateHotelForm() {
               </p>
 
               <p className="text-sm text-muted-foreground">
-                Use this ID when creating a hotel moderator
-                for this provider.
+                Keep this ID for assigning a hotel moderator
+                when moderator management becomes available.
               </p>
             </div>
           )}
 
           <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/admin/moderators/new">
-                Create hotel moderator
-              </Link>
+            <Button
+              type="button"
+              onClick={handleCreateAnother}
+            >
+              Create another hotel
             </Button>
 
             <Button
+              type="button"
               variant="outline"
-              onClick={() => {
-                setCreatedHotel(null);
-                setPhotos([]);
-              }}
+              asChild
             >
-              Create another hotel
+              <Link href="/admin">
+                Back to Admin Dashboard
+              </Link>
             </Button>
           </div>
         </CardContent>
@@ -173,6 +192,7 @@ export function CreateHotelForm() {
     );
   }
 
+  // Hotel creation form.
   return (
     <Card>
       <CardHeader>
@@ -185,6 +205,7 @@ export function CreateHotelForm() {
           noValidate
           className="space-y-6"
         >
+          {/* General API error */}
           {submitError && (
             <div
               role="alert"
@@ -195,6 +216,7 @@ export function CreateHotelForm() {
           )}
 
           <div className="grid gap-5 md:grid-cols-2">
+            {/* Hotel name */}
             <div className="space-y-2">
               <Label htmlFor="hotel-name">
                 Hotel name
@@ -219,6 +241,7 @@ export function CreateHotelForm() {
               )}
             </div>
 
+            {/* Address */}
             <div className="space-y-2">
               <Label htmlFor="hotel-address">
                 Address
@@ -243,6 +266,7 @@ export function CreateHotelForm() {
               )}
             </div>
 
+            {/* City */}
             <div className="space-y-2">
               <Label htmlFor="hotel-city">
                 City
@@ -267,6 +291,7 @@ export function CreateHotelForm() {
               )}
             </div>
 
+            {/* Country */}
             <div className="space-y-2">
               <Label htmlFor="hotel-country">
                 Country
@@ -291,6 +316,7 @@ export function CreateHotelForm() {
               )}
             </div>
 
+            {/* Star classification */}
             <div className="space-y-2">
               <Label htmlFor="hotel-stars">
                 Star classification (1–5)
@@ -305,8 +331,7 @@ export function CreateHotelForm() {
                 aria-invalid={!!errors.starClass}
                 {...register("starClass", {
                   valueAsNumber: true,
-                  required:
-                    "Star classification is required.",
+                  required: "Star classification is required.",
                   min: {
                     value: 1,
                     message: "Minimum is 1 star.",
@@ -329,6 +354,7 @@ export function CreateHotelForm() {
             </div>
           </div>
 
+          {/* Description */}
           <div className="space-y-2">
             <Label htmlFor="hotel-description">
               Hotel description
@@ -342,6 +368,7 @@ export function CreateHotelForm() {
             />
           </div>
 
+          {/* Amenities */}
           <div className="space-y-2">
             <Label htmlFor="hotel-amenities">
               Amenities
@@ -358,6 +385,7 @@ export function CreateHotelForm() {
             </p>
           </div>
 
+          {/* Hotel photos */}
           <div className="space-y-4 rounded-lg border border-border p-4">
             <div>
               <p className="font-medium">
@@ -378,6 +406,7 @@ export function CreateHotelForm() {
               </p>
             )}
 
+            {/* Selected photos */}
             {photos.length > 0 && (
               <div className="space-y-2">
                 {photos.map((url, index) => (
@@ -416,6 +445,7 @@ export function CreateHotelForm() {
               </div>
             )}
 
+            {/* Shared image uploader */}
             <ImageUploader
               context="hotel"
               maxFiles={Math.max(0, 5 - photos.length)}
@@ -423,6 +453,7 @@ export function CreateHotelForm() {
             />
           </div>
 
+          {/* Form actions */}
           <div className="flex flex-wrap gap-3">
             <Button
               type="submit"
