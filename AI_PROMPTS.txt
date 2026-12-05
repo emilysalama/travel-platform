@@ -897,3 +897,14 @@ Replace my GEN-12 stubs with the real implementation without changing names or p
 How the output was used:
 Used the hook bodies (apiFetch to /airports, /countries, /cities, /currencies, cached for the session), the AirportSelect implementation and the time helpers. I kept every exported name and prop from the stubs PR because Ziad, Arwa, Mariam and Emily already import them (useCurrencies in the account page and budgets, useCountries in Create itinerary). Checked DST cases against the backend helper, ran tsc, lint and the production build.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-03, FLT-30, GEN-05, GEN-06, GEN-02
+Prompt:
+Build the airline moderator's flights pages in Next.js (Dynamic SSR with requireUser + serverFetch): /dashboard/airline/flights listing GET /api/flights/mine with Scheduled/Departed/Cancelled filters, local times with UTC offset, Edit only on Scheduled, Manage on every row, pagination and empty states; and /dashboard/airline/flights/new to create a flight with AirportSelect and local date-times, checking same airports, arrival not after departure (in UTC) and past departure on the client while always showing backend errors.
+How the output was used:
+Used the list page, AirlineFlightsTable, the placeholder status badge (marked TODO to swap for Abdelrahman's shared badge), flight types, CreateFlightForm, the time checks and the local-time hint. Times are sent as local YYYY-MM-DDTHH:mm and converted by the backend with each airport's time zone; backend field errors reach the form through applyApiErrors. Ran tsc, lint and the production build.
+================================================
