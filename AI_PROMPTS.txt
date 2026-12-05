@@ -864,3 +864,25 @@ Help me build the Create itinerary page (/itineraries/new) in Next.js with react
 How the output was used:
 Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-14, ITN-16, ITN-18
+Prompt:
+Build the Budget section of my itinerary editor in Next.js using the shared UI kit:
+per-day budget entries (category, optional description, amount, currency) with
+add/edit/delete, transport costs between cities (from, to, optional mode, amount,
+currency) with add/edit/delete, and a total budget card that converts everything
+to a currency the user chooses using GET /itineraries/:id/budgets/summary.
+Validate like the backend (amount >= 0 with max 2 decimals, 3-letter currency,
+from != to), show backend errors under the fields, confirm before delete, and
+send null when an optional field is cleared on edit.
+How the output was used:
+Used for money.ts, currency-options.tsx, budget-editor.tsx, budget-summary.tsx,
+the budget types in types.ts and the Budget section of the edit page. I checked
+every route, field and enum against the backend budgets DTOs and service, ran
+typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
+currency, add/edit/delete, clearing optional fields, conversion, total refresh).
+================================================
