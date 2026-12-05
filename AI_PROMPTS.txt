@@ -842,3 +842,14 @@ Help me add the activities section to the itinerary editor in Next.js: per day, 
 How the output was used:
 Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
+How the output was used:
+Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
+================================================
