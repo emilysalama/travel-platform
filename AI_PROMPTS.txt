@@ -1018,14 +1018,19 @@ browser as an admin user.
 ================================================
 
 Date: 2026-12-01
-Student: Sara
+Student: Sara Elkady
 Tool: Codex
 Related Requirement: GEN-09
 Prompt:
 Implement the shared ReportButton using the Phase 0 UI and API helpers.
 How the output was used:
-Implemented a reusable reporting dialog with reason validation, sign-in
-return, and feedback for successful and duplicate reports.
+Implemented the reason dialog on December 1. Checked the report request
+fields, the 1,000-character limit, and the backend's 409 duplicate response
+against the source. On December 3, synced with the updated frontend and
+verified the login return URL against the shared redirect helpers. Generated
+route types and passed TypeScript and targeted ESLint on December 3 and
+again before opening PR #91 on December 5. Live submission, duplicate
+feedback, sign-in return, and light/dark checks were still pending.
 ================================================
 
 ================================================
@@ -1092,6 +1097,29 @@ Prompt:
 Make our shared AirportSelect searchable: typing part of the IATA code, airport name, city or country should filter the list, with keyboard selection, using the shadcn Popover and Command components. Keep the same props and value (the IATA code) so the airline create-flight and edit-schedule forms need no changes. Also make the field look different when the mouse is over it.
 How the output was used:
 Added the shadcn popover, command and input-group components and the cmdk package, and used the rewritten AirportSelect (trigger button styled like our inputs, hidden input for name, check mark on the selected airport, onBlur when the list closes, excluded codes and disabled state kept, hover border and background in light and dark). Tested search by code, name, city and country, the empty state, mouse and keyboard selection, Escape and outside click, excluded and disabled fields in a sandbox, then on the real create-flight page, and ran tsc and lint.
+================================================
+Date: 2026-12-03
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02
+Prompt:
+Pull develop and build the public blog post detail page.
+How the output was used:
+Added the revalidated public route, page metadata and read-only comments.
+Checked the backend response and chronological comment order, then ran
+Next.js route type generation, TypeScript and targeted lint.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, GEN-09
+Prompt:
+Sync the post detail branch, wire in the shared ReportButton and open its PR.
+How the output was used:
+Passed the post ID and each comment ID to the merged ReportButton. Checked
+that the route still uses public fetching and 60-second revalidation. Ran
+route type generation, TypeScript and targeted lint. Live and light/dark
+checks are pending in the frontend testing chat.
 ================================================
 Date: 2026-12-03
 Student: Sara Elkady
