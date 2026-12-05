@@ -1098,3 +1098,26 @@ Make our shared AirportSelect searchable: typing part of the IATA code, airport 
 How the output was used:
 Added the shadcn popover, command and input-group components and the cmdk package, and used the rewritten AirportSelect (trigger button styled like our inputs, hidden input for name, check mark on the selected airport, onBlur when the list closes, excluded codes and disabled state kept, hover border and background in light and dark). Tested search by code, name, city and country, the empty state, mouse and keyboard selection, Escape and outside click, excluded and disabled fields in a sandbox, then on the real create-flight page, and ran tsc and lint.
 ================================================
+Date: 2026-12-03
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02
+Prompt:
+Pull develop and build the public blog post detail page.
+How the output was used:
+Added the revalidated public route, page metadata and read-only comments.
+Checked the backend response and chronological comment order, then ran
+Next.js route type generation, TypeScript and targeted lint.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, GEN-09
+Prompt:
+Sync the post detail branch, wire in the shared ReportButton and open its PR.
+How the output was used:
+Passed the post ID and each comment ID to the merged ReportButton. Checked
+that the route still uses public fetching and 60-second revalidation. Ran
+route type generation, TypeScript and targeted lint. Live and light/dark
+checks are pending in the frontend testing chat.
+================================================
