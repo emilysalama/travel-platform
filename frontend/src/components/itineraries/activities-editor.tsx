@@ -21,18 +21,28 @@ import { formatDate } from "./format";
 import type { Activity, DayView } from "./types";
 
 /** Backend limit per activity (ITN-12). */
-const MAX_ACTIVITY_IMAGES = 5;
+export const MAX_ACTIVITY_IMAGES = 5;
 
 type ActivityValues = { title: string; startTime: string; endTime: string; description: string };
 
 const emptyValues: ActivityValues = { title: "", startTime: "", endTime: "", description: "" };
 
-/** Request body: empty optional fields are left out (the backend rejects "" for times). */
-function toBody(values: ActivityValues) {
-  const body: Record<string, string> = { title: values.title.trim() };
-  if (values.startTime) body.startTime = values.startTime;
-  if (values.endTime) body.endTime = values.endTime;
-  if (values.description.trim()) body.description = values.description.trim();
+/**
+ * Request body. Empty optional fields are left out when creating (POST).
+ * When editing (PATCH), pass { clear: true } so they are sent as null:
+ * leaving them out would keep the old values on the backend.
+ */
+function toBody(values: ActivityValues, { clear = false }: { clear?: boolean } = {}) {
+  const body: Record<string, string | null> = { title: values.title.trim() };
+  const optional = {
+    startTime: values.startTime,
+    endTime: values.endTime,
+    description: values.description.trim(),
+  };
+  for (const [key, value] of Object.entries(optional)) {
+    if (value) body[key] = value;
+    else if (clear) body[key] = null;
+  }
   return body;
 }
 
@@ -124,7 +134,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
           }}
           onCancel={() => setEditing(false)}
           onSubmit={async (values) => {
-            await apiFetch(`/activities/${activity._id}`, { method: "PATCH", body: toBody(values) });
+            // { clear: true }: emptied fields are sent as null so the backend removes them
+            await apiFetch(`/activities/${activity._id}`, {
+              method: "PATCH",
+              body: toBody(values, { clear: true }),
+            });
             toast.success("Activity updated");
             setEditing(false);
             router.refresh();

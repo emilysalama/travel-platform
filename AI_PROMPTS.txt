@@ -842,3 +842,14 @@ Help me add the activities section to the itinerary editor in Next.js: per day, 
 How the output was used:
 Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Clearing an activity's start time, end time or description in the editor didn't save, because the PATCH body left empty fields out and the backend kept the old values. Help me send null for cleared optional fields on edit only, and replace the hard-coded image limit on the edit page with an exported constant.
+How the output was used:
+toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
+================================================
