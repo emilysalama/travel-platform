@@ -142,6 +142,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the seeded countries with their currency (GEN-12) */
+        get: operations["ReferenceController_getCountries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the seeded cities, optionally for one country (GEN-12) */
+        get: operations["ReferenceController_getCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the supported currency codes (GEN-12) */
+        get: operations["ReferenceController_getCurrencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/accounts": {
         parameters: {
             query?: never;
@@ -631,6 +682,26 @@ export interface paths {
         head?: never;
         /** Edit a Scheduled flight (FLT-05) */
         patch: operations["FlightsController_updateSchedule"];
+        trace?: never;
+    };
+    "/api/flights/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the moderator’s own flights (FLT-03, FLT-30)
+         * @description Paginated (10 per page), one status at a time (default Scheduled). Scheduled flights are sorted soonest departure first; Departed and Cancelled flights newest first. Local times use each airport’s time zone (GEN-06).
+         */
+        get: operations["FlightsController_listMyFlights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/flights/search": {
@@ -1962,6 +2033,34 @@ export interface components {
             /** @example Africa/Cairo */
             timeZone: string;
         };
+        CountryResponseDto: {
+            /**
+             * @description ISO 3166-1 alpha-2 code
+             * @example EG
+             */
+            code: string;
+            /** @example Egypt */
+            name: string;
+            /**
+             * @description ISO 4217 currency code
+             * @example EGP
+             */
+            currency: string;
+        };
+        CityResponseDto: {
+            /**
+             * @description Lowercase city slug
+             * @example cairo
+             */
+            cityId: string;
+            /** @example Cairo */
+            name: string;
+            /**
+             * @description ISO 3166-1 alpha-2 code of the city’s country
+             * @example EG
+             */
+            countryCode: string;
+        };
         ResetPasswordDto: {
             /**
              * @description Temporary password chosen by the admin (same rules as any password). If omitted, one is generated and returned once.
@@ -2267,6 +2366,80 @@ export interface components {
              */
             maxExtraBagsPerPassenger: number;
             cancellationPolicy: components["schemas"]["CancellationTierDto"][];
+        };
+        /** @enum {string} */
+        FlightStatus: "Scheduled" | "Cancelled" | "Departed";
+        AirlineFlightCabinSeatsDto: {
+            /**
+             * @example Economy
+             * @enum {string}
+             */
+            cabinClass: "Economy" | "Premium Economy" | "Business" | "First";
+            /** @example 120 */
+            totalSeats: number;
+            /** @example 45 */
+            availableSeats: number;
+        };
+        AirlineFlightListItemDto: {
+            /** @example 672fd3456789abcd12345678 */
+            id: string;
+            /** @example MS 777 */
+            flightNumber: string;
+            /**
+             * @description Departure airport IATA code
+             * @example CAI
+             */
+            departureAirport: string;
+            /** @example Cairo International Airport */
+            departureAirportName: string;
+            /**
+             * @description Arrival airport IATA code
+             * @example LHR
+             */
+            arrivalAirport: string;
+            /** @example London Heathrow Airport */
+            arrivalAirportName: string;
+            /**
+             * Format: date-time
+             * @description Departure time (UTC)
+             * @example 2026-12-01T10:00:00.000Z
+             */
+            departureTimeUtc: string;
+            /**
+             * @description Local departure time at the departure airport
+             * @example 2026-12-01 12:00
+             */
+            departureTimeLocal: string;
+            /**
+             * Format: date-time
+             * @description Arrival time (UTC)
+             * @example 2026-12-01T15:30:00.000Z
+             */
+            arrivalTimeUtc: string;
+            /**
+             * @description Local arrival time at the arrival airport
+             * @example 2026-12-01 15:30
+             */
+            arrivalTimeLocal: string;
+            /** @example 5h 30m */
+            duration: string;
+            /** @example Scheduled */
+            status: components["schemas"]["FlightStatus"];
+            cabins: components["schemas"]["AirlineFlightCabinSeatsDto"][];
+        };
+        PageMetaDto: {
+            /** @example 1 */
+            page: number;
+            /** @example 10 */
+            limit: number;
+            /** @example 32 */
+            total: number;
+            /** @example 4 */
+            totalPages: number;
+        };
+        AirlineFlightListResponseDto: {
+            data: components["schemas"]["AirlineFlightListItemDto"][];
+            meta: components["schemas"]["PageMetaDto"];
         };
         AcceptPoliciesDto: {
             /**
@@ -2716,20 +2889,32 @@ export interface components {
             comment?: string;
         };
         CreateItineraryDto: {
-            /** @example Two weeks in Italy */
+            /** @example Two weeks in Italy and France */
             title: string;
-            /** @example Italy */
-            country: string;
+            /**
+             * @description One or more countries (ITN-01), no duplicates
+             * @example [
+             *       "Italy",
+             *       "France"
+             *     ]
+             */
+            countries: string[];
             /** @example 2026-12-20 */
             startDate: string;
             /** @default false */
             isPublic: boolean;
         };
         UpdateItineraryDto: {
-            /** @example Two weeks in Italy */
+            /** @example Two weeks in Italy and France */
             title?: string;
-            /** @example Italy */
-            country?: string;
+            /**
+             * @description One or more countries (ITN-01), no duplicates
+             * @example [
+             *       "Italy",
+             *       "France"
+             *     ]
+             */
+            countries?: string[];
             /** @example 2026-12-20 */
             startDate?: string;
             /** @default false */
@@ -3206,6 +3391,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AirportResponseDto"][];
+                };
+            };
+        };
+    };
+    ReferenceController_getCountries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Countries sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryResponseDto"][];
+                };
+            };
+        };
+    };
+    ReferenceController_getCities: {
+        parameters: {
+            query?: {
+                /** @description Only cities in this country (ISO 3166-1 alpha-2) */
+                countryCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cities sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityResponseDto"][];
+                };
+            };
+            /** @description countryCode is not a 2-letter country code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReferenceController_getCurrencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Distinct ISO 4217 codes of the seeded countries, sorted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };
@@ -4496,6 +4751,51 @@ export interface operations {
             };
             /** @description Flight changed concurrently; reload and retry */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FlightsController_listMyFlights: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description Scheduled flights are listed soonest departure first; Departed and Cancelled flights newest first. */
+                status?: components["schemas"]["FlightStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The airline’s flights with local times and seats per cabin */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AirlineFlightListResponseDto"];
+                };
+            };
+            /** @description Invalid page or status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only an airline moderator assigned to an airline may list its flights */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5909,9 +6209,9 @@ export interface operations {
         parameters: {
             query?: {
                 page?: number;
-                /** @description Search in title and country */
+                /** @description Search in title and countries */
                 q?: string;
-                /** @description Exact country name (case-insensitive) */
+                /** @description Exact country name (case-insensitive); matches any of the itinerary's countries */
                 country?: string;
             };
             header?: never;

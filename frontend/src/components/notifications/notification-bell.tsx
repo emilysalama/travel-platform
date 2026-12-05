@@ -1,17 +1,37 @@
-"use client";
-// STUB owned by M6 (Abdelrahman), GEN-01: replace the body with the unread
-// count from GET /notifications/unread-count. If you poll it, call
-// apiFetch(..., { noRefresh: true }) so polling never extends the session
-// (ACC-06). Keep the export name and props so the header keeps working.
+﻿"use client";
+
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { BellIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api/client";
+
+export const UNREAD_COUNT_KEY = ["notifications", "unread-count"] as const;
 
 export function NotificationBell() {
+  // Polling uses { noRefresh: true } so background checks never extend the 30-min inactivity session (ACC-06).
+  const { data } = useQuery({
+    queryKey: UNREAD_COUNT_KEY,
+    queryFn: () =>
+      apiFetch<{ count: number }>("/notifications/unread-count", { noRefresh: true }),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+
+  const count = data?.count ?? 0;
+
   return (
-    <Button variant="ghost" size="icon" asChild>
-      <Link href="/notifications" aria-label="Notifications">
+    <Button variant="ghost" size="icon" className="relative" asChild>
+      <Link
+        href="/notifications"
+        aria-label={count > 0 ? `Notifications (${count} unread)` : "Notifications"}
+      >
         <BellIcon />
+        {count > 0 && (
+          <span className="bg-primary text-primary-foreground pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none">
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
       </Link>
     </Button>
   );

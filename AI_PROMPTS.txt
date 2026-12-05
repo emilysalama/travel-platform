@@ -778,12 +778,339 @@ cached user and redirects to the role's home page. Used the generated page, form
 and zod schema after testing wrong-current, same-as-current, mismatch and success
 cases locally and against the real backend.
 ================================================
+Date: 2026-12-02
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02, GEN-06, FLT-03
+Prompt:
+Create the stub files for the shared reference-data pieces other members import: AirportSelect (final props, placeholder body), the airport local-time formatter functions (final signatures, simple bodies) and the hooks for airports, countries, cities and currencies (final names and return types, placeholder data). Read the backend reference endpoints, DTOs and schema.d.ts first so the value types match the backend. No styling, no backend changes.
+How the output was used:
+Checked the backend first: flight DTOs take airports as IATA codes and local "YYYY-MM-DDTHH:mm" times (the backend converts to UTC), hotel and itinerary DTOs take country and city names, and currencies are ISO codes. Found that only GET /api/airports is exposed over HTTP, so the country, city and currency hooks are typed but wait on an endpoint decision. Reviewed the generated props and signatures against how the create/edit flight forms and the other modules will use them, kept the files in components/airline/, and confirmed npm run lint and npm run build pass before committing.
+================================================
 Date: 2026-12-03
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-12, FLT-15, FLT-17, FLT-19, FLT-21, FLT-22, FLT-23, FLT-25, FLT-26, ITN-26
+Prompt:
+Fix the failing date assertion in flights.service.spec.ts, create the shared FlightResults stub, and build the Milestone 2 Next.js frontend pages for flight search (/flights), flight details (/flights/[id]), passenger & booking flow (/flights/book), my flight bookings (/bookings/flights and /bookings/flights/[id]), and itinerary flight search (/itineraries/[id]/flights).
+How the output was used:
+Updated flights.service.spec.ts to use a relative future date (+30 days), implemented the shared FlightResults component and all M3 flight pages using the Phase 0 UI kit and API helpers, verified backend Jest tests and frontend TypeScript/ESLint/Next.js build, and documented frontend testing steps in README.md.
+================================================
+Date: 2026-12-03
+Student: Ziad Islam
+Tool: OpenCode
+Related Requirement: FLT-11, FLT-15, FLT-17, FLT-23, FLT-25, FLT-26, ITN-26, GEN-06
+Prompt:
+Address Emily's review on the flights PR stack (#73-#78): stop the /flights loading boundary from wrapping the guarded /flights/book page and remove the duplicated "| Travel Platform" title suffixes. Also fix the pagination and refund-status API contracts, return a real 404 for invalid flight ids, show booking and e-ticket times in each airport's local time zone, add the missing loading states, replace the JSON e-ticket link with a printable e-ticket page, and book itinerary round trips as one outbound+return trip.
+How the output was used:
+Moved the search page and loading UI into app/flights/(search)/, removed the title suffixes because the root layout template adds them, switched to the backend { data, meta } pagination shape and the capitalized RefundStatus values, mapped 404/400 flight lookups to notFound(), added app/flights/[id]/loading.tsx and app/bookings/flights/loading.tsx below the guard layout, used the public /airports reference data for local-time formatting, added /bookings/flights/[id]/e-ticket with a Print/Save-as-PDF button, disabled cabins that do not have enough seats for the party (adults + children), and reused RoundTripSelector on the itinerary page. Re-ran the frontend build/lint and the focused flights and flight-bookings Jest suites.
+================================================
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-09, ACC-12
+Prompt:
+Build the Next.js /account page: edit name, phone and preferred currency, link to
+change password, and deactivate the account with a password confirmation
+(blocked while there are upcoming confirmed bookings).
+How the output was used:
+Checked the users module first (PATCH /users/me rules, empty phone removes it,
+currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
+Used the generated page, profile form and deactivate dialog after testing field
+errors, sending only changed fields, wrong password, the 409 case and a
+successful deactivation against a mock backend, then against the real backend.
+
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-20, ITN-21
+Prompt:
+ITN-01 says an itinerary has one or more countries, but the backend stored a single country. Help me change it to countries: string[] without breaking existing itineraries in the shared database: responses return only countries, public search still matches the legacy country, the update DTO keeps countries optional but non-empty and unique when sent, clone copies countries, and the Swagger examples show the new field.
+How the output was used:
+Implemented the plan agreed with the team leader. The schema has countries plus the legacy country as an optional fallback; countriesOf() and toItineraryView() make every response return countries only (also the blog author page); updates write countries only and migrate the legacy field on save; search and exact-country filter match both fields; clone copies countriesOf(original). Duplicates are checked case-insensitively. Added itinerary-countries.spec.ts (helpers and DTO validation). All itinerary tests pass and the build is clean; checked in Swagger: create, validation errors, legacy itineraries in the list, update migration, search and clone.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Help me add the activities section to the itinerary editor in Next.js: per day, add/edit/delete activities (title, optional start/end time, description) with field errors and confirmation, plus activity images using the shared ImageUploader (attach the returned URLs, show thumbnails with remove, max 5 per activity).
+How the output was used:
+Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Clearing an activity's start time, end time or description in the editor didn't save, because the PATCH body left empty fields out and the backend kept the old values. Help me send null for cleared optional fields on edit only, and replace the hard-coded image limit on the edit page with an exported constant.
+How the output was used:
+toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
+How the output was used:
+Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-14, ITN-16, ITN-18
+Prompt:
+Build the Budget section of my itinerary editor in Next.js using the shared UI kit:
+per-day budget entries (category, optional description, amount, currency) with
+add/edit/delete, transport costs between cities (from, to, optional mode, amount,
+currency) with add/edit/delete, and a total budget card that converts everything
+to a currency the user chooses using GET /itineraries/:id/budgets/summary.
+Validate like the backend (amount >= 0 with max 2 decimals, 3-letter currency,
+from != to), show backend errors under the fields, confirm before delete, and
+send null when an optional field is cleared on edit.
+How the output was used:
+Used for money.ts, currency-options.tsx, budget-editor.tsx, budget-summary.tsx,
+the budget types in types.ts and the Budget section of the edit page. I checked
+every route, field and enum against the backend budgets DTOs and service, ran
+typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
+currency, add/edit/delete, clearing optional fields, conversion, total refresh).
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02
+Prompt:
+Add public read-only endpoints for the seeded reference data so the frontend hooks can use them: GET /api/countries (code, name, currency), GET /api/cities with an optional ?countryCode= filter (cityId, name, countryCode) and GET /api/currencies (sorted ISO codes), keeping GET /api/airports unchanged, with Swagger docs, validation of countryCode and unit tests.
+How the output was used:
+Used the controller routes, the CitiesQueryDto (2-letter code), the response DTOs and the service selects that leave out _id. I checked that /api/airports still works the same, that currencies come back as a sorted string[] (needed by the account page and itinerary budgets), and that hotel/itinerary DTOs take the country/city name, which is what the frontend sends. Ran the backend build and the whole Jest suite (all passing).
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-30, FLT-03, GEN-05, GEN-06
+Prompt:
+Add GET /api/flights/mine for airline moderators: their own airline's flights filtered by status (Scheduled, Departed, Cancelled), 10 per page, Scheduled soonest first and Departed/Cancelled newest first, each item with airport names and local departure/arrival times like GET /flights/:id. Declare it before :id and add unit tests.
+How the output was used:
+Used the controller route (AIRLINE_MODERATOR only, airline taken from the logged-in moderator, never from the query), the query DTO, the response DTO and the service method. Checked that the route is declared before :id so 'mine' is not parsed as an id, that another airline's flights never appear, and the sort order per status. Ran the backend build and the whole Jest suite (all passing).
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02, GEN-06
+Prompt:
+Replace my GEN-12 stubs with the real implementation without changing names or props: AirportSelect (shadcn Select, value = IATA code), the airport local-time helpers matching the backend's localAirportTimeToUtc including DST, the useAirports/useAirport/useCountries/useCities/useCurrencies hooks calling the public reference endpoints with React Query caching, and a server-side reference fetch helper.
+How the output was used:
+Used the hook bodies (apiFetch to /airports, /countries, /cities, /currencies, cached for the session), the AirportSelect implementation and the time helpers. I kept every exported name and prop from the stubs PR because Ziad, Arwa, Mariam and Emily already import them (useCurrencies in the account page and budgets, useCountries in Create itinerary). Checked DST cases against the backend helper, ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-03, FLT-30, GEN-05, GEN-06, GEN-02
+Prompt:
+Build the airline moderator's flights pages in Next.js (Dynamic SSR with requireUser + serverFetch): /dashboard/airline/flights listing GET /api/flights/mine with Scheduled/Departed/Cancelled filters, local times with UTC offset, Edit only on Scheduled, Manage on every row, pagination and empty states; and /dashboard/airline/flights/new to create a flight with AirportSelect and local date-times, checking same airports, arrival not after departure (in UTC) and past departure on the client while always showing backend errors.
+How the output was used:
+Used the list page, AirlineFlightsTable, the placeholder status badge (marked TODO to swap for Abdelrahman's shared badge), flight types, CreateFlightForm, the time checks and the local-time hint. Times are sent as local YYYY-MM-DDTHH:mm and converted by the backend with each airport's time zone; backend field errors reach the form through applyApiErrors. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-04, FLT-05, FLT-06, FLT-08, FLT-09, FLT-29, ACC-11, GEN-03
+Prompt:
+Build the per-flight manage page /dashboard/airline/flights/[id] for airline moderators with tabs: Overview, Cabins (PATCH /flights/:id/cabins, each class once, seats >0, price >0), Edit schedule (PATCH /flights/:id/schedule, only Scheduled, airports locked once booked, seats not below booked + held), Policies (baggage PATCH /flights/:id/baggage-policy and cancellation tiers PATCH /flights/:id/cancellation-policy with unique thresholds and 0-100 refunds), Bookings with seats left per cabin, pagination and CSV export, and a Cancel flight button behind a ConfirmDialog. Another airline's flight must go to /forbidden.
+How the output was used:
+Used the page and every tab component. Ownership is checked on the server through the bookings endpoint (flight details have no airlineId), so another airline's moderator lands on /forbidden. Edit and cancel only show for Scheduled flights. Every form shows client and backend field errors; cancel asks for confirmation first. The booking status badge and money format are placeholders marked TODO for Abdelrahman's shared components. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-02
+Prompt:
+Build the admin page /admin/airlines/new in Next.js (Dynamic SSR, requireUser admin) with a react-hook-form form for airline name and code that calls POST /api/airlines, shows backend field errors (409 = code already in use) and confirms success.
+How the output was used:
+Used the page and CreateAirlineForm. Only admins reach it (the /admin guard plus requireUser). Client checks mirror the backend DTO, and backend errors, including the duplicate code, are shown under the fields through applyApiErrors. No logo at creation; the airline's moderator adds it on the profile page. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-08, GEN-02
+Prompt:
+Build /dashboard/airline/profile for airline moderators (Dynamic SSR: read GET /api/airlines/:id with the moderator's providerId) with a form to edit name and code (PATCH /api/airlines/me) and a logo upload control (PATCH /api/airlines/me/logo, multipart field image) that accepts one JPG/PNG up to 5 MB and shows backend errors.
+How the output was used:
+Used the page, AirlineProfileForm and AirlineLogoUpload. The backend resolves 'me' from the logged-in moderator, so only the own airline can be edited. The logo control checks type and size in the browser first and still shows the backend's error if it rejects the file. I wrote a dedicated logo control because the shared ImageUploader can't attach a single airline logo. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04
+Prompt:
+Build the shared payment UI components (HoldCountdown, RefundPreviewDialog,
+BookingStatusBadge, RefundStatusCard, money formatter) and the Next.js
+checkout flow (/checkout/[type]/[id], /checkout/success, /checkout/refunds/[id])
+with provider policy acceptance, 10-minute hold countdown, Stripe Elements
+PaymentElement, payment retry, and webhook confirmation polling.
+How the output was used:
+Created frontend/src/components/payments/* and frontend/src/app/checkout/**
+using the shared UI kit and semantic theme classes, wired to the NestJS
+payments and bookings endpoints. Verified with next typegen, tsc --noEmit,
+and eslint, and tested end-to-end with Stripe test cards and Stripe CLI webhook.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: GEN-01, ACC-06
+Prompt:
+Implement the NotificationBell header badge (polling GET /api/notifications/unread-count
+with { noRefresh: true } so 30-minute session expiry is preserved) and the
+/notifications page with Dynamic SSR, unread count, mark-as-read action,
+pagination (size 10), empty/error states, and deep links to booking/refund details.
+How the output was used:
+Replaced the stub in frontend/src/components/notifications/notification-bell.tsx,
+added notifications types and client list component, and created
+frontend/src/app/notifications/page.tsx. Verified with next typegen, tsc --noEmit,
+and eslint, and tested in the browser against the booking confirmation notification.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: ACC-17, GEN-02, GEN-04, GEN-05
+Prompt:
+Implement the Admin All Bookings page (/admin/bookings) with Dynamic SSR,
+read-only table showing booking reference, user, provider, dates, amount, and
+status, filter controls for type, status, and date range (with client-side
+from <= to validation), friendly empty state, and pagination (page size 10).
+How the output was used:
+Created frontend/src/components/admin/bookings-types.ts,
+frontend/src/components/admin/admin-bookings-view.tsx, and
+frontend/src/app/admin/bookings/page.tsx inside the existing /admin layout.
+Verified with next typegen, tsc --noEmit, and eslint, and tested in the
+browser as an admin user.
+================================================
+
+Date: 2026-12-01
 Student: Sara
+Tool: Codex
+Related Requirement: GEN-09
+Prompt:
+Implement the shared ReportButton using the Phase 0 UI and API helpers.
+How the output was used:
+Implemented a reusable reporting dialog with reason validation, sign-in
+return, and feedback for successful and duplicate reports.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20
+Prompt:
+Add a public/private visibility switch to my itinerary editor using the shared
+Switch and Card components. It should PATCH /itineraries/:id with isPublic,
+show a toast, refresh the page data, and put the switch back if the request fails.
+How the output was used:
+Used for visibility-toggle.tsx and the Visibility card at the top of the edit page.
+I checked that PATCH /itineraries/:id accepts isPublic, ran typegen, tsc and lint,
+and tested switching on/off, refresh, the Public/Private badge and the error case.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20, ITN-01
+Prompt:
+Update the outdated single-country comment in itinerary-card.tsx and add the
+visibility steps to my Frontend Test Flow in the README.
+How the output was used:
+Replaced the comment with the current countries behaviour and added step 9
+(Visibility) to the M7 Frontend Test Flow. Checked the steps against the editor.
+================================================
+
+
+================================================
+Date: 2026-12-03
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-14, ACC-15, ACC-16, ACC-07a
+Prompt:
+Build the Next.js admin accounts page: list all accounts with search, role and
+status filters and pagination, suspend/reactivate with a confirmation, and reset
+a password to a temporary one that is shown only once.
+How the output was used:
+Checked the admin accounts controller and service first (query params, the
+{ data, meta } page shape, which accounts can't be changed and the 403/409
+messages, temporaryPassword returned only when generated). Used the generated
+page, filters and row actions after testing filters in the URL, pagination,
+suspend/reactivate, both reset modes and the weak-password check against a mock
+backend, then against the real backend.
+
+================================================
+Date: 2026-12-05
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-01, ACC-04, ACC-08 (auth pages photo column)
+Prompt:
+Make the photo column of my login, register and change-password pages start at a random city on every visit and keep crossfading to the next cities while the page is open, reusing the CSS-only crossfade of the home hero. Login and register are static pages, so the random start must happen on the client without a visible jump.
+How the output was used:
+Used the AuthPhotos client component and its CSS module: all seven city photos are stacked with a 42s crossfade loop, the starting city is picked on the client after mount and the column fades in once it is chosen, and reduced-motion users get the chosen photo without animation. AuthShell no longer takes a photo prop and the three pages stopped passing one. Checked that login and register still build as static pages, tested the random start and the crossfade in light and dark mode, and ran tsc and lint.
+================================================
+Date: 2026-12-05
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-12, FLT-02 (searchable airport picker)
+Prompt:
+Make our shared AirportSelect searchable: typing part of the IATA code, airport name, city or country should filter the list, with keyboard selection, using the shadcn Popover and Command components. Keep the same props and value (the IATA code) so the airline create-flight and edit-schedule forms need no changes. Also make the field look different when the mouse is over it.
+How the output was used:
+Added the shadcn popover, command and input-group components and the cmdk package, and used the rewritten AirportSelect (trigger button styled like our inputs, hidden input for name, check mark on the selected airport, onBlur when the list closes, excluded codes and disabled state kept, hover border and background in light and dark). Tested search by code, name, city and country, the empty state, mouse and keyboard selection, Escape and outside click, excluded and disabled fields in a sandbox, then on the real create-flight page, and ran tsc and lint.
+================================================
+Date: 2026-12-03
+Student: Sara Elkady
 Tool: Codex
 Related Requirement: BLG-02, BLG-08, BLG-09
 Prompt:
 Build the public blog listing with pagination, tag filters, and keyword search.
 How the output was used:
-Built the dynamic blog listing with shared UI and kept the API result order.
+Checked the list response and filter limits against the backend. Built the
+dynamic listing with shared UI, preserved backend ranking, and passed route
+type generation, TypeScript, and targeted lint.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt:
+Sync and submit the blog listing and search PR.
+How the output was used:
+Synced with develop and reran route type generation, TypeScript, targeted
+lint, and the feature diff check. Manual checks remain in frontend testing.
 ================================================

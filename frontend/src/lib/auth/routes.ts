@@ -19,6 +19,7 @@ const PROTECTED: RegExp[] = [
   /^\/change-password$/,
   /^\/bookings(\/|$)/,
   /^\/checkout(\/|$)/,
+  /^\/flights\/book$/,
   /^\/notifications$/,
   /^\/itineraries(\/|$)/,
   /^\/blog\/(new|mine)$/,
