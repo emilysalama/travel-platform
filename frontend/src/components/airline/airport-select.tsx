@@ -8,7 +8,7 @@
 //     <AirportSelect id="departureAirport" value={field.value} onChange={field.onChange}
 //       onBlur={field.onBlur} invalid={!!fieldState.error} />
 //   )} />
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "cn";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -55,6 +55,7 @@ export function AirportSelect({
   "aria-describedby": describedBy,
 }: AirportSelectProps) {
   const [open, setOpen] = useState(false);
+  const listId = useId();
   const { data: airports, isPending, isError } = useAirports();
   const options = (airports ?? []).filter(
     (airport) => airport.iataCode === value || !excludeCodes.includes(airport.iataCode),
@@ -76,6 +77,7 @@ export function AirportSelect({
           id={id}
           role="combobox"
           aria-expanded={open}
+          aria-controls={listId}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           disabled={isDisabled}
@@ -95,7 +97,7 @@ export function AirportSelect({
         </button>
       </PopoverTrigger>
       {name ? <input type="hidden" name={name} value={value ?? ""} /> : null}
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 p-0">
+      <PopoverContent id={listId} align="start" className="w-(--radix-popover-trigger-width) min-w-64 p-0">
         <Command>
           <CommandInput placeholder="Search by code, airport, city or country" />
           <CommandList>
