@@ -166,8 +166,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 **Swagger Test Flow (`/api/docs`):**
 1. **Flight Search (`GET /api/flights/search`)** (Public):
-   - One-way search: `departureAirport: CAI`, `arrivalAirport: LHR`, `departureDate: 2026-12-01`, `adults: 1`.
-   - Round-trip search: Add `returnDate: 2026-12-10` to receive both outbound and return segments.
+   - One-way search: `departureAirport: CAI`, `arrivalAirport: LHR`, `departureDate: 2027-01-15`, `adults: 1`.
+   - Round-trip search: Add `returnDate: 2027-01-22` to receive both outbound and return segments.
    - Filter & sort: Provide `cabinClass`, `minPrice`, `maxPrice`, `sortBy` (price, duration, departureTime), and `sortOrder`.
    - Route validation: Entering an unknown airport code returns `400 Bad Request` per FLT-02.
 2. **Flight Details (`GET /api/flights/{id}`)** (Public):
@@ -187,6 +187,22 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Optional Features**:
    - `PATCH /api/flight-bookings/{id}/change-flight` (FLT-27).
    - `PATCH /api/flight-bookings/{id}/seat` (FLT-28).
+
+**Frontend Test Flow (`http://localhost:3001`):**
+1. **Flight Search (`/flights`)** (Public, Dynamic SSR):
+   - Search one-way or round-trip flights (or navigate from home page with `?from=CAI&to=LHR&date=2027-01-15&passengers=1`).
+   - Test price filter (`minPrice > maxPrice` shows validation error), cabin filter, sorting (`price`, `duration`, `departureTime`), pagination, and empty state (`FLT-11`, `FLT-12`, `FLT-15`).
+   - Cabins with fewer available seats than the selected party (adults + children) are disabled, so an unbookable cabin cannot be selected.
+2. **Flight Details (`/flights/[id]`)** (Public, Dynamic SSR):
+   - Verify airline, flight number, local departure/arrival times (`GEN-06`), cabin availability, free/extra baggage rules, and cancellation refund tiers (`FLT-17`).
+3. **Passenger Form, Summary & Hold (`/flights/book`)** (Registered User):
+   - Enter passenger details (validates adult 12+, child 2–11, infant <2 DOBs, and extra bag weights) (`FLT-19`).
+   - Review server-computed summary (`FLT-21`), then click **Hold seats & proceed to payment** to create a 10-minute hold (`FLT-22`) and redirect to `/checkout/flight/[id]`.
+4. **My Flight Bookings (`/bookings/flights` & `/bookings/flights/[id]`)** (Registered User):
+   - Switch between **Upcoming**, **Past**, and **Cancelled** tabs (`FLT-25`).
+   - Open a confirmed booking to view/print its e-ticket as a PDF (`/bookings/flights/[id]/e-ticket`, `FLT-23`) or cancel with refund preview confirmation (`FLT-26`). Booking and e-ticket flight times are shown in each airport's local time zone (`GEN-06`).
+5. **Itinerary Flight Search (`/itineraries/[id]/flights`)** (Registered User):
+   - Search one-way or round-trip flights from a chosen origin airport to the itinerary's first city with dates defaulted to the itinerary start/end dates, and view city-to-city legs (`ITN-26`).
 
 ### Member 2: Reference data seeding (GEN-12)
 
@@ -335,7 +351,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 ### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
 
 **Itineraries (ITN-01, ITN-03)**
-- `POST /api/itineraries` creates an itinerary (title, country, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
+- `POST /api/itineraries` creates an itinerary (title, one or more `countries`, start date, optional `isPublic`). `GET /api/itineraries` lists my itineraries (paginated), and `GET`, `PATCH` and `DELETE /api/itineraries/{id}` view, edit and delete one. Deleting removes its days, activities and budget entries.
 - Every itinerary route is owner-only through `ItinerariesService.getOwnedOrFail`; another user gets `404`.
 
 **Days (ITN-05, ITN-07, ITN-08)**
@@ -369,3 +385,43 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 7. As a second user, any private route on the first user's itinerary returns `404`; logged out returns `401`.
 
 **Tests:** `npm test -- src/itineraries`
+
+**Frontend Test Flow (`http://localhost:3001`):**
+
+Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a second terminal (`cd frontend` → `npm run dev`). Log in at `/login` with `barwa.test1@example.com` / `Test@12345` (second user: `m7-user2@example.com` / `Test@12345`). All itinerary pages need login; logged-out users are sent to `/login`.
+
+1. **My itineraries (`/itineraries`)** (Registered User, Dynamic SSR) (`ITN-03`):
+   - Paginated list using the shared `ItineraryCard` (title, countries, start date, number of days, public/private).
+   - With no itineraries, an empty state with a create button is shown; with more than 10, the pagination bar appears.
+   - **Delete** opens a confirm dialog: Cancel keeps the itinerary, Confirm deletes it and refreshes the list.
+2. **Create itinerary (`/itineraries/new`)** (Registered User) (`ITN-01`):
+   - Submitting empty shows errors on title, countries and start date; the same country cannot be added twice.
+   - Add one or more countries (e.g. Egypt, Italy), pick a start date and public/private, then submit. You land on the editor of the new itinerary.
+3. **Itinerary page (`/itineraries/[id]`)** (Registered User, owner only):
+   - Shows the city route (e.g. "Cairo · days 1–2 → Dubai · day 3"), each day with its date, city and activities with images.
+   - **Search flights** opens `/itineraries/[id]/flights` (`ITN-26`, see Member 3); **Edit** opens the editor.
+4. **Editor: Days (`/itineraries/[id]/edit`)** (`ITN-05`, `ITN-07`, `ITN-08`):
+   - Add days with cities (Cairo, Cairo, Dubai, London): dates follow the start date and the city route updates.
+   - Add a day at a position (e.g. 2): it is inserted and later days shift. Change a day's city and Save; **Up**/**Down** reorder; **Delete** asks for confirmation.
+5. **Editor: Activities and images** (`ITN-10`, `ITN-12`):
+   - Add an activity with a title and optional start/end time and description; an end time before the start time is rejected.
+   - Edit the activity and clear its times or description, then refresh the page: they stay cleared.
+   - Upload up to 5 JPG/PNG images per activity (the uploader blocks more), then remove one.
+6. **Editor: Budget entries per day** (`ITN-14`):
+   - Submitting empty shows errors on category and amount; amount `12.345` and currency `EU` are rejected.
+   - Currency `XYZ` shows the backend error "Unsupported currency code".
+   - Add Food / "Dinner" / 25.50 / EUR: the row appears and the total updates. Edit it and clear the description (stays cleared after refresh). Delete asks for confirmation.
+7. **Editor: Transport between cities** (`ITN-16`):
+   - From `Rome` To `rome` shows "From and To must be different cities".
+   - Add Rome → Florence, mode `train`, 30 EUR; edit it and clear the mode; delete with confirmation.
+8. **Editor: Total budget** (`ITN-18`):
+   - With entries in EUR and USD, the card shows the total, daily and transport subtotals, and each conversion with its rate and the rates' date. It refreshes after every add, edit or delete.
+   - Type `EGP` and click **Convert**: everything is shown in EGP. `AB` shows a field error; `XYZ` shows "Unsupported currency code".
+9. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
+
+**Frontend checks** (from `frontend`):
+```powershell
+npx next typegen
+npx tsc --noEmit
+npm run lint
+```

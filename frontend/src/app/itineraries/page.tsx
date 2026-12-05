@@ -71,7 +71,7 @@ async function ItineraryList({ page }: { page: number }) {
             itinerary={{
               id: item._id,
               title: item.title,
-              countries: [item.country],
+               countries: item.countries,
               startDate: item.startDate,
               isPublic: item.isPublic,
               clonedFromTitle: item.clonedFrom?.title,
