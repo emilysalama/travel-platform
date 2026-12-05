@@ -11,6 +11,7 @@ import { CityRoute } from "@/components/itineraries/itinerary-days";
 import { mostUsedCurrency } from "@/components/itineraries/money";
 import { loadItinerary } from "@/components/itineraries/server";
 import type { BudgetsResponse } from "@/components/itineraries/types";
+import { VisibilityToggle } from "@/components/itineraries/visibility-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { serverFetch } from "@/lib/api/server";
@@ -47,6 +48,10 @@ export default async function EditItineraryPage({ params }: Props) {
       />
 
       <div className="space-y-10">
+        <VisibilityToggle itineraryId={id} isPublic={itinerary.isPublic} />
+
+        <Separator />
+
         <section className="space-y-4">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Days</h2>
