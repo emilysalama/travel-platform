@@ -1,5 +1,6 @@
 export const ITINERARY_TITLE_MAX = 100;
 export const ITINERARY_COUNTRY_MAX = 100;
+export const ITINERARY_COUNTRIES_MAX = 20;
 export const DAYS_MAX = 60; // placeholder until the Excel limit is known
 export const CITY_MAX = 100;
 export const ACTIVITY_TITLE_MAX = 100;

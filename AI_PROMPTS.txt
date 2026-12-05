@@ -820,6 +820,52 @@ currencies of the seeded countries, DELETE /users/me with 400/403/409 cases).
 Used the generated page, profile form and deactivate dialog after testing field
 errors, sending only changed fields, wrong password, the 409 case and a
 successful deactivation against a mock backend, then against the real backend.
+
+================================================
+Date: 2026-12-01
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-20, ITN-21
+Prompt:
+ITN-01 says an itinerary has one or more countries, but the backend stored a single country. Help me change it to countries: string[] without breaking existing itineraries in the shared database: responses return only countries, public search still matches the legacy country, the update DTO keeps countries optional but non-empty and unique when sent, clone copies countries, and the Swagger examples show the new field.
+How the output was used:
+Implemented the plan agreed with the team leader. The schema has countries plus the legacy country as an optional fallback; countriesOf() and toItineraryView() make every response return countries only (also the blog author page); updates write countries only and migrate the legacy field on save; search and exact-country filter match both fields; clone copies countriesOf(original). Duplicates are checked case-insensitively. Added itinerary-countries.spec.ts (helpers and DTO validation). All itinerary tests pass and the build is clean; checked in Swagger: create, validation errors, legacy itineraries in the list, update migration, search and clone.
+================================================
+
+================================================
+Date: 2026-12-04
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Help me add the activities section to the itinerary editor in Next.js: per day, add/edit/delete activities (title, optional start/end time, description) with field errors and confirmation, plus activity images using the shared ImageUploader (attach the returned URLs, show thumbnails with remove, max 5 per activity).
+How the output was used:
+Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Clearing an activity's start time, end time or description in the editor didn't save, because the PATCH body left empty fields out and the backend kept the old values. Help me send null for cleared optional fields on edit only, and replace the hard-coded image limit on the edit page with an exported constant.
+How the output was used:
+toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
+How the output was used:
+Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
+================================================
+
+
 ================================================
 Date: 2026-12-03
 Student: Emily Salama

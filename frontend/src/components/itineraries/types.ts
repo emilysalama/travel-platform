@@ -9,8 +9,8 @@ export type Paginated<T> = {
 export type ItinerarySummary = {
   _id: string;
   title: string;
-  /** Single country for now; becomes countries[] with the ITN-01 fix. */
-  country: string;
+  /** One or more countries (ITN-01). */
+  countries: string[];
   startDate: string;
   isPublic: boolean;
   clonedFrom: {
@@ -30,10 +30,11 @@ export type Activity = {
   _id: string;
   day: string;
   title: string;
-  description?: string;
-  /** "HH:mm" */
-  startTime?: string;
-  endTime?: string;
+  /** null once cleared in the editor */
+  description?: string | null;
+  /** "HH:mm"; null once cleared */
+  startTime?: string | null;
+  endTime?: string | null;
   order: number;
   /** Image URLs, e.g. "/api/uploads/images/<file>.png" */
   images: string[];

@@ -13,6 +13,7 @@ import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { Itinerary } from './schemas/itinerary.schema';
 import { TransportCost } from './schemas/transport-cost.schema';
 import { addDays, groupCities } from './utils/day-dates';
+import { countriesOf } from './utils/itinerary-view';
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -36,22 +37,29 @@ export class PublicItinerariesService {
       isHidden: { $ne: true },
       owner: { $nin: deactivated },
     };
+
+    // Each condition also checks the legacy single `country`, so older itineraries still match (ITN-01).
+    const conditions: Record<string, any>[] = [];
     if (query.q) {
       const rx = new RegExp(escapeRegex(query.q), 'i');
-      filter.$or = [{ title: rx }, { country: rx }];
+      conditions.push({ $or: [{ title: rx }, { countries: rx }, { country: rx }] });
     }
-    if (query.country) filter.country = new RegExp(`^${escapeRegex(query.country)}$`, 'i');
+    if (query.country) {
+      const exact = new RegExp(`^${escapeRegex(query.country)}$`, 'i');
+      conditions.push({ $or: [{ countries: exact }, { country: exact }] });
+    }
+    if (conditions.length) filter.$and = conditions;
 
     const page = await paginate(this.itineraryModel, filter, query.page, {
       sort: { createdAt: -1 },
-      select: 'title country startDate owner clonedFrom createdAt',
+      select: 'title countries country startDate owner clonedFrom createdAt',
       populate: { path: 'owner', select: 'name status' },
     });
     return {
       data: page.data.map((i: any) => ({
         _id: i._id,
         title: i.title,
-        country: i.country,
+        countries: countriesOf(i),
         startDate: i.startDate,
         clonedFrom: i.clonedFrom,
         createdAt: i.createdAt,
@@ -99,7 +107,7 @@ export class PublicItinerariesService {
     return {
       _id: itinerary._id,
       title: itinerary.title,
-      country: itinerary.country,
+      countries: countriesOf(itinerary),
       startDate: itinerary.startDate,
       createdAt: (itinerary as any).createdAt,
       clonedFrom: itinerary.clonedFrom,
@@ -115,7 +123,8 @@ export class PublicItinerariesService {
     const copy = await this.itineraryModel.create({
       owner: new Types.ObjectId(userId),
       title: itinerary.title,
-      country: itinerary.country,
+      // Copies the countries, also from a legacy single-country original (ITN-01)
+      countries: countriesOf(itinerary),
       startDate: itinerary.startDate,
       isPublic: false,
       // Snapshot, so attribution survives deletion of the original
