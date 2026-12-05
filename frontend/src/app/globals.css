@@ -171,3 +171,11 @@ body::before {
 .dark body::before {
   opacity: 0.14;
 }
+
+/* Toast close (X) button on the right corner instead of the left (sonner positions it with these
+   variables; set on the toast itself so they win over the library's defaults on the toaster). */
+[data-sonner-toast] {
+  --toast-close-button-start: auto;
+  --toast-close-button-end: 0;
+  --toast-close-button-transform: translate(35%, -35%);
+}
