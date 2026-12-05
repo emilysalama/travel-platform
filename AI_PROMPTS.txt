@@ -1018,14 +1018,19 @@ browser as an admin user.
 ================================================
 
 Date: 2026-12-01
-Student: Sara
+Student: Sara Elkady
 Tool: Codex
 Related Requirement: GEN-09
 Prompt:
 Implement the shared ReportButton using the Phase 0 UI and API helpers.
 How the output was used:
-Implemented a reusable reporting dialog with reason validation, sign-in
-return, and feedback for successful and duplicate reports.
+Implemented the reason dialog on December 1. Checked the report request
+fields, the 1,000-character limit, and the backend's 409 duplicate response
+against the source. On December 3, synced with the updated frontend and
+verified the login return URL against the shared redirect helpers. Generated
+route types and passed TypeScript and targeted ESLint on December 3 and
+again before opening PR #91 on December 5. Live submission, duplicate
+feedback, sign-in return, and light/dark checks were still pending.
 ================================================
 
 ================================================
@@ -1083,6 +1088,15 @@ Prompt:
 Make the photo column of my login, register and change-password pages start at a random city on every visit and keep crossfading to the next cities while the page is open, reusing the CSS-only crossfade of the home hero. Login and register are static pages, so the random start must happen on the client without a visible jump.
 How the output was used:
 Used the AuthPhotos client component and its CSS module: all seven city photos are stacked with a 42s crossfade loop, the starting city is picked on the client after mount and the column fades in once it is chosen, and reduced-motion users get the chosen photo without animation. AuthShell no longer takes a photo prop and the three pages stopped passing one. Checked that login and register still build as static pages, tested the random start and the crossfade in light and dark mode, and ran tsc and lint.
+================================================
+Date: 2026-12-05
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-12, FLT-02 (searchable airport picker)
+Prompt:
+Make our shared AirportSelect searchable: typing part of the IATA code, airport name, city or country should filter the list, with keyboard selection, using the shadcn Popover and Command components. Keep the same props and value (the IATA code) so the airline create-flight and edit-schedule forms need no changes. Also make the field look different when the mouse is over it.
+How the output was used:
+Added the shadcn popover, command and input-group components and the cmdk package, and used the rewritten AirportSelect (trigger button styled like our inputs, hidden input for name, check mark on the selected airport, onBlur when the list closes, excluded codes and disabled state kept, hover border and background in light and dark). Tested search by code, name, city and country, the empty state, mouse and keyboard selection, Escape and outside click, excluded and disabled fields in a sandbox, then on the real create-flight page, and ran tsc and lint.
 ================================================
 Date: 2026-12-03
 Student: Sara Elkady
