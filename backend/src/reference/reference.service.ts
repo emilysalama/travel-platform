@@ -69,12 +69,24 @@ export class ReferenceService {
       .exec();
   }
 
-  async getCities() {
-    return this.cityModel.find().sort({ name: 1 }).lean().exec();
+  /** GEN-12: seeded cities sorted by name, optionally only one country's (ISO alpha-2). */
+  async getCities(countryCode?: string) {
+    return this.cityModel
+      .find(countryCode ? { countryCode } : {})
+      .select('-_id cityId name countryCode')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
   }
 
+  /** GEN-12: seeded countries sorted by name, with their currency code. */
   async getCountries() {
-    return this.countryModel.find().sort({ name: 1 }).lean().exec();
+    return this.countryModel
+      .find()
+      .select('-_id code name currency')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
   }
 
   async getCurrencies(): Promise<string[]> {

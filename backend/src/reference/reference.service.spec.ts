@@ -115,4 +115,51 @@ describe('ReferenceService', () => {
     await expect(service.getCurrencies()).resolves.toEqual(['EGP', 'EUR', 'USD']);
     expect(countryModel.distinct).toHaveBeenCalledWith('currency');
   });
+
+  // The shared mocks above are untyped; these typed views keep the GEN-12 tests lint-clean.
+  const countries = () => countryModel as { find: jest.Mock };
+  const cities = () => cityModel as { find: jest.Mock };
+
+  /** find().select().sort().lean().exec() chain whose calls the tests can inspect. */
+  function listQuery(rows: unknown[]) {
+    const chain = {
+      select: jest.fn(),
+      sort: jest.fn(),
+      lean: jest.fn(),
+      exec: jest.fn().mockResolvedValue(rows),
+    };
+    chain.select.mockReturnValue(chain);
+    chain.sort.mockReturnValue(chain);
+    chain.lean.mockReturnValue(chain);
+    return chain;
+  }
+
+  it('lists countries by name with only code, name and currency (GEN-12)', async () => {
+    const rows = [{ code: 'EG', name: 'Egypt', currency: 'EGP' }];
+    const chain = listQuery(rows);
+    countries().find.mockReturnValue(chain);
+
+    await expect(service.getCountries()).resolves.toEqual(rows);
+    expect(chain.select).toHaveBeenCalledWith('-_id code name currency');
+    expect(chain.sort).toHaveBeenCalledWith({ name: 1 });
+  });
+
+  it('lists all cities by name with only cityId, name and countryCode (GEN-12)', async () => {
+    const rows = [{ cityId: 'cairo', name: 'Cairo', countryCode: 'EG' }];
+    const chain = listQuery(rows);
+    cities().find.mockReturnValue(chain);
+
+    await expect(service.getCities()).resolves.toEqual(rows);
+    expect(cities().find).toHaveBeenCalledWith({});
+    expect(chain.select).toHaveBeenCalledWith('-_id cityId name countryCode');
+    expect(chain.sort).toHaveBeenCalledWith({ name: 1 });
+  });
+
+  it('filters cities by country code when one is given (GEN-12)', async () => {
+    cities().find.mockReturnValue(listQuery([]));
+
+    await service.getCities('EG');
+
+    expect(cities().find).toHaveBeenCalledWith({ countryCode: 'EG' });
+  });
 });
