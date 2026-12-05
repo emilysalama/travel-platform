@@ -886,3 +886,23 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01
+Prompt:
+Build the Hotel Moderator Dashboard, Hotel Profile Management, and Admin
+Create Hotel pages in Next.js using the team's shared UI components and
+existing NestJS backend APIs. The dashboard should display the assigned
+hotel's information, status, amenities, star classification, and photo
+count. Allow hotel moderators to edit their hotel's name, address, city,
+country, description, star classification, and amenities with frontend
+validation and backend error handling. Integrate the shared ImageUploader
+for uploading up to five hotel photos and the shared ConfirmDialog for
+photo removal. Build an admin-only Create Hotel form with the required
+fields, optional photos and amenities, and a success screen displaying
+the created Hotel ID. Reuse the existing authentication, API helpers,
+navigation, and styling without modifying teammates' components.
+================================================
