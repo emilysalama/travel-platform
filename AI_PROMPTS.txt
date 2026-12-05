@@ -847,6 +847,17 @@ Used the generated ActivitiesEditor and edit-page section and reviewed them agai
 Date: 2026-12-05
 Student: Arwa Wahba
 Tool: Claude
+Related Requirement: ITN-10, ITN-12
+Prompt:
+Clearing an activity's start time, end time or description in the editor didn't save, because the PATCH body left empty fields out and the backend kept the old values. Help me send null for cleared optional fields on edit only, and replace the hard-coded image limit on the edit page with an exported constant.
+How the output was used:
+toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
 Related Requirement: ITN-01, ITN-03
 Prompt:
 Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
