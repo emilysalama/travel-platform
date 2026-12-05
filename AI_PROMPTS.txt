@@ -853,3 +853,14 @@ Clearing an activity's start time, end time or description in the editor didn't 
 How the output was used:
 toBody() now takes { clear: true } for PATCH and sends null for empty optional fields, while POST still leaves them out; the Activity type allows null. MAX_ACTIVITY_IMAGES is exported and used in the edit page text. Tested in the browser: added an activity with times and a description, cleared all three, saved, and checked they were gone in the editor and on the itinerary page.
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-03
+Prompt:
+Help me build the Create itinerary page (/itineraries/new) in Next.js with react-hook-form: title, one or more countries (using the shared useCountries hook for suggestions), start date and a public/private switch, sending countries[] to POST /api/itineraries and then opening the editor. Also switch the private itinerary page to the shared loadItinerary().
+How the output was used:
+Used the generated page, CreateItineraryForm and CountriesInput, and reviewed them against the countries[] DTO from ITN-01. Countries are added as chips with case-insensitive duplicate checks and the backend limits; while Halla's reference hooks are still stubs the field accepts free text, and once the seeded list is available it suggests those names and uses their spelling. Field errors come from client rules and from the backend via applyApiErrors. After creating, the user is taken to the editor. The private page now uses loadItinerary() instead of its own loader. Tested in the browser: empty form errors, adding and removing countries, duplicates, creating a public itinerary and seeing it in the list and on its page, and an invalid id.
+================================================
