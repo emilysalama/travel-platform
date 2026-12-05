@@ -886,3 +886,14 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-30, FLT-03, GEN-05, GEN-06
+Prompt:
+Add GET /api/flights/mine for airline moderators: their own airline's flights filtered by status (Scheduled, Departed, Cancelled), 10 per page, Scheduled soonest first and Departed/Cancelled newest first, each item with airport names and local departure/arrival times like GET /flights/:id. Declare it before :id and add unit tests.
+How the output was used:
+Used the controller route (AIRLINE_MODERATOR only, airline taken from the logged-in moderator, never from the query), the query DTO, the response DTO and the service method. Checked that the route is declared before :id so 'mine' is not parsed as an id, that another airline's flights never appear, and the sort order per status. Ran the backend build and the whole Jest suite (all passing).
+================================================

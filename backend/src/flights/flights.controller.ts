@@ -43,6 +43,8 @@ import { FlightBookingsListResponseDto } from './dto/flight-bookings-response.dt
 import type { Response } from 'express';
 import { UpdateScheduledFlightDto } from './dto/update-scheduled-flight.dto';
 import { FlightScheduleService } from './flight-schedule.service';
+import { ListAirlineFlightsQueryDto } from './dto/list-airline-flights-query.dto';
+import { AirlineFlightListResponseDto } from './dto/airline-flight-list-response.dto';
 
 @ApiTags('Flights')
 @Controller('flights')
@@ -257,6 +259,31 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightScheduleService.updateScheduledFlight(id, dto, user);
+  }
+
+  // Declared before @Get(':id') so "mine" is not read as a flight id.
+  @Get('mine')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({
+    summary: 'List the moderator’s own flights (FLT-03, FLT-30)',
+    description:
+      'Paginated (10 per page), one status at a time (default Scheduled). Scheduled flights are sorted soonest departure first; Departed and Cancelled flights newest first. Local times use each airport’s time zone (GEN-06).',
+  })
+  @ApiOkResponse({
+    description: 'The airline’s flights with local times and seats per cabin',
+    type: AirlineFlightListResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid page or status' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only an airline moderator assigned to an airline may list its flights',
+  })
+  listMyFlights(
+    @Query() query: ListAirlineFlightsQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightsService.listAirlineFlights(user, query);
   }
 
   @Public()

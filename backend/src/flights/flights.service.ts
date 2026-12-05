@@ -26,6 +26,8 @@ import { localAirportTimeToUtc } from './utils/local-time';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
 import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
 import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
+import { ListAirlineFlightsQueryDto } from './dto/list-airline-flights-query.dto';
+import { AirlineFlightListItemDto } from './dto/airline-flight-list-response.dto';
 
 function formatInTimeZone(date: Date, timeZone: string): string {
   try {
@@ -336,6 +338,81 @@ export class FlightsService {
     if (!updated) throw new NotFoundException('Flight not found');
 
     return updated.toObject();
+  }
+
+  /**
+   * FLT-03 / FLT-30: the logged-in airline moderator's own flights, one status at a time.
+   * Scheduled flights come soonest departure first; Departed and Cancelled flights newest first.
+   * Airports are resolved like getFlightById, so each item carries local times (GEN-06).
+   */
+  async listAirlineFlights(
+    user: AuthUser,
+    query: ListAirlineFlightsQueryDto,
+  ): Promise<Paginated<AirlineFlightListItemDto>> {
+    const airlineId = user.providerId;
+    assertModeratorOf(user, ProviderType.AIRLINE, airlineId);
+
+    const status = query.status ?? FlightStatus.SCHEDULED;
+    const page = query.page ?? 1;
+    const filter = { airlineId: new Types.ObjectId(airlineId), status };
+    const direction = status === FlightStatus.SCHEDULED ? 1 : -1;
+
+    const [flights, total] = await Promise.all([
+      this.flightModel
+        .find(filter)
+        .select(
+          'flightNumber departureAirport arrivalAirport departureTimeUtc arrivalTimeUtc status cabins',
+        )
+        .sort({ departureTimeUtc: direction, _id: 1 })
+        .skip((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean()
+        .exec(),
+      this.flightModel.countDocuments(filter).exec(),
+    ]);
+
+    const codes = [
+      ...new Set(
+        flights.flatMap((flight) => [flight.departureAirport, flight.arrivalAirport]),
+      ),
+    ];
+    const airports = codes.length
+      ? await this.airportModel
+          .find({ iataCode: { $in: codes } })
+          .select('iataCode name timeZone')
+          .lean()
+          .exec()
+      : [];
+    const byCode = new Map(airports.map((airport) => [airport.iataCode, airport]));
+    // Same fallback as getFlightById when an airport is missing from the reference data.
+    const airportOf = (code: string) =>
+      byCode.get(code) ?? { iataCode: code, name: code, timeZone: 'UTC' };
+
+    const data = flights.map((flight): AirlineFlightListItemDto => {
+      const departure = airportOf(flight.departureAirport);
+      const arrival = airportOf(flight.arrivalAirport);
+      return {
+        id: flight._id.toString(),
+        flightNumber: flight.flightNumber,
+        departureAirport: flight.departureAirport,
+        departureAirportName: departure.name,
+        arrivalAirport: flight.arrivalAirport,
+        arrivalAirportName: arrival.name,
+        departureTimeUtc: flight.departureTimeUtc,
+        departureTimeLocal: formatInTimeZone(flight.departureTimeUtc, departure.timeZone),
+        arrivalTimeUtc: flight.arrivalTimeUtc,
+        arrivalTimeLocal: formatInTimeZone(flight.arrivalTimeUtc, arrival.timeZone),
+        duration: formatDuration(flight.departureTimeUtc, flight.arrivalTimeUtc),
+        status: flight.status,
+        cabins: (flight.cabins ?? []).map((cabin) => ({
+          cabinClass: cabin.cabinClass,
+          totalSeats: cabin.totalSeats,
+          availableSeats: cabin.availableSeats,
+        })),
+      };
+    });
+
+    return buildPage(data, total, page);
   }
 
   private isDuplicateFlight(error: unknown): boolean {
