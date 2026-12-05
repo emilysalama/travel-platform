@@ -842,3 +842,36 @@ Help me add the activities section to the itinerary editor in Next.js: per day, 
 How the output was used:
 Used the generated ActivitiesEditor and edit-page section and reviewed them against the activity and image endpoints. Optional fields are left out of the request when empty; the end-after-start rule matches the backend; backend field errors go under the inputs via applyApiErrors. Images use Sara's ImageUploader with context "activity" and maxFiles = 5 minus the attached images; the returned URLs are attached with POST /activities/:id/images and removed by filename with DELETE /activities/:id/images/:imageId after a confirmation. After each change the server page is refreshed. Tested in the browser: validation, add/edit/delete, uploading and removing images, the 5-image limit, and the private page showing the result.
 ================================================
+
+----------------------------------------------------------------
+Date: 2026-12-05
+Member: Arwa Wahba 
+Branch: feature/ITN-14-budgets
+Requirements: ITN-14, ITN-16, ITN-18
+Tool: Claude
+
+Prompt (summary):
+"Build the Budget section of my itinerary editor in Next.js using the shared UI kit:
+per-day budget entries (category, optional description, amount, currency) with
+add/edit/delete, transport costs between cities (from, to, optional mode, amount,
+currency) with add/edit/delete, and a total budget card that converts everything
+to a currency the user chooses using GET /itineraries/:id/budgets/summary.
+Validate like the backend (amount >= 0 with max 2 decimals, 3-letter currency,
+from != to), show backend errors under the fields, confirm before delete, and
+send null when an optional field is cleared on edit."
+
+What AI produced:
+- components/itineraries/money.ts (categories, formatMoney, validation patterns, default currency)
+- components/itineraries/currency-options.tsx (currency suggestions from useCurrencies)
+- components/itineraries/budget-editor.tsx (BudgetEntriesEditor, TransportCostsEditor)
+- components/itineraries/budget-summary.tsx (BudgetSummaryCard with react-query)
+- components/itineraries/types.ts (BudgetEntry, TransportCost, BudgetsResponse, BudgetSummary)
+- app/itineraries/[id]/edit/page.tsx (new Budget section)
+
+What I changed / verified:
+- Checked every route, field and enum against the backend budgets DTOs and service.
+- Ran next typegen, tsc and lint (clean apart from warnings in other modules).
+- Tested 16 cases in the browser: validation, unsupported currency, add/edit/delete
+  entries and transport costs, clearing optional fields, conversion and total refresh.
+- Kept the "up to 5 images" text until the fix/ITN-10 PR (#83) is merged.
+----------------------------------------------------------------
