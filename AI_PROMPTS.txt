@@ -886,3 +886,172 @@ every route, field and enum against the backend budgets DTOs and service, ran
 typegen, tsc and lint, and tested 16 cases in the browser (validation, unsupported
 currency, add/edit/delete, clearing optional fields, conversion, total refresh).
 ================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02
+Prompt:
+Add public read-only endpoints for the seeded reference data so the frontend hooks can use them: GET /api/countries (code, name, currency), GET /api/cities with an optional ?countryCode= filter (cityId, name, countryCode) and GET /api/currencies (sorted ISO codes), keeping GET /api/airports unchanged, with Swagger docs, validation of countryCode and unit tests.
+How the output was used:
+Used the controller routes, the CitiesQueryDto (2-letter code), the response DTOs and the service selects that leave out _id. I checked that /api/airports still works the same, that currencies come back as a sorted string[] (needed by the account page and itinerary budgets), and that hotel/itinerary DTOs take the country/city name, which is what the frontend sends. Ran the backend build and the whole Jest suite (all passing).
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-30, FLT-03, GEN-05, GEN-06
+Prompt:
+Add GET /api/flights/mine for airline moderators: their own airline's flights filtered by status (Scheduled, Departed, Cancelled), 10 per page, Scheduled soonest first and Departed/Cancelled newest first, each item with airport names and local departure/arrival times like GET /flights/:id. Declare it before :id and add unit tests.
+How the output was used:
+Used the controller route (AIRLINE_MODERATOR only, airline taken from the logged-in moderator, never from the query), the query DTO, the response DTO and the service method. Checked that the route is declared before :id so 'mine' is not parsed as an id, that another airline's flights never appear, and the sort order per status. Ran the backend build and the whole Jest suite (all passing).
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: GEN-12, FLT-02, GEN-06
+Prompt:
+Replace my GEN-12 stubs with the real implementation without changing names or props: AirportSelect (shadcn Select, value = IATA code), the airport local-time helpers matching the backend's localAirportTimeToUtc including DST, the useAirports/useAirport/useCountries/useCities/useCurrencies hooks calling the public reference endpoints with React Query caching, and a server-side reference fetch helper.
+How the output was used:
+Used the hook bodies (apiFetch to /airports, /countries, /cities, /currencies, cached for the session), the AirportSelect implementation and the time helpers. I kept every exported name and prop from the stubs PR because Ziad, Arwa, Mariam and Emily already import them (useCurrencies in the account page and budgets, useCountries in Create itinerary). Checked DST cases against the backend helper, ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-03, FLT-30, GEN-05, GEN-06, GEN-02
+Prompt:
+Build the airline moderator's flights pages in Next.js (Dynamic SSR with requireUser + serverFetch): /dashboard/airline/flights listing GET /api/flights/mine with Scheduled/Departed/Cancelled filters, local times with UTC offset, Edit only on Scheduled, Manage on every row, pagination and empty states; and /dashboard/airline/flights/new to create a flight with AirportSelect and local date-times, checking same airports, arrival not after departure (in UTC) and past departure on the client while always showing backend errors.
+How the output was used:
+Used the list page, AirlineFlightsTable, the placeholder status badge (marked TODO to swap for Abdelrahman's shared badge), flight types, CreateFlightForm, the time checks and the local-time hint. Times are sent as local YYYY-MM-DDTHH:mm and converted by the backend with each airport's time zone; backend field errors reach the form through applyApiErrors. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-04, FLT-05, FLT-06, FLT-08, FLT-09, FLT-29, ACC-11, GEN-03
+Prompt:
+Build the per-flight manage page /dashboard/airline/flights/[id] for airline moderators with tabs: Overview, Cabins (PATCH /flights/:id/cabins, each class once, seats >0, price >0), Edit schedule (PATCH /flights/:id/schedule, only Scheduled, airports locked once booked, seats not below booked + held), Policies (baggage PATCH /flights/:id/baggage-policy and cancellation tiers PATCH /flights/:id/cancellation-policy with unique thresholds and 0-100 refunds), Bookings with seats left per cabin, pagination and CSV export, and a Cancel flight button behind a ConfirmDialog. Another airline's flight must go to /forbidden.
+How the output was used:
+Used the page and every tab component. Ownership is checked on the server through the bookings endpoint (flight details have no airlineId), so another airline's moderator lands on /forbidden. Edit and cancel only show for Scheduled flights. Every form shows client and backend field errors; cancel asks for confirmation first. The booking status badge and money format are placeholders marked TODO for Abdelrahman's shared components. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-02
+Prompt:
+Build the admin page /admin/airlines/new in Next.js (Dynamic SSR, requireUser admin) with a react-hook-form form for airline name and code that calls POST /api/airlines, shows backend field errors (409 = code already in use) and confirms success.
+How the output was used:
+Used the page and CreateAirlineForm. Only admins reach it (the /admin guard plus requireUser). Client checks mirror the backend DTO, and backend errors, including the duplicate code, are shown under the fields through applyApiErrors. No logo at creation; the airline's moderator adds it on the profile page. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, GEN-08, GEN-02
+Prompt:
+Build /dashboard/airline/profile for airline moderators (Dynamic SSR: read GET /api/airlines/:id with the moderator's providerId) with a form to edit name and code (PATCH /api/airlines/me) and a logo upload control (PATCH /api/airlines/me/logo, multipart field image) that accepts one JPG/PNG up to 5 MB and shows backend errors.
+How the output was used:
+Used the page, AirlineProfileForm and AirlineLogoUpload. The backend resolves 'me' from the logged-in moderator, so only the own airline can be edited. The logo control checks type and size in the browser first and still shows the backend's error if it rejects the file. I wrote a dedicated logo control because the shared ImageUploader can't attach a single airline logo. Ran tsc, lint and the production build.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04
+Prompt:
+Build the shared payment UI components (HoldCountdown, RefundPreviewDialog,
+BookingStatusBadge, RefundStatusCard, money formatter) and the Next.js
+checkout flow (/checkout/[type]/[id], /checkout/success, /checkout/refunds/[id])
+with provider policy acceptance, 10-minute hold countdown, Stripe Elements
+PaymentElement, payment retry, and webhook confirmation polling.
+How the output was used:
+Created frontend/src/components/payments/* and frontend/src/app/checkout/**
+using the shared UI kit and semantic theme classes, wired to the NestJS
+payments and bookings endpoints. Verified with next typegen, tsc --noEmit,
+and eslint, and tested end-to-end with Stripe test cards and Stripe CLI webhook.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: GEN-01, ACC-06
+Prompt:
+Implement the NotificationBell header badge (polling GET /api/notifications/unread-count
+with { noRefresh: true } so 30-minute session expiry is preserved) and the
+/notifications page with Dynamic SSR, unread count, mark-as-read action,
+pagination (size 10), empty/error states, and deep links to booking/refund details.
+How the output was used:
+Replaced the stub in frontend/src/components/notifications/notification-bell.tsx,
+added notifications types and client list component, and created
+frontend/src/app/notifications/page.tsx. Verified with next typegen, tsc --noEmit,
+and eslint, and tested in the browser against the booking confirmation notification.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Abdelrahman Sherief
+Tool: AI Assistant
+Related Requirement: ACC-17, GEN-02, GEN-04, GEN-05
+Prompt:
+Implement the Admin All Bookings page (/admin/bookings) with Dynamic SSR,
+read-only table showing booking reference, user, provider, dates, amount, and
+status, filter controls for type, status, and date range (with client-side
+from <= to validation), friendly empty state, and pagination (page size 10).
+How the output was used:
+Created frontend/src/components/admin/bookings-types.ts,
+frontend/src/components/admin/admin-bookings-view.tsx, and
+frontend/src/app/admin/bookings/page.tsx inside the existing /admin layout.
+Verified with next typegen, tsc --noEmit, and eslint, and tested in the
+browser as an admin user.
+================================================
+
+Date: 2026-12-01
+Student: Sara
+Tool: Codex
+Related Requirement: GEN-09
+Prompt:
+Implement the shared ReportButton using the Phase 0 UI and API helpers.
+How the output was used:
+Implemented a reusable reporting dialog with reason validation, sign-in
+return, and feedback for successful and duplicate reports.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20
+Prompt:
+Add a public/private visibility switch to my itinerary editor using the shared
+Switch and Card components. It should PATCH /itineraries/:id with isPublic,
+show a toast, refresh the page data, and put the switch back if the request fails.
+How the output was used:
+Used for visibility-toggle.tsx and the Visibility card at the top of the edit page.
+I checked that PATCH /itineraries/:id accepts isPublic, ran typegen, tsc and lint,
+and tested switching on/off, refresh, the Public/Private badge and the error case.
+================================================
+
+================================================
+Date: 2026-12-05
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-20, ITN-01
+Prompt:
+Update the outdated single-country comment in itinerary-card.tsx and add the
+visibility steps to my Frontend Test Flow in the README.
+How the output was used:
+Replaced the comment with the current countries behaviour and added step 9
+(Visibility) to the M7 Frontend Test Flow. Checked the steps against the editor.
+================================================

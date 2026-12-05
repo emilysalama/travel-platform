@@ -1,12 +1,16 @@
 "use client";
-// GEN-12 / FLT-02 shared airport picker (Member 2, Halla). STUB: final props, placeholder body.
-// The implementation lists the airports from useAirports() as
-// "CAI — Cairo International Airport, Cairo, Egypt" and filters as the user types.
+// GEN-12 / FLT-02 shared airport picker (Member 2, Halla).
+// Lists the airports from useAirports() as "CAI — Cairo International Airport, Cairo, Egypt".
+// Built on the shadcn Select: with the list open, typing jumps to the airport whose label starts
+// with what you type (the IATA code comes first, so typing "LHR" finds Heathrow).
 // Works with react-hook-form:
 //   <Controller name="departureAirport" control={control} render={({ field, fieldState }) => (
 //     <AirportSelect id="departureAirport" value={field.value} onChange={field.onChange}
 //       onBlur={field.onBlur} invalid={!!fieldState.error} />
 //   )} />
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { Airport } from "./reference-types";
+import { useAirports } from "./use-reference-data";
 
 export interface AirportSelectProps {
   /** Selected airport's IATA code (e.g. "CAI"), or null when nothing is selected. */
@@ -29,8 +33,49 @@ export interface AirportSelectProps {
   "aria-describedby"?: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- stub: props are final, body comes in the implementation PR
-export function AirportSelect(props: AirportSelectProps) {
-  // Placeholder until GEN-12 implementation.
-  return null;
+/** "CAI — Cairo International Airport, Cairo, Egypt" */
+export function airportLabel(airport: Airport): string {
+  return `${airport.iataCode} — ${airport.name}, ${airport.city}, ${airport.country}`;
+}
+
+export function AirportSelect({
+  value,
+  onChange,
+  onBlur,
+  id,
+  name,
+  placeholder = "Select an airport",
+  disabled,
+  excludeCodes = [],
+  invalid,
+  "aria-describedby": describedBy,
+}: AirportSelectProps) {
+  const { data: airports, isPending, isError } = useAirports();
+  const options = (airports ?? []).filter(
+    (airport) => airport.iataCode === value || !excludeCodes.includes(airport.iataCode),
+  );
+  const shownPlaceholder = isPending ? "Loading airports…" : isError ? "Couldn't load airports" : placeholder;
+
+  return (
+    <Select
+      name={name}
+      value={value ?? ""}
+      onValueChange={(code) => onChange(code || null)}
+      onOpenChange={(open) => {
+        if (!open) onBlur?.();
+      }}
+      disabled={disabled || isPending || isError}
+    >
+      <SelectTrigger id={id} className="w-full" aria-invalid={invalid || undefined} aria-describedby={describedBy}>
+        <SelectValue placeholder={shownPlaceholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((airport) => (
+          <SelectItem key={airport.iataCode} value={airport.iataCode}>
+            {airportLabel(airport)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
