@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ReportButton } from "@/components/blog/report-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,8 @@ function BlogDate({ value }: { value: string }) {
 }
 
 export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) {
-  const post = await readPost((await params).id);
+  const { id } = await params;
+  const post = await readPost(id);
   return (
     <PageContainer className="max-w-3xl">
       <Link href="/blog" className="text-sm text-primary hover:underline">Back to blog</Link>
@@ -88,7 +90,10 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) 
             ))}
           </ul>
         )}
-        <p className="text-sm text-muted-foreground">{post.likeCount} {post.likeCount === 1 ? "like" : "likes"}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{post.likeCount} {post.likeCount === 1 ? "like" : "likes"}</p>
+          <ReportButton targetType="post" targetId={id} />
+        </div>
       </article>
       <section className="mt-8 space-y-4 border-t border-border pt-6" aria-labelledby="blog-comments">
         <h2 id="blog-comments" className="text-2xl font-medium">Comments</h2>
@@ -100,6 +105,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) 
                   <AuthorName author={comment.author} /> · <BlogDate value={comment.createdAt} />
                 </p>
                 <p className="whitespace-pre-wrap wrap-break-word">{comment.body}</p>
+                <ReportButton targetType="comment" targetId={comment._id} />
               </li>
             ))}
           </ol>

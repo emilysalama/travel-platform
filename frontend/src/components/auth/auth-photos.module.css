@@ -1,0 +1,19 @@
+/* Crossfade for the auth page photos: 7 photos, each shown for 6s (42s loop), 1.5s fades. */
+.slide {
+  opacity: 0;
+  animation: crossfade 42s linear infinite;
+  animation-fill-mode: backwards;
+}
+
+@keyframes crossfade {
+  0% { opacity: 0; }
+  3.57% { opacity: 1; }
+  14.29% { opacity: 1; }
+  17.86% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+  .current { opacity: 1; }
+}

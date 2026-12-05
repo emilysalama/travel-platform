@@ -417,7 +417,11 @@ Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a s
 8. **Editor: Total budget** (`ITN-18`):
    - With entries in EUR and USD, the card shows the total, daily and transport subtotals, and each conversion with its rate and the rates' date. It refreshes after every add, edit or delete.
    - Type `EGP` and click **Convert**: everything is shown in EGP. `AB` shows a field error; `XYZ` shows "Unsupported currency code".
-9. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
+9. **Editor: Visibility** (`ITN-20`):
+   - The Visibility card at the top of the editor shows Private by default.
+   - Turn the switch on: toast "Itinerary is now public", and after a refresh it stays on. The itinerary page and the list show the **Public** badge.
+   - Turn it off again: the badge goes back to **Private**.
+10. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
 
 **Frontend checks** (from `frontend`):
 ```powershell
