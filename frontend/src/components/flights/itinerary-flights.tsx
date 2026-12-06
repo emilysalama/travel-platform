@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SearchIcon } from "lucide-react";
 
+import { AirportSelect } from "@/components/airline/airport-select";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState, FormAlert } from "@/components/common/error-state";
 import { ListSkeleton } from "@/components/common/loading";
@@ -182,19 +183,14 @@ export function ItineraryFlights({
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-1.5">
-                  <Label>Origin airport</Label>
-                  <Select value={originAirport} onValueChange={setOriginAirport}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose origin" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {airports.map((a) => (
-                        <SelectItem key={a.iataCode} value={a.iataCode}>
-                          {a.iataCode} — {a.city}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="itinerary-origin-airport">Origin airport</Label>
+                  <AirportSelect
+                    id="itinerary-origin-airport"
+                    value={originAirport || null}
+                    onChange={(code) => setOriginAirport(code ?? "")}
+                    placeholder="Choose origin"
+                    excludeCodes={destAirport ? [destAirport] : []}
+                  />
                 </div>
 
                 <div className="space-y-1.5">

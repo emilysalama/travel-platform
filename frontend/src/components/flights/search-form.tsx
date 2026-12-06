@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRightIcon, SearchIcon } from "lucide-react";
 
+import { AirportSelect } from "@/components/airline/airport-select";
 import { FormAlert } from "@/components/common/error-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { AirportOption, CabinClass } from "./types";
+import type { CabinClass } from "./types";
 
 export interface FlightSearchInitialValues {
   departureAirport: string;
@@ -41,10 +42,8 @@ const CABIN_OPTIONS: CabinClass[] = [
 ];
 
 export function FlightSearchForm({
-  airports,
   initial,
 }: {
-  airports: AirportOption[];
   initial: FlightSearchInitialValues;
 }) {
   const router = useRouter();
@@ -175,18 +174,13 @@ export function FlightSearchForm({
           <div className="grid gap-4 md:grid-cols-12">
             <div className="space-y-1.5 md:col-span-3">
               <Label htmlFor="from-airport">From</Label>
-              <Select value={departureAirport} onValueChange={setDepartureAirport}>
-                <SelectTrigger id="from-airport" className="w-full">
-                  <SelectValue placeholder="Departure airport" />
-                </SelectTrigger>
-                <SelectContent>
-                  {airports.map((a) => (
-                    <SelectItem key={a.iataCode} value={a.iataCode}>
-                      {a.iataCode} — {a.city} ({a.name})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AirportSelect
+                id="from-airport"
+                value={departureAirport || null}
+                onChange={(code) => setDepartureAirport(code ?? "")}
+                placeholder="Departure airport"
+                excludeCodes={arrivalAirport ? [arrivalAirport] : []}
+              />
             </div>
 
             <div className="flex items-end justify-center md:col-span-1">
@@ -203,18 +197,13 @@ export function FlightSearchForm({
 
             <div className="space-y-1.5 md:col-span-3">
               <Label htmlFor="to-airport">To</Label>
-              <Select value={arrivalAirport} onValueChange={setArrivalAirport}>
-                <SelectTrigger id="to-airport" className="w-full">
-                  <SelectValue placeholder="Arrival airport" />
-                </SelectTrigger>
-                <SelectContent>
-                  {airports.map((a) => (
-                    <SelectItem key={a.iataCode} value={a.iataCode}>
-                      {a.iataCode} — {a.city} ({a.name})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AirportSelect
+                id="to-airport"
+                value={arrivalAirport || null}
+                onChange={(code) => setArrivalAirport(code ?? "")}
+                placeholder="Arrival airport"
+                excludeCodes={departureAirport ? [departureAirport] : []}
+              />
             </div>
 
             <div className="space-y-1.5 md:col-span-2">

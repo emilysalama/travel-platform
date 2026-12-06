@@ -9,6 +9,7 @@ import { z } from "zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
 import { FormAlert } from "@/components/common/error-state";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -335,7 +336,7 @@ export function FlightBookingFlow({
                       </span>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      Extra bags: {p.extraBags} (${p.extraBaggageFee})
+                      Extra bags: {p.extraBags} ({formatMoney(p.extraBaggageFee, summary.currency)})
                     </span>
                   </li>
                 ))}
@@ -351,22 +352,16 @@ export function FlightBookingFlow({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Fare subtotal</span>
-                <span>
-                  {summary.currency} {summary.fareTotal.toFixed(2)}
-                </span>
+                <span>{formatMoney(summary.fareTotal, summary.currency)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Extra baggage subtotal</span>
-                <span>
-                  {summary.currency} {summary.baggageTotal.toFixed(2)}
-                </span>
+                <span>{formatMoney(summary.baggageTotal, summary.currency)}</span>
               </div>
               <Separator className="my-2" />
               <div className="flex justify-between text-base font-semibold">
                 <span>Total</span>
-                <span>
-                  {summary.currency} {summary.totalAmount.toFixed(2)}
-                </span>
+                <span>{formatMoney(summary.totalAmount, summary.currency)}</span>
               </div>
             </div>
           </CardContent>
@@ -451,8 +446,8 @@ export function FlightBookingFlow({
                     <div className="space-y-3 sm:col-span-2">
                       <Field data-invalid={Boolean(pErrors?.extraBags)}>
                         <FieldLabel>
-                          Extra bags (${outboundFlight.extraBagPrice}/bag, max {maxExtraBags}, up to{" "}
-                          {maxWeightKg} kg each)
+                          Extra bags ({formatMoney(outboundFlight.extraBagPrice)}/bag, max{" "}
+                          {maxExtraBags}, up to {maxWeightKg} kg each)
                         </FieldLabel>
                         <Input
                           type="number"

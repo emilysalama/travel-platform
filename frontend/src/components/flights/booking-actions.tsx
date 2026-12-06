@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DownloadIcon } from "lucide-react";
 
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { HoldCountdown } from "@/components/payments/hold-countdown";
+import { RefundPreviewDialog } from "@/components/payments/refund-preview-dialog";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api/client";
 import type { FlightBookingResponse } from "./types";
@@ -33,11 +34,17 @@ export function FlightBookingActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {booking.status === "Pending Payment" && (
-        <Button asChild>
-          <Link href={`/checkout/flight/${booking.id}`}>Complete payment</Link>
-        </Button>
+        <>
+          <Button asChild>
+            <Link href={`/checkout/flight/${booking.id}`}>Complete payment</Link>
+          </Button>
+          <HoldCountdown
+            expiresAt={booking.expiresAt}
+            onExpire={() => router.refresh()}
+          />
+        </>
       )}
 
       {booking.status === "Confirmed" && (
@@ -50,12 +57,12 @@ export function FlightBookingActions({
       )}
 
       {booking.status === "Confirmed" && isBeforeDeparture && (
-        <ConfirmDialog
+        <RefundPreviewDialog
           trigger={<Button variant="destructive">Cancel booking</Button>}
-          title={`Cancel booking ${booking.bookingReference}?`}
-          description={`Based on the airline's cancellation policy, you will receive a ${refundPercentage}% refund (${booking.currency} ${refundAmount.toFixed(2)}). This action cannot be undone.`}
-          confirmLabel="Confirm cancellation"
-          destructive
+          bookingReference={booking.bookingReference}
+          refundPercentage={refundPercentage}
+          refundAmount={refundAmount}
+          currency={booking.currency}
           onConfirm={handleCancel}
         />
       )}

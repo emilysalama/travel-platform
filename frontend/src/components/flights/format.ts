@@ -1,3 +1,4 @@
+import { formatAirportDateTime as formatSharedAirportDateTime } from "@/components/airline/airport-time";
 import type { AirportOption } from "./types";
 
 // GEN-06: flight times must be shown in each airport's local time zone.
@@ -29,13 +30,5 @@ export function formatAirportDateTime(
   iso: string,
   timeZone: string | undefined,
 ): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: safeTimeZone(timeZone),
-    timeZoneName: "short",
-  }).format(new Date(iso));
+  return formatSharedAirportDateTime(iso, safeTimeZone(timeZone));
 }
