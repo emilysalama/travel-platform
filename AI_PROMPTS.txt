@@ -1192,3 +1192,17 @@ Audit the PR #78 review fixes on origin/develop and integrate the newly merged s
 How the output was used:
 Replaced local airport dropdowns with Halla's searchable AirportSelect (with excludeCodes), delegated flight time formatting to airport-time.ts, wired BookingStatusBadge/RefundStatusBadge, live HoldCountdown, RefundPreviewDialog, and formatMoney across flight search, details, booking, and e-ticket pages, and aligned /flights/[id] cabin buttons with adults + children seat counts. Verified with tsc, eslint, next build, and backend Jest tests.
 ================================================
+
+================================================
+Date: 2026-12-07
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-25, ITN-21
+Prompt:
+Add a "Search hotels" link to /itineraries/[id]/hotels and a "View public page" link
+to /explore/itineraries/[id] (only for public itineraries) on my itinerary page.
+How the output was used:
+Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed with
+Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
+correctly for private and public itineraries.
+================================================
