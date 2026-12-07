@@ -1255,3 +1255,16 @@ frontend/src/app/explore/itineraries/page.tsx, and
 frontend/src/app/explore/itineraries/[id]/page.tsx (UTF-8 without BOM).
 Verified with next typegen, tsc --noEmit, and eslint, and tested in browser.
 ================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, GEN-01, ACC-17, GEN-07, ACC-15, ITN-21
+Prompt:
+Write the Member 6 Milestone 2 Frontend Test Flow section for README.md covering
+checkout, policies, refunds, notifications, admin bookings, audit log,
+providers, and public itineraries, matching Member 3 and Member 7 formatting.
+How the output was used:
+Added the Member 6 Frontend Test Flow steps under the Member 6 section of
+README.md (UTF-8 without BOM) and verified the diff only touches Member 6's
+documentation section.
+================================================

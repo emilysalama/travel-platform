@@ -348,6 +348,32 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 7. **Admin Booking Inspection (`ACC-17`):** Log in as Admin and call `GET /api/admin/bookings` (`type`, `status`, `from`, `to`, `page`).
 8. **Unit tests:** `npm test -- src/payments`.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (matching your `STRIPE_SECRET_KEY` Stripe test/sandbox account), keep `stripe listen` running as shown above, and start both `backend` (`:3000`) and `frontend` (`:3001`).
+
+1. **Checkout, Provider Policies & Stripe Payment (`/checkout/[type]/[id]`, `/checkout/success`)** (`PAY-01`, `PAY-02`, `PAY-04`, `GEN-06`):
+   - Log in as a traveler (`user`), hold a flight via `/flights` → `/flights/book` (e.g., `CAI → LHR` on `2026-12-10`, `TW 102`) or a hotel reservation, and land on `/checkout/flight/[id]` (or `/checkout/hotel/[id]`).
+   - Verify the `Pending Payment` badge, live 10-minute `HoldCountdown`, USD summary, and airport local departure/arrival times (`GEN-06`).
+   - Confirm the Stripe payment form stays locked until the **Provider Policies** checkbox is ticked and **Accept Policies & Continue to Payment** is clicked (`PAY-02`).
+   - Test a declined card (`4000 0000 0000 0002`) to verify the error alert and **Retry payment**, then pay with `4242 4242 4242 4242` (`12/30`, `123`). Confirm webhook verification lands on `/checkout/success` with `Confirmed` status and booking reference (`PAY-01`, `PAY-04`).
+2. **Refund Details (`/checkout/refunds/[id]`)** (`PAY-03`):
+   - Cancel a `Confirmed` booking using `RefundPreviewDialog` (`GEN-03`), then open `/checkout/refunds/[id]` (or the **View details** link from the refund notification) to inspect refund amount, currency, reason, and status (`Pending`, `Refunded`, `Failed`).
+3. **In-App Notifications (Header Bell & `/notifications`)** (`GEN-01`, `ACC-06`):
+   - Confirm the header `NotificationBell` displays the unread count badge (polled with `{ noRefresh: true }`).
+   - Open `/notifications`, check pagination (10 per page) and **View details** links, and click **Mark as read** to verify the notification updates and the header badge count decrements immediately.
+4. **Admin: All Bookings (`/admin/bookings`)** (`ACC-17`, `GEN-02`, `GEN-04`, `GEN-05`):
+   - Log in as `Platform Admin` and open **Admin → Bookings**.
+   - Filter by `type` (`flight` | `hotel`), `status`, and `from`/`to` dates (entering `from > to` shows an inline error), test **Reset**, and verify pagination (10 per page).
+5. **Admin: Audit Log (`/admin/audit-log`)** (`GEN-07`, `GEN-04`, `GEN-05`):
+   - Open **Admin → Audit log**, filter by `action` and `targetType`, test empty state + **Clear filters**, and click **View** on any entry to inspect the full JSON details dialog.
+6. **Admin: Providers (`/admin/providers`)** (`ACC-15`, `GEN-03`, `GEN-04`, `GEN-05`):
+   - Open **Admin → Providers**, filter/search discovered airlines and hotels (or enter a provider ID), and click **Deactivate** / **Reactivate** with `ConfirmDialog` confirmation. Verify status updates and a corresponding entry appears in `/admin/audit-log`. *(Remember to reactivate test providers after testing.)*
+7. **Public Itineraries (`/explore/itineraries`, `/explore/itineraries/[id]`)** (`ITN-21`, `GEN-09`, `ACC-10`):
+   - Browse `/explore/itineraries` as a guest or signed-in user, search by keyword and exact country, and open a public itinerary (`/explore/itineraries/[id]`, ISR with `revalidate = 60`).
+   - Verify city route, days, activities, and SEO page title.
+   - As a guest, clicking **Clone itinerary** or **Report** redirects to `/login` (`ACC-10`). As a signed-in traveler, **Clone itinerary** creates an independent **Private** copy under `/itineraries/[newId]` with original-author attribution, and **Report** submits an itinerary report (`GEN-09`).
+
 ### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
 
 **Itineraries (ITN-01, ITN-03)**
