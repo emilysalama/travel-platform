@@ -1,0 +1,136 @@
+// Hotel page (HTL-02) with available rooms (HTL-15). Dynamic SSR (PDF section 9): the rooms depend on
+// the dates in the URL. Public; the booking step needs a login (ACC-10).
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { StarIcon } from "lucide-react";
+import Image from "next/image";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { PageContainer, PageHeader } from "@/components/common/page";
+import { StayDatesForm } from "@/components/hotel/stay-dates-form";
+import { RoomPicker } from "@/components/hotel/room-picker";
+import type { AvailableRoom, HotelDetailsResponse } from "@/components/hotel/types";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApiError } from "@/lib/api";
+import { serverFetch } from "@/lib/api/server";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+async function loadHotel(id: string) {
+  try {
+    return await serverFetch<HotelDetailsResponse>(`/hotels/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const { hotel: h } = await serverFetch<HotelDetailsResponse>(`/hotels/${id}`);
+    return { title: h.name, description: (h.description ?? `${h.name}, ${h.city}, ${h.country}`).slice(0, 160) };
+  } catch {
+    return { title: "Hotel" };
+  }
+}
+
+export default async function HotelPage({ params, searchParams }: Props) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const stay = { checkIn: one(sp.checkIn), checkOut: one(sp.checkOut), guests: one(sp.guests) || "2", rooms: one(sp.rooms) || "1" };
+  const hasDates = Boolean(stay.checkIn && stay.checkOut);
+
+  // The response also carries the policies (null when the hotel has none yet)
+  const { hotel, policies } = await loadHotel(id);
+
+  let rooms: AvailableRoom[] = [];
+  let roomsError: unknown = null;
+  if (hasDates) {
+    try {
+      const res = await serverFetch<AvailableRoom[] | { data?: AvailableRoom[]; rooms?: AvailableRoom[] }>(
+        `/hotels/${id}/rooms/available`,
+        { query: { checkIn: stay.checkIn, checkOut: stay.checkOut } },
+      );
+      rooms = Array.isArray(res) ? res : (res.data ?? res.rooms ?? []);
+    } catch (e) {
+      roomsError = e;
+    }
+  }
+
+  return (
+    <PageContainer className="space-y-8">
+      <PageHeader title={hotel.name} description={`${hotel.address}, ${hotel.city}, ${hotel.country} · ${hotel.starClass}-star`} />
+
+      {hotel.photos && hotel.photos.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {hotel.photos.slice(0, 3).map((url, i) => (
+            <div key={url} className="relative aspect-video overflow-hidden rounded-xl bg-muted">
+              <Image src={url} alt={`${hotel.name} photo ${i + 1}`} fill unoptimized sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="space-y-4 md:col-span-2">
+          {hotel.averageRating != null ? (
+            <Badge variant="secondary" className="gap-1">
+              <StarIcon className="size-3" />
+              {hotel.averageRating.toFixed(1)} ({hotel.ratingCount ?? 0} ratings)
+            </Badge>
+          ) : (
+            <Badge variant="outline">No ratings yet</Badge>
+          )}
+          {hotel.description && <p className="text-muted-foreground">{hotel.description}</p>}
+          {hotel.amenities && hotel.amenities.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {hotel.amenities.map((a) => <Badge key={a} variant="outline">{a}</Badge>)}
+            </div>
+          )}
+        </div>
+
+        <Card>
+          <CardHeader><CardTitle>Policies</CardTitle></CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p>Check-in {policies?.checkInTime ?? "not set"} · Check-out {policies?.checkOutTime ?? "not set"}</p>
+            {policies?.cancellationTiers && policies.cancellationTiers.length > 0 ? (
+              <ul className="space-y-1 text-muted-foreground">
+                {[...policies.cancellationTiers]
+                  .sort((a, b) => (b.daysBefore ?? b.daysBeforeDeparture ?? 0) - (a.daysBefore ?? a.daysBeforeDeparture ?? 0))
+                  .map((t, i) => (
+                    <li key={i}>{t.daysBefore ?? t.daysBeforeDeparture}+ days before check-in: {t.refundPercentage}% refund</li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground">No cancellation refund tiers are set, so cancellations get no refund.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <section aria-labelledby="rooms-heading" className="space-y-4">
+        <h2 id="rooms-heading" className="text-2xl font-medium">Available rooms</h2>
+        {!hasDates ? (
+          <>
+            <p className="text-muted-foreground">Choose your dates to see which rooms are free.</p>
+            <StayDatesForm guests={stay.guests} rooms={stay.rooms} />
+          </>
+        ) : roomsError ? (
+          <ErrorState title="Could not load rooms" error={roomsError} />
+        ) : rooms.length === 0 ? (
+          <EmptyState title="No rooms available" description="Every room is taken or blocked for these dates. Try other dates." />
+        ) : (
+          <RoomPicker hotelId={id} rooms={rooms} stay={stay} />
+        )}
+      </section>
+
+      {/* HTL-24: Mariam's reviews list goes here, e.g. <HotelReviews hotelId={id} /> (agree on the props with her) */}
+      <section id="reviews" aria-labelledby="reviews-heading">
+        <h2 id="reviews-heading" className="text-2xl font-medium">Reviews</h2>
+      </section>
+    </PageContainer>
+  );
+}
