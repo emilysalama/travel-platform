@@ -1376,3 +1376,26 @@ Verified Next.js route generation, TypeScript, ESLint, and the
 production build. All technical checks passed with one unrelated
 Flights lint warning.
 ================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-03, HTL-05, HTL-06
+Prompt:
+Build the Hotel Room Management frontend in Next.js and TypeScript
+using the existing NestJS hotel room endpoints. Display all rooms
+belonging to the assigned hotel with their names, types, number of
+beds, maximum occupancy, nightly prices, and active status. Implement
+room creation and editing with form validation matching CreateRoomDto
+and UpdateRoomDto. Add deactivation, reactivation, and deletion with
+confirmation dialogs. Handle backend errors and authorization
+restrictions while reusing the team's existing shared components.
+How the output was used:
+Implemented /dashboard/hotel/rooms/page.tsx and
+components/hotel/rooms-manager.tsx. Connected the frontend to the
+existing GET, POST, PATCH, and DELETE hotel room endpoints.
+Used the assigned hotel moderator session to determine the hotel ID.
+Reused apiFetch, applyApiErrors, and ConfirmDialog. Tested room
+creation using a hotel moderator account. Verified Next.js route
+generation, TypeScript, ESLint, and the production build.
+All checks passed, with one unrelated Flights lint warning.
+================================================
