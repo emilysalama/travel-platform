@@ -1,9 +1,10 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
-import type { FlightBookingResponse } from "@/components/flights/types";
+import { airportTimeZone, formatAirportDateTime } from "@/components/flights/format";
+import type { AirportOption, FlightBookingResponse } from "@/components/flights/types";
 import { BookingStatusBadge } from "@/components/payments/booking-status-badge";
 import { CheckoutClient, type CheckoutBookingSummary } from "@/components/payments/checkout-client";
 import { formatMoney, PLATFORM_CURRENCY } from "@/components/payments/money";
@@ -14,7 +15,7 @@ import type {
 } from "@/components/payments/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { serverFetch } from "@/lib/api/server";
+import { publicFetch, serverFetch } from "@/lib/api/server";
 import { ApiError } from "@/lib/api/shared";
 
 export const metadata: Metadata = {
@@ -29,7 +30,10 @@ function formatDate(iso: string) {
   });
 }
 
-function buildFlightSummary(booking: FlightBookingResponse): CheckoutBookingSummary {
+function buildFlightSummary(
+  booking: FlightBookingResponse,
+  airports: AirportOption[],
+): CheckoutBookingSummary {
   return {
     bookingType: "flight",
     bookingId: booking.id,
@@ -38,12 +42,20 @@ function buildFlightSummary(booking: FlightBookingResponse): CheckoutBookingSumm
     expiresAt: booking.expiresAt,
     title: booking.isRoundTrip ? "Round-Trip Flight Booking" : "One-Way Flight Booking",
     subtitle: `${booking.passengers.length} passenger(s) · ${booking.totalSeats} seat(s)`,
-    items: booking.segments.map((seg, i) => ({
-      label: `${i === 0 ? "Outbound" : "Return"}: ${seg.departureAirport} → ${seg.arrivalAirport}`,
-      detail: `${seg.airlineName} ${seg.flightNumber} · ${seg.cabinClass} · ${new Date(
+    items: booking.segments.map((seg, i) => {
+      const depLocal = formatAirportDateTime(
         seg.departureTime,
-      ).toLocaleString()}`,
-    })),
+        airportTimeZone(airports, seg.departureAirport),
+      );
+      const arrLocal = formatAirportDateTime(
+        seg.arrivalTime,
+        airportTimeZone(airports, seg.arrivalAirport),
+      );
+      return {
+        label: `${i === 0 ? "Outbound" : "Return"}: ${seg.departureAirport} → ${seg.arrivalAirport}`,
+        detail: `${seg.airlineName} ${seg.flightNumber} · ${seg.cabinClass} · ${depLocal} → ${arrLocal}`,
+      };
+    }),
     breakdown: [
       { label: "Flight fares", amount: booking.fareTotal },
       ...(booking.baggageTotal > 0
@@ -104,11 +116,12 @@ export default async function CheckoutPage({
 
   try {
     if (bookingType === "flight") {
-      const [booking, pol] = await Promise.all([
+      const [booking, pol, airports] = await Promise.all([
         serverFetch<FlightBookingResponse>(`/flight-bookings/${id}`),
         serverFetch<BookingPoliciesResponse>(`/bookings/flight/${id}/policies`),
+        publicFetch<AirportOption[]>("/airports", { revalidate: 3600 }).catch(() => []),
       ]);
-      summary = buildFlightSummary(booking);
+      summary = buildFlightSummary(booking, airports);
       policies = pol;
     } else {
       const [booking, pol] = await Promise.all([

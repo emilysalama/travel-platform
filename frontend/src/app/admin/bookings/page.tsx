@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { AdminBookingsView } from "@/components/admin/admin-bookings-view";
 import type { AdminBookingsResponse } from "@/components/admin/bookings-types";
 import { ErrorState } from "@/components/common/error-state";

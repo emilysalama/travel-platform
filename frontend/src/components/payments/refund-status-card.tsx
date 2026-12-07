@@ -1,4 +1,4 @@
-﻿import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RefundStatusBadge } from "./booking-status-badge";
 import { formatMoney } from "./money";
 import type { RefundDetailsResponse } from "./types";

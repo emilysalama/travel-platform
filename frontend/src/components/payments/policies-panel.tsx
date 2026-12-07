@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { CheckCircle2Icon, ShieldCheckIcon } from "lucide-react";
