@@ -80,12 +80,5 @@ export function isEditableFlight(flight: Pick<FlightDetails, "status" | "departu
   return flight.status === "Scheduled" && new Date(flight.departureTimeUtc).getTime() > Date.now();
 }
 
-/** Prices are stored in the platform currency (PLATFORM_CURRENCY in the payments module). */
-export const PLATFORM_CURRENCY = "USD";
-
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: PLATFORM_CURRENCY });
-
-// TODO: swap to the shared money formatter (Abdelrahman) when it lands in develop.
-export function formatMoney(amount: number): string {
-  return money.format(amount);
-}
+/** Prices are stored in the platform currency; the shared payments module owns the constant and formatter. */
+export { PLATFORM_CURRENCY, formatMoney } from "@/components/payments/money";
