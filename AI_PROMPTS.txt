@@ -1428,3 +1428,44 @@ Verified Next.js route generation, TypeScript, ESLint, and the
 production build. All checks passed with one unrelated warning
 in the Flights component.
 ================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-22, HTL-23, HTL-24
+Prompt:
+Implement the hotel reservations and reviews frontend using Next.js,
+TypeScript, and the existing NestJS APIs. Create a read-only hotel
+reservations dashboard restricted to the assigned hotel moderator.
+Display guests, reservation references, booking statuses, dates,
+rooms, prices, and reservation counts.
+Implement a public hotel reviews component displaying reviewer names,
+ratings, optional comments, average rating, rating count, and
+pagination. Integrate it into the existing public hotel details page
+without changing unrelated booking functionality.
+Implement guest review management for completed hotel reservations.
+Allow the reservation owner to create a review with a 1-5 star rating
+and an optional comment of up to 1,000 characters. Support editing
+and deleting the guest's own review. Check for existing reviews,
+prevent duplicate submissions, handle authorization and API errors,
+and reuse the application's authentication and API helpers.
+How the output was used:
+Created the hotel moderator reservations dashboard at
+/dashboard/hotel/reservations using the authenticated moderator's
+assigned hotel ID and the existing reservations API.
+Created a reusable HotelReviews component and integrated it into
+the existing public hotel details page, preserving booking functionality.
+Created guest review management pages at /my-hotel-reviews and
+/my-hotel-reviews/[bookingId], together with the HotelReviewForm
+component. Integrated the existing POST, PATCH, DELETE, and GET
+review endpoints and enforced client-side rating and comment validation.
+Verified hotel reservations using real backend data, including guest
+names, reservation statuses, stay dates, rooms, and prices.
+Verified the public hotel reviews empty state and the guest
+reservation list empty state in the browser.
+Next.js route generation, TypeScript, ESLint, and production build
+completed successfully. ESLint reported zero errors and one unrelated
+warning in the Flights component.
+Full create, edit, and delete review integration testing remains
+pending because the available guest test account has no completed
+hotel reservation.
+================================================
