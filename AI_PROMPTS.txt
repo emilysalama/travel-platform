@@ -1311,6 +1311,94 @@ the response field name (_id) against a real 201 response, confirmed the role
 name ("user") in session.ts, and tested validation, the successful hold and
 the 409 case in the browser.
 ================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-12
+Prompt:
+Build the public blog author page using the shared itinerary card.
+How the output was used:
+Checked the author endpoint's join date, paginated lists and countries array.
+Used the Nile UI and anonymous fetching, with 60-second revalidation for the
+profile and archive pages. Manual checks remain in frontend testing.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
+Prompt:
+Build My Posts and the blog editor using the existing Nile theme.
+How the output was used:
+Checked blog DTOs, the own-post summary and auth helpers. Added a guarded
+list and editor using shared UI and ImageUploader, plus an owner-scoped
+read endpoint for drafts. Checked the feature with route type generation,
+TypeScript, targeted lint and the backend build. Manual flows remain pending.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt:
+Add likes and comment actions to post detail and commit the feature.
+How the output was used:
+Checked the like mutation responses, optional cookie authentication, and
+comment ownership endpoints. Added viewer-specific liked state and client
+controls for likes and comment creation, editing and confirmed deletion.
+Next.js route type generation, TypeScript, targeted ESLint and the backend
+build passed. Manual checks remain in the frontend testing chat.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-04, HTL-08
+Prompt:
+Implement the Hotel Room Availability Management frontend in Next.js
+and TypeScript using the existing NestJS hotel availability endpoints.
+Allow assigned hotel moderators to view availability and overlapping
+reservations within a selected date range. Display rooms separately
+with their availability ranges, statuses, and reservation periods.
+Implement creation, editing, and deletion of availability ranges,
+supporting Available and Blocked statuses. Validate date ranges,
+respect exclusive end dates, handle overlapping range conflicts,
+and use confirmation dialogs before deletion. Reuse the existing
+authentication guards, API helpers, and shared frontend components.
+How the output was used:
+Created /dashboard/hotel/availability/page.tsx and
+components/hotel/availability-manager.tsx. Integrated GET, POST,
+PATCH, and DELETE availability endpoints. Used the authenticated
+hotel moderator's assigned provider ID and the backend response
+structure containing room availability ranges and reservations.
+Tested loading existing availability, date filtering, creating
+an availability range, editing its status to Blocked, rejection
+of overlapping dates, deletion confirmation, and successful
+deletion of a disposable test range.
+Verified Next.js route generation, TypeScript, ESLint, and the
+production build. All technical checks passed with one unrelated
+Flights lint warning.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-03, HTL-05, HTL-06
+Prompt:
+Build the Hotel Room Management frontend in Next.js and TypeScript
+using the existing NestJS hotel room endpoints. Display all rooms
+belonging to the assigned hotel with their names, types, number of
+beds, maximum occupancy, nightly prices, and active status. Implement
+room creation and editing with form validation matching CreateRoomDto
+and UpdateRoomDto. Add deactivation, reactivation, and deletion with
+confirmation dialogs. Handle backend errors and authorization
+restrictions while reusing the team's existing shared components.
+How the output was used:
+Implemented /dashboard/hotel/rooms/page.tsx and
+components/hotel/rooms-manager.tsx. Connected the frontend to the
+existing GET, POST, PATCH, and DELETE hotel room endpoints.
+Used the assigned hotel moderator session to determine the hotel ID.
+Reused apiFetch, applyApiErrors, and ConfirmDialog. Tested room
+creation using a hotel moderator account. Verified Next.js route
+generation, TypeScript, ESLint, and the production build.
+All checks passed, with one unrelated Flights lint warning.
+================================================
 Date: 2026-12-07
 Student: Mariam Ahmed
 Tool: ChatGPT

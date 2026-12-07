@@ -3,14 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ReportButton } from "@/components/blog/report-button";
-import { EmptyState } from "@/components/common/empty-state";
+import { PostDiscussion, type PostComment } from "@/components/blog/post-discussion";
 import { PageContainer } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
 import { ApiError } from "@/lib/api";
 import { publicFetch } from "@/lib/api/server";
 
 type Author = { _id?: string; name: string };
-type Comment = { _id: string; author: Author; body: string; createdAt: string };
 type Post = {
   title: string;
   author: Author;
@@ -19,7 +18,7 @@ type Post = {
   tags: string[];
   images: string[];
   likeCount: number;
-  comments: Comment[];
+  comments: PostComment[];
 };
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
@@ -90,27 +89,9 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) 
             ))}
           </ul>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{post.likeCount} {post.likeCount === 1 ? "like" : "likes"}</p>
-          <ReportButton targetType="post" targetId={id} />
-        </div>
+        <ReportButton targetType="post" targetId={id} />
       </article>
-      <section className="mt-8 space-y-4 border-t border-border pt-6" aria-labelledby="blog-comments">
-        <h2 id="blog-comments" className="text-2xl font-medium">Comments</h2>
-        {post.comments.length ? (
-          <ol className="divide-y divide-border">
-            {post.comments.map((comment) => (
-              <li key={comment._id} className="space-y-2 py-3">
-                <p className="text-sm text-muted-foreground">
-                  <AuthorName author={comment.author} /> · <BlogDate value={comment.createdAt} />
-                </p>
-                <p className="whitespace-pre-wrap wrap-break-word">{comment.body}</p>
-                <ReportButton targetType="comment" targetId={comment._id} />
-              </li>
-            ))}
-          </ol>
-        ) : <EmptyState title="No comments yet" />}
-      </section>
+      <PostDiscussion key={id} postId={id} initialComments={post.comments} initialLikeCount={post.likeCount} />
     </PageContainer>
   );
 }
