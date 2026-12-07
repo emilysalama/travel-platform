@@ -29,6 +29,7 @@ export const ROLE_AREA: Partial<Record<Role, NavItem>> = {
 export const USER_MENU: NavItem[] = [
   { label: "My flight bookings", href: "/bookings/flights", roles: ["user"] }, // M3
   { label: "My hotel reservations", href: "/bookings/hotels", roles: ["user"] }, // M5
+  { label: "My hotel reviews", href: "/my-hotel-reviews", roles: ["user"] }, // M4 Mariam
   { label: "My itineraries", href: "/itineraries", roles: ["user"] }, // M7 Arwa
   { label: "My posts", href: "/blog/mine", roles: ["user"] }, // M8
   { label: "Notifications", href: "/notifications" }, // M6
@@ -76,6 +77,7 @@ export const HOTEL_NAV: NavItem[] = [
 // /itineraries/new, /itineraries/[id], /itineraries/[id]/edit ........... M7
 // /blog/[id], /blog/authors/[id], /blog/new, /blog/[id]/edit ............ M8
 // /dashboard/airline/flights/[id] ....................................... M2
+// /my-hotel-reviews/[bookingId] ......................................... M4
 
 export function visibleTo(items: NavItem[], role: Role | null): NavItem[] {
   return items.filter((i) => !i.roles || (role !== null && i.roles.includes(role)));
