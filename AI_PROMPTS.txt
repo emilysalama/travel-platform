@@ -1311,3 +1311,14 @@ the response field name (_id) against a real 201 response, confirmed the role
 name ("user") in session.ts, and tested validation, the successful hold and
 the 409 case in the browser.
 ================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-12
+Prompt:
+Build the public blog author page using the shared itinerary card.
+How the output was used:
+Checked the author endpoint's join date, paginated lists and countries array.
+Used the Nile UI and anonymous fetching, with 60-second revalidation for the
+profile and archive pages. Manual checks remain in frontend testing.
+================================================
