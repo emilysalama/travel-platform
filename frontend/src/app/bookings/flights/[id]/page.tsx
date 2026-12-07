@@ -15,6 +15,11 @@ import type {
   FlightBookingResponse,
   FlightResultItem,
 } from "@/components/flights/types";
+import {
+  BookingStatusBadge,
+  RefundStatusBadge,
+} from "@/components/payments/booking-status-badge";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,15 +38,6 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Flight Booking Details",
 };
-
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-});
 
 async function loadCancellationPreview(booking: FlightBookingResponse) {
   let cancellationPolicy: CancellationTier[] = [];
@@ -121,13 +117,8 @@ export default async function FlightBookingDetailPage({
         title={
           <span className="flex flex-wrap items-center gap-2">
             Booking {booking.bookingReference}
-            <Badge>{booking.status}</Badge>
+            <BookingStatusBadge status={booking.status} />
           </span>
-        }
-        description={
-          booking.status === "Pending Payment"
-            ? `Hold expires at ${dateFormatter.format(new Date(booking.expiresAt))} UTC`
-            : undefined
         }
         actions={
           <Button asChild variant="outline">
@@ -179,7 +170,7 @@ export default async function FlightBookingDetailPage({
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Seat price: {booking.currency} {seg.seatPrice}
+                  Seat price: {formatMoney(seg.seatPrice, booking.currency)}
                 </p>
               </div>
             </div>
@@ -209,7 +200,7 @@ export default async function FlightBookingDetailPage({
               <div className="text-right text-xs text-muted-foreground">
                 <p>Extra bags: {p.extraBags}</p>
                 <p>
-                  Baggage fee: {booking.currency} {p.extraBaggageFee.toFixed(2)}
+                  Baggage fee: {formatMoney(p.extraBaggageFee, booking.currency)}
                 </p>
               </div>
             </div>
@@ -224,31 +215,27 @@ export default async function FlightBookingDetailPage({
         <CardContent className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Fare subtotal</span>
-            <span>
-              {booking.currency} {booking.fareTotal.toFixed(2)}
-            </span>
+            <span>{formatMoney(booking.fareTotal, booking.currency)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Extra baggage subtotal</span>
-            <span>
-              {booking.currency} {booking.baggageTotal.toFixed(2)}
-            </span>
+            <span>{formatMoney(booking.baggageTotal, booking.currency)}</span>
           </div>
           <Separator />
           <div className="flex justify-between text-base font-semibold">
             <span>Total</span>
-            <span>
-              {booking.currency} {booking.totalAmount.toFixed(2)}
-            </span>
+            <span>{formatMoney(booking.totalAmount, booking.currency)}</span>
           </div>
 
           {booking.cancellation && (
             <div className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium">Cancellation Details</p>
-              <p className="text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium">Cancellation Details</p>
+                <RefundStatusBadge status={booking.cancellation.refundStatus} />
+              </div>
+              <p className="mt-1 text-muted-foreground">
                 Refund: {booking.cancellation.refundPercentage}% (
-                {booking.currency} {booking.cancellation.refundAmount.toFixed(2)}) · Status:{" "}
-                {booking.cancellation.refundStatus}
+                {formatMoney(booking.cancellation.refundAmount, booking.currency)})
               </p>
             </div>
           )}

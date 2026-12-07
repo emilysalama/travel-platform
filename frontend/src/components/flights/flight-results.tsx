@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LuggageIcon, PlaneIcon } from "lucide-react";
 
 import { EmptyState } from "@/components/common/empty-state";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,7 +98,7 @@ export function FlightResults({
 
                 <div className="text-right">
                   {lowestPrice !== null && (
-                    <p className="text-lg font-semibold">From ${lowestPrice}</p>
+                    <p className="text-lg font-semibold">From {formatMoney(lowestPrice)}</p>
                   )}
                   <Badge variant="secondary">{flight.duration}</Badge>
                 </div>
@@ -136,7 +137,7 @@ export function FlightResults({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium">{cabin.cabinClass}</span>
-                          <span className="font-semibold">${cabin.price}</span>
+                          <span className="font-semibold">{formatMoney(cabin.price)}</span>
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {soldOut
@@ -193,7 +194,7 @@ export function FlightResults({
 
             <CardFooter className="justify-between gap-2">
               <span className="text-xs text-muted-foreground">
-                Extra bag: ${flight.extraBagPrice} (max {flight.maxExtraBagsPerPassenger}/pax)
+                Extra bag: {formatMoney(flight.extraBagPrice)} (max {flight.maxExtraBagsPerPassenger}/pax)
               </span>
               <Button asChild variant="outline" size="sm">
                 <Link href={detailsHref(flight)}>View flight details</Link>

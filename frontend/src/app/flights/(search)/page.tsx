@@ -13,7 +13,6 @@ import {
   type FlightSearchInitialValues,
 } from "@/components/flights/search-form";
 import type {
-  AirportOption,
   CabinClass,
   FlightResultItem,
   PaginatedResponse,
@@ -90,14 +89,6 @@ export default async function FlightsSearchPage({
     sortOrder,
   };
 
-  let airports: AirportOption[] = [];
-  let airportsError: unknown = null;
-  try {
-    airports = await publicFetch<AirportOption[]>("/airports", { revalidate: 3600 });
-  } catch (err) {
-    airportsError = err;
-  }
-
   const hasSearch = Boolean(departureAirport && arrivalAirport && departureDate);
   let searchResult:
     | PaginatedResponse<FlightResultItem>
@@ -141,11 +132,7 @@ export default async function FlightsSearchPage({
         description="Find one-way and round-trip flights with real-time seat availability."
       />
 
-      {airportsError ? (
-        <ErrorState title="Could not load airports" error={airportsError} />
-      ) : (
-        <FlightSearchForm airports={airports} initial={initial} />
-      )}
+      <FlightSearchForm initial={initial} />
 
       {!hasSearch ? (
         <EmptyState

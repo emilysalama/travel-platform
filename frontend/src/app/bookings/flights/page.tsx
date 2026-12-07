@@ -14,6 +14,8 @@ import type {
   AirportOption,
   FlightBookingResponse,
 } from "@/components/flights/types";
+import { BookingStatusBadge } from "@/components/payments/booking-status-badge";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,12 +42,6 @@ function parseCategory(raw: string | string[] | undefined): Category {
   const val = Array.isArray(raw) ? raw[0] : raw;
   if (val === "past" || val === "cancelled") return val;
   return "upcoming";
-}
-
-function statusVariant(status: FlightBookingResponse["status"]) {
-  if (status === "Confirmed" || status === "Completed") return "default" as const;
-  if (status === "Cancelled" || status === "Expired") return "destructive" as const;
-  return "secondary" as const;
 }
 
 export default async function MyFlightBookingsPage({
@@ -146,15 +142,13 @@ export default async function MyFlightBookingsPage({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
                         <span>{booking.bookingReference}</span>
-                        <Badge variant={statusVariant(booking.status)}>
-                          {booking.status}
-                        </Badge>
+                        <BookingStatusBadge status={booking.status} />
                         {booking.isRoundTrip && (
                           <Badge variant="outline">Round-trip</Badge>
                         )}
                       </CardTitle>
                       <span className="font-semibold">
-                        {booking.currency} {booking.totalAmount.toFixed(2)}
+                        {formatMoney(booking.totalAmount, booking.currency)}
                       </span>
                     </div>
                     {outbound && (

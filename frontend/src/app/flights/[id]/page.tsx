@@ -6,6 +6,7 @@ import { LuggageIcon, ShieldCheckIcon } from "lucide-react";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import type { FlightResultItem } from "@/components/flights/types";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -93,6 +94,7 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
     (a, b) => b.daysBeforeDeparture - a.daysBeforeDeparture,
   );
   const isBookable = flight.status === "Scheduled";
+  const requiredSeats = adults + childrenCount;
 
   return (
     <PageContainer className="space-y-6">
@@ -165,11 +167,13 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
             </TableHeader>
             <TableBody>
               {flight.cabins.map((cabin) => {
-                const canBook = isBookable && cabin.availableSeats > 0;
+                const soldOut = cabin.availableSeats <= 0;
+                const notEnoughSeats = !soldOut && cabin.availableSeats < requiredSeats;
+                const canBook = isBookable && !soldOut && !notEnoughSeats;
                 return (
                   <TableRow key={cabin.cabinClass}>
                     <TableCell className="font-medium">{cabin.cabinClass}</TableCell>
-                    <TableCell>${cabin.price}</TableCell>
+                    <TableCell>{formatMoney(cabin.price)}</TableCell>
                     <TableCell>
                       {cabin.availableSeats} / {cabin.totalSeats}
                     </TableCell>
@@ -187,7 +191,11 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
                         </Button>
                       ) : (
                         <Button size="sm" disabled>
-                          {isBookable ? "Sold out" : flight.status}
+                          {!isBookable
+                            ? flight.status
+                            : soldOut
+                              ? "Sold out"
+                              : `Need ${requiredSeats} seats`}
                         </Button>
                       )}
                     </TableCell>
@@ -210,7 +218,7 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
           <CardContent className="space-y-2 text-sm">
             <p>
               <span className="text-muted-foreground">Price per extra bag: </span>
-              <span className="font-medium">${flight.extraBagPrice}</span>
+              <span className="font-medium">{formatMoney(flight.extraBagPrice)}</span>
             </p>
             <p>
               <span className="text-muted-foreground">Max extra bags per passenger: </span>

@@ -1183,3 +1183,12 @@ Emily merged Abdelrahman's shared payments components. Replace my placeholder Bo
 How the output was used:
 Deleted my placeholder BookingStatusBadge; the flight bookings table now uses the shared badge (the booking status type matches its BookingStatus union). flight-types.ts re-exports PLATFORM_CURRENCY and formatMoney from components/payments/money, so the cabins table, the manage page and the price labels use the shared formatter without touching other files. Ran tsc, lint and the production build.
 ================================================
+Date: 2026-12-06
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: FLT-11, FLT-17, FLT-25, FLT-26, ITN-26, GEN-06, GEN-17
+Prompt:
+Audit the PR #78 review fixes on origin/develop and integrate the newly merged shared components from Halla (AirportSelect, airport-time) and Abdelrahman (BookingStatusBadge, RefundStatusBadge, HoldCountdown, RefundPreviewDialog, formatMoney) across the flights and flight bookings pages, plus align /flights/[id] cabin availability with requiredSeats.
+How the output was used:
+Replaced local airport dropdowns with Halla's searchable AirportSelect (with excludeCodes), delegated flight time formatting to airport-time.ts, wired BookingStatusBadge/RefundStatusBadge, live HoldCountdown, RefundPreviewDialog, and formatMoney across flight search, details, booking, and e-ticket pages, and aligned /flights/[id] cabin buttons with adults + children seat counts. Verified with tsc, eslint, next build, and backend Jest tests.
+================================================

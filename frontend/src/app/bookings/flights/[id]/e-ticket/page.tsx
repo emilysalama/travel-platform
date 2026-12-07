@@ -13,6 +13,7 @@ import type {
   AirportOption,
   FlightETicketResponse,
 } from "@/components/flights/types";
+import { BookingStatusBadge } from "@/components/payments/booking-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,7 +105,7 @@ export default async function FlightETicketPage({
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             Electronic Ticket
-            <Badge>{ticket.status}</Badge>
+            <BookingStatusBadge status={ticket.status} />
           </CardTitle>
           <CardDescription>
             Present this e-ticket with a valid passport or national ID at check-in.
