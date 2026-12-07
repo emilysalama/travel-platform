@@ -9,7 +9,8 @@ export interface HotelSearchItem {
   photos?: string[];
   averageRating?: number | null;
   ratingCount?: number;
-  startingPricePerNight?: number; // price of the cheapest free room
+  pricePerNight?: number; // price of the cheapest free room
+  availableRooms?: number; // price of the cheapest free room
 }
 
 export interface HotelSearchResponse {

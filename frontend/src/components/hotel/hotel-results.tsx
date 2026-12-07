@@ -42,9 +42,9 @@ export function HotelResults({ hotels, stay }: { hotels: HotelSearchItem[]; stay
                   )}
                 </div>
                 <div className="flex items-end justify-between gap-3">
-                  {h.startingPricePerNight != null && (
+                  {h.pricePerNight != null && (
                     <p className="text-sm text-muted-foreground">
-                      from <span className="text-lg font-medium text-foreground">{money(h.startingPricePerNight)}</span> / night
+                      from <span className="text-lg font-medium text-foreground">{money(h.pricePerNight)}</span> / night
                     </p>
                   )}
                   <Link
