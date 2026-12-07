@@ -1294,3 +1294,20 @@ Verified Next.js route generation, TypeScript, ESLint, and the
 production build. All technical checks passed, with only one
 unrelated warning in the Flights component.
 ================================================
+
+================================================
+Date: 2026-12-07
+Student: Ahmed
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Help me build the hotel booking page: choose adults and children per room,
+validate on the client, send POST /hotel-bookings to hold the rooms for
+10 minutes, then go to the checkout page. Handle the 409 case when a room
+was just taken.
+How the output was used:
+Used the generated booking form and the booking page as the base. I checked
+the response field name (_id) against a real 201 response, confirmed the role
+name ("user") in session.ts, and tested validation, the successful hold and
+the 409 case in the browser.
+================================================
