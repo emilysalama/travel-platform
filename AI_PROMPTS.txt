@@ -967,7 +967,7 @@ Used the page, AirlineProfileForm and AirlineLogoUpload. The backend resolves 'm
 ================================================
 Date: 2026-12-05
 Student: Abdelrahman Sherief
-Tool: AI Assistant
+Tool: Gemini
 Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04
 Prompt:
 Build the shared payment UI components (HoldCountdown, RefundPreviewDialog,
@@ -985,7 +985,7 @@ and eslint, and tested end-to-end with Stripe test cards and Stripe CLI webhook.
 ================================================
 Date: 2026-12-05
 Student: Abdelrahman Sherief
-Tool: AI Assistant
+Tool: Gemini
 Related Requirement: GEN-01, ACC-06
 Prompt:
 Implement the NotificationBell header badge (polling GET /api/notifications/unread-count
@@ -1002,7 +1002,7 @@ and eslint, and tested in the browser against the booking confirmation notificat
 ================================================
 Date: 2026-12-05
 Student: Abdelrahman Sherief
-Tool: AI Assistant
+Tool: Gemini
 Related Requirement: ACC-17, GEN-02, GEN-04, GEN-05
 Prompt:
 Implement the Admin All Bookings page (/admin/bookings) with Dynamic SSR,
@@ -1191,4 +1191,80 @@ Prompt:
 Audit the PR #78 review fixes on origin/develop and integrate the newly merged shared components from Halla (AirportSelect, airport-time) and Abdelrahman (BookingStatusBadge, RefundStatusBadge, HoldCountdown, RefundPreviewDialog, formatMoney) across the flights and flight bookings pages, plus align /flights/[id] cabin availability with requiredSeats.
 How the output was used:
 Replaced local airport dropdowns with Halla's searchable AirportSelect (with excludeCodes), delegated flight time formatting to airport-time.ts, wired BookingStatusBadge/RefundStatusBadge, live HoldCountdown, RefundPreviewDialog, and formatMoney across flight search, details, booking, and e-ticket pages, and aligned /flights/[id] cabin buttons with adults + children seat counts. Verified with tsc, eslint, next build, and backend Jest tests.
+================================================
+================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: GEN-06, PAY-01, ACC-17
+Prompt:
+Address integration review follow-ups: add empty NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+to frontend/.env.example, format flight segment times in each airport's local
+IANA time zone on /checkout/[type]/[id] using airportTimeZone and
+formatAirportDateTime with publicFetch('/airports'), reuse formatMoney and
+BookingStatusBadge in /admin/bookings, strip UTF-8 BOM from Member 6 files, and
+record the tool name in AI_PROMPTS.txt.
+How the output was used:
+Updated frontend/.env.example, checkout/[type]/[id]/page.tsx,
+admin-bookings-view.tsx, and AI_PROMPTS.txt, and re-saved all Member 6 files
+as UTF-8 without BOM. Verified with next typegen, tsc --noEmit, and eslint.
+================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: GEN-07, GEN-04, GEN-05
+Prompt:
+Implement the Admin Audit Log page (/admin/audit-log) with Dynamic SSR,
+filters for AuditAction and AuditTargetType, paginated audit table (size 10),
+empty/error states, and a detail inspection dialog fetching GET /api/admin/audit-logs/:id.
+How the output was used:
+Created frontend/src/components/admin/audit-types.ts,
+frontend/src/components/admin/admin-audit-log-view.tsx, and
+frontend/src/app/admin/audit-log/page.tsx (saved UTF-8 without BOM). Verified
+with next typegen, tsc --noEmit, and eslint, and tested in the browser as Admin.
+================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: ACC-15, GEN-03, GEN-04, GEN-05
+Prompt:
+Implement the Admin Providers page (/admin/providers) with Dynamic SSR
+discovering airlines and hotels from moderator accounts, bookings, and provider
+audit logs, plus a Manage Provider by ID form, type/search filters, pagination
+(size 10), and ConfirmDialog confirmation before deactivating or reactivating
+providers via PATCH /api/admin/providers/:type/:id/deactivate|reactivate.
+How the output was used:
+Created frontend/src/components/admin/providers-types.ts,
+frontend/src/components/admin/admin-providers-view.tsx, and
+frontend/src/app/admin/providers/page.tsx (UTF-8 without BOM). Verified with
+next typegen, tsc --noEmit, and eslint, and tested in the browser as Admin.
+================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: ITN-21, GEN-09, ACC-10, GEN-04, GEN-05
+Prompt:
+Implement the public itinerary search page (/explore/itineraries) using Dynamic
+SSR with publicFetch, keyword and country filters, pagination, and Arwa's
+ItineraryCard (with countries: string[]), plus the ISR public itinerary detail
+page (/explore/itineraries/[id]) with generateMetadata, CityRoute, ItineraryDays,
+CloneItineraryButton (with guest login redirect), and Sara's ReportButton.
+How the output was used:
+Created frontend/src/components/explore/*,
+frontend/src/app/explore/itineraries/page.tsx, and
+frontend/src/app/explore/itineraries/[id]/page.tsx (UTF-8 without BOM).
+Verified with next typegen, tsc --noEmit, and eslint, and tested in browser.
+================================================
+Date: 2026-12-07
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: PAY-01, PAY-02, PAY-03, PAY-04, GEN-01, ACC-17, GEN-07, ACC-15, ITN-21
+Prompt:
+Write the Member 6 Milestone 2 Frontend Test Flow section for README.md covering
+checkout, policies, refunds, notifications, admin bookings, audit log,
+providers, and public itineraries, matching Member 3 and Member 7 formatting.
+How the output was used:
+Added the Member 6 Frontend Test Flow steps under the Member 6 section of
+README.md (UTF-8 without BOM) and verified the diff only touches Member 6's
+documentation section.
 ================================================

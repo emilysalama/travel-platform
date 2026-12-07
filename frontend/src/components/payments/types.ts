@@ -1,4 +1,4 @@
-﻿export type PaymentBookingType = "flight" | "hotel";
+export type PaymentBookingType = "flight" | "hotel";
 
 export type BookingStatus =
   | "Pending Payment"
