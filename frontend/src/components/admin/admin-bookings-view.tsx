@@ -1,11 +1,12 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarX2Icon, PlaneIcon, HotelIcon } from "lucide-react";
+import { CalendarX2Icon, HotelIcon, PlaneIcon } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { PaginationBar } from "@/components/common/pagination-bar";
-import { Badge } from "@/components/ui/badge";
+import { BookingStatusBadge } from "@/components/payments/booking-status-badge";
+import { formatMoney } from "@/components/payments/money";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,33 +39,6 @@ const STATUS_OPTIONS: AdminBookingStatus[] = [
   "Cancelled",
   "Expired",
 ];
-
-function statusBadgeProps(status: AdminBookingStatus): {
-  variant: "default" | "secondary" | "destructive" | "outline";
-  className?: string;
-} {
-  if (status === "Confirmed") return { variant: "default" };
-  if (status === "Completed") return { variant: "secondary" };
-  if (status === "Cancelled") return { variant: "destructive" };
-  if (status === "Pending Payment") {
-    return { variant: "outline", className: "border-primary/40 bg-primary/10 text-primary" };
-  }
-  return { variant: "outline", className: "text-muted-foreground" };
-}
-
-function formatMoney(amount: number, currency: string): string {
-  const code = (currency || "USD").toUpperCase();
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: code,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${code} ${amount.toFixed(2)}`;
-  }
-}
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -253,48 +227,43 @@ export function AdminBookingsView({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {initialData.data.map((item: AdminBookingItem) => {
-                      const badge = statusBadgeProps(item.status);
-                      return (
-                        <TableRow key={`${item.type}-${item.id}`}>
-                          <TableCell className="font-mono text-xs font-medium">
-                            {item.reference ?? item.id.slice(-8)}
-                          </TableCell>
-                          <TableCell>
-                            <span className="inline-flex items-center gap-1.5 capitalize">
-                              {item.type === "flight" ? (
-                                <PlaneIcon className="size-3.5 text-primary" />
-                              ) : (
-                                <HotelIcon className="size-3.5 text-primary" />
-                              )}
-                              {item.type}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm font-medium">
-                              {item.user.name || "Unknown user"}
-                            </div>
-                            {item.user.email && (
-                              <div className="text-xs text-muted-foreground">
-                                {item.user.email}
-                              </div>
+                    {initialData.data.map((item: AdminBookingItem) => (
+                      <TableRow key={`${item.type}-${item.id}`}>
+                        <TableCell className="font-mono text-xs font-medium">
+                          {item.reference ?? item.id.slice(-8)}
+                        </TableCell>
+                        <TableCell>
+                          <span className="inline-flex items-center gap-1.5 capitalize">
+                            {item.type === "flight" ? (
+                              <PlaneIcon className="size-3.5 text-primary" />
+                            ) : (
+                              <HotelIcon className="size-3.5 text-primary" />
                             )}
-                          </TableCell>
-                          <TableCell>{item.provider.name || "—"}</TableCell>
-                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                            {formatDate(item.dates.start)} → {formatDate(item.dates.end)}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap font-medium">
-                            {formatMoney(item.amount, item.currency)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={badge.variant} className={badge.className}>
-                              {item.status}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                            {item.type}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm font-medium">
+                            {item.user.name || "Unknown user"}
+                          </div>
+                          {item.user.email && (
+                            <div className="text-xs text-muted-foreground">
+                              {item.user.email}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>{item.provider.name || "—"}</TableCell>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                          {formatDate(item.dates.start)} → {formatDate(item.dates.end)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap font-medium">
+                          {formatMoney(item.amount, item.currency)}
+                        </TableCell>
+                        <TableCell>
+                          <BookingStatusBadge status={item.status} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </div>

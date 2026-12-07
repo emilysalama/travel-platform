@@ -1,4 +1,4 @@
-﻿export const PLATFORM_CURRENCY = "USD";
+export const PLATFORM_CURRENCY = "USD";
 
 export function formatMoney(amount: number, currency = PLATFORM_CURRENCY): string {
   const safeCurrency = (currency || PLATFORM_CURRENCY).toUpperCase();

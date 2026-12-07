@@ -1,4 +1,4 @@
-﻿export type NotificationType =
+export type NotificationType =
   | "BOOKING_CONFIRMED"
   | "BOOKING_CANCELLED"
   | "REFUND"

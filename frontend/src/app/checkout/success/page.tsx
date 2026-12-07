@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2Icon, DownloadIcon } from "lucide-react";
 import { ErrorState } from "@/components/common/error-state";
