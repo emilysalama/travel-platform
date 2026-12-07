@@ -24,3 +24,37 @@ export interface StayQuery {
   guests: string;
   rooms: string;
 }
+
+// Response of GET /hotels/{id}. TODO: check the field names against the real response.
+export interface HotelDetails {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  country: string;
+  description?: string;
+  photos?: string[];
+  starClass: number;
+  amenities?: string[];
+  averageRating?: number | null;
+  ratingCount?: number;
+}
+
+// GET /hotels/{id}/policies (HTL-09, HTL-10). The tier field name is unconfirmed:
+// the Swagger schema says daysBeforeDeparture but its example says daysBefore.
+export interface HotelPolicies {
+  checkInTime?: string;
+  checkOutTime?: string;
+  cancellationTiers?: { daysBefore?: number; daysBeforeDeparture?: number; refundPercentage: number }[];
+}
+
+// One row of GET /hotels/{id}/rooms/available (HTL-15). TODO: check the field names.
+export interface AvailableRoom {
+  id: string;
+  name: string;
+  type: string;
+  numberOfBeds: number;
+  maxOccupancy: number;
+  pricePerNight: number;
+  totalPrice?: number; // total for the whole stay, if the backend sends it
+}
