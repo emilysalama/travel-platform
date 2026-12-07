@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PaginationBar } from "@/components/common/pagination-bar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExportPassengersButton } from "./export-passengers-button";
-import { BookingStatusBadge } from "./flight-status-badge";
+import { BookingStatusBadge } from "@/components/payments/booking-status-badge";
 import type { FlightBookingsPage } from "./flight-types";
 
 interface Props {

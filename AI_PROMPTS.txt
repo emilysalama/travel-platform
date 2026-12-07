@@ -1172,6 +1172,16 @@ browser. Ran npx tsc --noEmit, npm run lint, and npm run build
 successfully. ESLint reported two unrelated warnings in teammates'
 files.
 ================================================
+
+================================================
+Date: 2026-12-06
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-29, GEN-17
+Prompt:
+Emily merged Abdelrahman's shared payments components. Replace my placeholder BookingStatusBadge and my own money formatter in the airline module with the shared BookingStatusBadge and formatMoney/PLATFORM_CURRENCY from components/payments, without changing anything in the payments module.
+How the output was used:
+Deleted my placeholder BookingStatusBadge; the flight bookings table now uses the shared badge (the booking status type matches its BookingStatus union). flight-types.ts re-exports PLATFORM_CURRENCY and formatMoney from components/payments/money, so the cabins table, the manage page and the price labels use the shared formatter without touching other files. Ran tsc, lint and the production build.
 ================================================
 Date: 2026-12-06
 Student: Ziad Islam
