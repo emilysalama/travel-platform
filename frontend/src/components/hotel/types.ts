@@ -48,6 +48,13 @@ export interface HotelPolicies {
   cancellationTiers?: { daysBefore?: number; daysBeforeDeparture?: number; refundPercentage: number }[];
 }
 
+// Real response of GET /hotels/{id} (confirmed). rooms and policies are embedded.
+export interface HotelDetailsResponse {
+  hotel: HotelDetails;
+  rooms: unknown[];
+  policies: HotelPolicies | null; // shape unconfirmed: it was null in the test hotel
+}
+
 // One row of GET /hotels/{id}/rooms/available (HTL-15). TODO: check the field names.
 export interface AvailableRoom {
   id: string;

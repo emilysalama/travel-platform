@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { StayDatesForm } from "@/components/hotel/stay-dates-form";
 import { RoomPicker } from "@/components/hotel/room-picker";
-import type { AvailableRoom, HotelDetails, HotelPolicies } from "@/components/hotel/types";
+import type { AvailableRoom, HotelDetailsResponse } from "@/components/hotel/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
@@ -20,7 +20,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 async function loadHotel(id: string) {
   try {
-    return await serverFetch<HotelDetails>(`/hotels/${id}`);
+    return await serverFetch<HotelDetailsResponse>(`/hotels/${id}`);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
     throw e;
@@ -30,7 +30,7 @@ async function loadHotel(id: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   try {
-    const h = await serverFetch<HotelDetails>(`/hotels/${id}`);
+    const { hotel: h } = await serverFetch<HotelDetailsResponse>(`/hotels/${id}`);
     return { title: h.name, description: (h.description ?? `${h.name}, ${h.city}, ${h.country}`).slice(0, 160) };
   } catch {
     return { title: "Hotel" };
@@ -43,10 +43,8 @@ export default async function HotelPage({ params, searchParams }: Props) {
   const stay = { checkIn: one(sp.checkIn), checkOut: one(sp.checkOut), guests: one(sp.guests) || "2", rooms: one(sp.rooms) || "1" };
   const hasDates = Boolean(stay.checkIn && stay.checkOut);
 
-  const hotel = await loadHotel(id);
-
-  // Policies are optional: a hotel may not have set them yet
-  const policies = await serverFetch<HotelPolicies>(`/hotels/${id}/policies`).catch(() => null);
+  // The response also carries the policies (null when the hotel has none yet)
+  const { hotel, policies } = await loadHotel(id);
 
   let rooms: AvailableRoom[] = [];
   let roomsError: unknown = null;
