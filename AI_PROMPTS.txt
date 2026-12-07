@@ -1399,3 +1399,32 @@ creation using a hotel moderator account. Verified Next.js route
 generation, TypeScript, ESLint, and the production build.
 All checks passed, with one unrelated Flights lint warning.
 ================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-09, HTL-10
+Prompt:
+Implement the Hotel Policies Management frontend using Next.js and
+TypeScript, integrating the existing NestJS hotel policies endpoints.
+Allow assigned hotel moderators to view, create, and update check-in
+times, check-out times, and cancellation refund tiers. Validate times
+in HH:mm format, ensure days-before-check-in thresholds are unique
+non-negative integers, and restrict refund percentages to 0–100.
+Support dynamically adding and removing cancellation tiers, handle
+hotels without an existing policy, and display validation and API
+errors. Reuse the team's authentication guards, API helpers, and
+existing frontend design components.
+How the output was used:
+Created /dashboard/hotel/policies/page.tsx and
+components/hotel/policies-form.tsx. Integrated the existing hotel
+details response and PATCH /api/hotels/:id/policies endpoint.
+Used the authenticated hotel moderator's assigned provider ID.
+Implemented first-time policy creation, editing check-in and
+check-out times, and managing multiple cancellation refund tiers.
+Tested duplicate threshold validation, invalid refund percentage
+validation, creating a valid policy, persistence after refreshing,
+and editing cancellation tiers in the browser.
+Verified Next.js route generation, TypeScript, ESLint, and the
+production build. All checks passed with one unrelated warning
+in the Flights component.
+================================================
