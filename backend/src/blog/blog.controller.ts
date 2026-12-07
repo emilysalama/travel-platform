@@ -71,7 +71,7 @@ export class BlogController {
   @Public()
   @ApiOperation({ summary: 'View a published blog post (BLG-02)' })
   @ApiParam({ name: 'id', description: 'Post ObjectId' })
-  @ApiOkResponse({ description: 'Post, like count, and chronological comments' })
+  @ApiOkResponse({ description: 'Post, like count, viewer like state, and chronological comments' })
   @ApiNotFoundResponse({ description: 'Published post not found' })
   async getPublishedPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
     return this.blogService.getPublishedPost(id, this.getOptionalViewerId(request), request.user?.role === Role.ADMIN);
@@ -152,6 +152,17 @@ export class BlogController {
   @ApiUnauthorizedResponse({ description: 'Authentication is required' })
   async listOwnPosts(@Req() request: AuthenticatedRequest, @Query() query: PaginationQueryDto) {
     return this.blogService.listOwnPosts(this.getAuthorId(request), query);
+  }
+
+  @Get('my-posts/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Load my blog post for editing (BLG-04)' })
+  @ApiParam({ name: 'id', description: 'Post ObjectId' })
+  @ApiOkResponse({ description: 'Own post with its body, status, tags and images' })
+  @ApiNotFoundResponse({ description: 'Post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async getOwnPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.getOwnPost(this.getAuthorId(request), id);
   }
 
   @Patch('posts/:id')
