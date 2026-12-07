@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
+import { HotelReviews } from "@/components/hotel/hotel-reviews";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -42,6 +43,33 @@ export default async function HotelPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const stay = { checkIn: one(sp.checkIn), checkOut: one(sp.checkOut), guests: one(sp.guests) || "2", rooms: one(sp.rooms) || "1" };
   const hasDates = Boolean(stay.checkIn && stay.checkOut);
+
+  const parsedReviewsPage = Number.parseInt(
+  one(sp.reviewsPage),
+  10,
+);
+
+const reviewsPage =
+  Number.isFinite(parsedReviewsPage) &&
+  parsedReviewsPage > 0
+    ? parsedReviewsPage
+    : 1;
+
+const reviewQuery = new URLSearchParams();
+
+for (const [key, value] of Object.entries(sp)) {
+  if (key === "reviewsPage" || value === undefined) {
+    continue;
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      reviewQuery.append(key, item);
+    }
+  } else {
+    reviewQuery.set(key, value);
+  }
+}
 
   // The response also carries the policies (null when the hotel has none yet)
   const { hotel, policies } = await loadHotel(id);
@@ -127,10 +155,24 @@ export default async function HotelPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      {/* HTL-24: Mariam's reviews list goes here, e.g. <HotelReviews hotelId={id} /> (agree on the props with her) */}
-      <section id="reviews" aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading" className="text-2xl font-medium">Reviews</h2>
-      </section>
+<section
+  id="reviews"
+  aria-labelledby="reviews-heading"
+  className="space-y-4"
+>
+  <h2
+    id="reviews-heading"
+    className="text-2xl font-medium"
+  >
+    Guest reviews
+  </h2>
+
+  <HotelReviews
+    hotelId={id}
+    page={reviewsPage}
+    queryString={reviewQuery.toString()}
+  />
+</section>
     </PageContainer>
   );
 }
