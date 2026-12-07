@@ -201,6 +201,7 @@ export class BlogService {
       ...publicPost,
       author: this.publicAuthor(post.author),
       likeCount: likes.length,
+      liked: viewerId ? likes.some((id) => String(id) === String(viewerId)) : false,
       comments: comments.map((comment: any) => ({
         ...comment,
         author: this.publicAuthor(comment.author),

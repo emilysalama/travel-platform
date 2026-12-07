@@ -71,7 +71,7 @@ export class BlogController {
   @Public()
   @ApiOperation({ summary: 'View a published blog post (BLG-02)' })
   @ApiParam({ name: 'id', description: 'Post ObjectId' })
-  @ApiOkResponse({ description: 'Post, like count, and chronological comments' })
+  @ApiOkResponse({ description: 'Post, like count, viewer like state, and chronological comments' })
   @ApiNotFoundResponse({ description: 'Published post not found' })
   async getPublishedPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
     return this.blogService.getPublishedPost(id, this.getOptionalViewerId(request), request.user?.role === Role.ADMIN);

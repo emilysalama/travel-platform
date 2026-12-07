@@ -1334,3 +1334,16 @@ list and editor using shared UI and ImageUploader, plus an owner-scoped
 read endpoint for drafts. Checked the feature with route type generation,
 TypeScript, targeted lint and the backend build. Manual flows remain pending.
 ================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt:
+Add likes and comment actions to post detail and commit the feature.
+How the output was used:
+Checked the like mutation responses, optional cookie authentication, and
+comment ownership endpoints. Added viewer-specific liked state and client
+controls for likes and comment creation, editing and confirmed deletion.
+Next.js route type generation, TypeScript, targeted ESLint and the backend
+build passed. Manual checks remain in the frontend testing chat.
+================================================
