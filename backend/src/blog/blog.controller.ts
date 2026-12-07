@@ -154,6 +154,17 @@ export class BlogController {
     return this.blogService.listOwnPosts(this.getAuthorId(request), query);
   }
 
+  @Get('my-posts/:id')
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Load my blog post for editing (BLG-04)' })
+  @ApiParam({ name: 'id', description: 'Post ObjectId' })
+  @ApiOkResponse({ description: 'Own post with its body, status, tags and images' })
+  @ApiNotFoundResponse({ description: 'Post not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async getOwnPost(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    return this.blogService.getOwnPost(this.getAuthorId(request), id);
+  }
+
   @Patch('posts/:id')
   @ApiCookieAuth()
   @ApiOperation({

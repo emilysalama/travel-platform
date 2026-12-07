@@ -1322,3 +1322,15 @@ Checked the author endpoint's join date, paginated lists and countries array.
 Used the Nile UI and anonymous fetching, with 60-second revalidation for the
 profile and archive pages. Manual checks remain in frontend testing.
 ================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
+Prompt:
+Build My Posts and the blog editor using the existing Nile theme.
+How the output was used:
+Checked blog DTOs, the own-post summary and auth helpers. Added a guarded
+list and editor using shared UI and ImageUploader, plus an owner-scoped
+read endpoint for drafts. Checked the feature with route type generation,
+TypeScript, targeted lint and the backend build. Manual flows remain pending.
+================================================

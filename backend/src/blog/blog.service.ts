@@ -372,6 +372,18 @@ export class BlogService {
     return { deleted: true };
   }
 
+  async getOwnPost(authorId: Types.ObjectId, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+
+    const post = await this.blogPostModel
+      .findOne({ _id: id, author: authorId })
+      .select('title body status tags images')
+      .lean()
+      .exec();
+    if (!post) throw new NotFoundException('Post not found');
+    return post;
+  }
+
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {
     const page = await paginate(
       this.blogPostModel,
