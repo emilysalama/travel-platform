@@ -6,6 +6,7 @@ import { ActivitiesEditor, MAX_ACTIVITY_IMAGES } from "@/components/itineraries/
 import { BudgetEntriesEditor, TransportCostsEditor } from "@/components/itineraries/budget-editor";
 import { BudgetSummaryCard } from "@/components/itineraries/budget-summary";
 import { DaysEditor } from "@/components/itineraries/days-editor";
+import { ItineraryDetailsCard } from "@/components/itineraries/details-editor";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute } from "@/components/itineraries/itinerary-days";
 import { mostUsedCurrency } from "@/components/itineraries/money";
@@ -48,7 +49,10 @@ export default async function EditItineraryPage({ params }: Props) {
       />
 
       <div className="space-y-10">
-        <VisibilityToggle itineraryId={id} isPublic={itinerary.isPublic} />
+        <div className="space-y-6">
+          <ItineraryDetailsCard itinerary={itinerary} />
+          <VisibilityToggle itineraryId={id} isPublic={itinerary.isPublic} />
+        </div>
 
         <Separator />
 
@@ -56,8 +60,8 @@ export default async function EditItineraryPage({ params }: Props) {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Days</h2>
             <p className="text-sm text-muted-foreground">
-              Add a city for each day, change a day&apos;s city, reorder or delete days. Dates follow
-              the start date ({formatDate(itinerary.startDate)}).
+              Add one or several days in a city, change a day&apos;s city, reorder or delete days.
+              Dates follow the start date ({formatDate(itinerary.startDate)}).
             </p>
           </div>
           {cityGroups.length > 0 && <CityRoute groups={cityGroups} />}

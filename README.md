@@ -474,7 +474,11 @@ Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a s
    - The Visibility card at the top of the editor shows Private by default.
    - Turn the switch on: toast "Itinerary is now public", and after a refresh it stays on. The itinerary page and the list show the **Public** badge.
    - Turn it off again: the badge goes back to **Private**.
-10. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
+10. **Editor: Details and several days** (`ITN-01`, `ITN-05`):
+   - Countries (Create and Details) can only be picked from the full country list; free text like "Prague" is rejected.
+   - The Details card edits title, countries and start date; changing the start date moves every day's date.
+   - In Days, "Number of days" adds several consecutive days in one city (e.g. Prague × 4); with a position, they go in one after another from there.
+11. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
 
 **Frontend checks** (from `frontend`):
 ```powershell

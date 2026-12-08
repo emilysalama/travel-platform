@@ -1636,3 +1636,21 @@ and Details wraps to two lines inside a span (max-width on a table cell is
 ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
 lint and build.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-05
+Prompt:
+Add a Details card to my itinerary editor to edit title, start date and countries
+(PATCH /itineraries/:id, applyApiErrors, router.refresh), a "Number of days" field
+that adds several consecutive days in one city with sequential requests (stop and
+report how many were added on failure, refresh once), and replace free-text
+countries with a static ISO country list shared by the create form and the Details card.
+How the output was used:
+Used for limits.ts, countries.ts, country-picker.tsx, details-editor.tsx and the
+updated create-itinerary-form.tsx, days-editor.tsx and edit page. Ran typegen, tsc
+and lint, and tested invalid countries, aliases, start-date shift of all days,
+adding several days with and without a position, and the 1-30 limit.
+================================================
