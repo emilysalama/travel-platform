@@ -174,9 +174,7 @@ export default async function HotelReservationPage({ params }: { params: Promise
               )}
               {booking.refund ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-muted-foreground">
-                    Refund of {formatMoney(booking.refund.amount, booking.refund.currency)}
-                  </p>
+                  <p className="text-muted-foreground">Refund status</p>
                   <RefundStatusBadge status={booking.refund.status} />
                 </div>
               ) : (
