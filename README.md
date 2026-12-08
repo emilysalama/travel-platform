@@ -231,6 +231,18 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 5. **Itinerary Flight Search (`/itineraries/[id]/flights`)** (Registered User):
    - Search one-way or round-trip flights from a chosen origin airport to the itinerary's first city with dates defaulted to the itinerary start/end dates, and view city-to-city legs (`ITN-26`).
 
+**Rendering and SEO (PDF section 9)**
+
+| Route | Rendering | Reason | SEO metadata |
+| --- | --- | --- | --- |
+| `/flights` | Dynamic SSR + Client Components | Search results, filters, sorting, pagination, and seat availability depend on the current URL query params and live inventory; search form and round-trip selection are client components. | Static `metadata` ("Search Flights" title and search description). |
+| `/flights/[id]` | Dynamic SSR | Cabin seat counts and flight status change in real time. | Dynamic `generateMetadata` (airline, flight number, route, and flight details description). |
+| `/flights/book` | Dynamic SSR + Client Component | Protected user route (`requireUser`) that loads live flight data on the server, with a client form (`FlightBookingFlow`) for passenger validation, summary, and 10-minute seat hold. | Static `metadata` ("Book Flight" title). |
+| `/bookings/flights` | Dynamic SSR | Authenticated user-specific booking list grouped into Upcoming, Past, and Cancelled tabs with live status. | Static `metadata` ("My Flight Bookings" title). |
+| `/bookings/flights/[id]` | Dynamic SSR + Client Component | Owner-only booking details with live `HoldCountdown` and `RefundPreviewDialog` cancellation controls. | Static `metadata` ("Flight Booking Details" title). |
+| `/bookings/flights/[id]/e-ticket` | Dynamic SSR + Client Component | Owner-only confirmed e-ticket showing airport local times with a client print/PDF button. | Static `metadata` ("E-Ticket" title). |
+| `/itineraries/[id]/flights` | Dynamic SSR + Client Component | Owner-only itinerary context (dates and city legs) loaded on the server, with a client search component (`ItineraryFlights`) reusing `FlightResults`. | Static `metadata` ("Itinerary Flights" title). |
+
 ### Member 2: Reference data seeding (GEN-12)
 
 - The existing `npm.cmd run seed:reference` script reads CSVs from `backend/src/reference/data`, validates required columns and references, and uses upserts.
