@@ -20,6 +20,10 @@ import { ApiError } from "@/lib/api/shared";
 // per-user actions (Clone, Report) live in Client Components.
 export const revalidate = 60;
 
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: {

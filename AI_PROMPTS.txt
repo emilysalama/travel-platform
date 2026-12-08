@@ -1540,3 +1540,21 @@ Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed wit
 Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
 correctly for private and public itineraries.
 ================================================
+================================================
+Date: 2026-12-08
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: ACC-15, ITN-21, GEN-07
+Prompt:
+Fix three review follow-ups: read response.hotel from GET /api/hotels/:id and
+paginate through all meta.totalPages in /admin/providers, export
+generateStaticParams() returning [] in /explore/itineraries/[id] so Next.js
+builds it as ISR (●), and replace toLocaleString() in AdminAuditLogView with a
+fixed Intl.DateTimeFormat (en-GB, UTC) to avoid hydration mismatches.
+How the output was used:
+Updated frontend/src/app/admin/providers/page.tsx,
+frontend/src/app/explore/itineraries/[id]/page.tsx, and
+frontend/src/components/admin/admin-audit-log-view.tsx (UTF-8 without BOM).
+Verified with next typegen, tsc --noEmit, eslint, and full npm run build
+confirming ● /explore/itineraries/[id].
+================================================
