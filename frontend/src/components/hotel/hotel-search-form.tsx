@@ -41,10 +41,10 @@ function validate(v: HotelSearchValues): Errors {
   else if (v.checkIn < today()) e.checkIn = "Check-in cannot be in the past.";
   if (!v.checkOut) e.checkOut = "Choose a check-out date.";
   else if (v.checkIn && v.checkOut <= v.checkIn) e.checkOut = "Check-out must be after check-in.";
-  if (!Number.isInteger(Number(v.guests)) || Number(v.guests) < 1) e.guests = "At least 1 guest.";
-  if (!Number.isInteger(Number(v.rooms)) || Number(v.rooms) < 1) e.rooms = "At least 1 room.";
-  else if (Number(v.rooms) > 10) e.rooms = "At most 10 rooms.";
+    if (!Number.isInteger(Number(v.guests)) || Number(v.guests) < 1) e.guests = "At least 1 guest.";
   else if (Number(v.guests) > 40) e.guests = "At most 40 guests.";
+  if (!Number.isInteger(Number(v.rooms)) || Number(v.rooms) < 1) e.rooms = "At least 1 room.";
+  else if (Number(v.rooms) > 10) e.rooms = "At most 10 rooms."; 
   if (v.minPrice && Number(v.minPrice) < 0) e.minPrice = "Cannot be negative.";
   if (v.maxPrice && Number(v.maxPrice) < 0) e.maxPrice = "Cannot be negative.";
   if (v.minPrice && v.maxPrice && Number(v.minPrice) > Number(v.maxPrice)) e.maxPrice = "Maximum must be at least the minimum.";

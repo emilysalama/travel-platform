@@ -1,22 +1,27 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { apiFetch, applyApiErrors } from "@/lib/api";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/common/empty-state";
+import {
+  ErrorState,
+  FormAlert,
+} from "@/components/common/error-state";
+import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface HotelRoom {
   _id: string;
@@ -76,6 +81,7 @@ function RoomForm({
   onSave: (values: RoomValues) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const formId = useId();
   const [formError, setFormError] = useState("");
 
   const {
@@ -100,7 +106,6 @@ function RoomForm({
         pricePerNight: values.pricePerNight,
       });
 
-      // Clear only a newly created room form.
       if (!onCancel) {
         reset(emptyRoom);
       }
@@ -116,22 +121,15 @@ function RoomForm({
       noValidate
       className="space-y-5"
     >
-      {formError && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      )}
+      <FormAlert message={formError} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor={`${submitLabel}-name`}>
+          <Label htmlFor={`${formId}-name`}>
             Room name
           </Label>
           <Input
-            id={`${submitLabel}-name`}
+            id={`${formId}-name`}
             placeholder="Deluxe Room 101"
             aria-invalid={!!errors.name}
             {...register("name", {
@@ -149,11 +147,11 @@ function RoomForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor={`${submitLabel}-type`}>
+          <Label htmlFor={`${formId}-type`}>
             Room type
           </Label>
           <Input
-            id={`${submitLabel}-type`}
+            id={`${formId}-type`}
             placeholder="Deluxe"
             aria-invalid={!!errors.type}
             {...register("type", {
@@ -171,11 +169,11 @@ function RoomForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor={`${submitLabel}-beds`}>
+          <Label htmlFor={`${formId}-beds`}>
             Number of beds
           </Label>
           <Input
-            id={`${submitLabel}-beds`}
+            id={`${formId}-beds`}
             type="number"
             min={1}
             step={1}
@@ -196,11 +194,11 @@ function RoomForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor={`${submitLabel}-occupancy`}>
+          <Label htmlFor={`${formId}-occupancy`}>
             Maximum occupancy
           </Label>
           <Input
-            id={`${submitLabel}-occupancy`}
+            id={`${formId}-occupancy`}
             type="number"
             min={1}
             step={1}
@@ -221,11 +219,11 @@ function RoomForm({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor={`${submitLabel}-price`}>
+          <Label htmlFor={`${formId}-price`}>
             Price per night
           </Label>
           <Input
-            id={`${submitLabel}-price`}
+            id={`${formId}-price`}
             type="number"
             min={0.01}
             step={0.01}
@@ -239,8 +237,9 @@ function RoomForm({
                 }
 
                 if (
-                  Math.abs(value * 100 - Math.round(value * 100)) >
-                  0.000001
+                  Math.abs(
+                    value * 100 - Math.round(value * 100),
+                  ) > 0.000001
                 ) {
                   return "Use at most two decimal places.";
                 }
@@ -277,16 +276,20 @@ function RoomForm({
   );
 }
 
-export function RoomsManager({ hotelId }: RoomsManagerProps) {
+export function RoomsManager({
+  hotelId,
+}: RoomsManagerProps) {
   const [rooms, setRooms] = useState<HotelRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [success, setSuccess] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [pendingRoomId, setPendingRoomId] = useState<string | null>(
+  const [editingId, setEditingId] = useState<string | null>(
     null,
   );
+  const [pendingRoomId, setPendingRoomId] = useState<
+    string | null
+  >(null);
 
   const loadRooms = useCallback(async () => {
     setLoadError("");
@@ -310,6 +313,7 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
         const result = await apiFetch<HotelRoom[]>(
           `/hotels/${hotelId}/rooms`,
         );
+
         if (active) {
           setRooms(result);
           setLoadError("");
@@ -319,7 +323,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
           setLoadError(errorMessage(error));
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
@@ -350,10 +356,13 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
     setActionError("");
     setSuccess("");
 
-    await apiFetch(`/hotels/${hotelId}/rooms/${roomId}`, {
-      method: "PATCH",
-      body: values,
-    });
+    await apiFetch(
+      `/hotels/${hotelId}/rooms/${roomId}`,
+      {
+        method: "PATCH",
+        body: values,
+      },
+    );
 
     await loadRooms();
     setEditingId(null);
@@ -378,6 +387,7 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
       );
 
       await loadRooms();
+
       setSuccess(
         action === "deactivate"
           ? "Room deactivated successfully."
@@ -399,7 +409,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
     try {
       await apiFetch(
         `/hotels/${hotelId}/rooms/${room._id}`,
-        { method: "DELETE" },
+        {
+          method: "DELETE",
+        },
       );
 
       await loadRooms();
@@ -420,22 +432,16 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
   return (
     <div className="space-y-6">
       {loadError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
-        >
-          {loadError}
-        </div>
+        <ErrorState
+          title="Unable to load rooms"
+          error={new Error(loadError)}
+          onRetry={() => {
+            void loadRooms().catch(() => undefined);
+          }}
+        />
       )}
 
-      {actionError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
-        >
-          {actionError}
-        </div>
-      )}
+      <FormAlert message={actionError} />
 
       {success && (
         <div
@@ -491,13 +497,17 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
 
         <CardContent className="space-y-4">
           {loading ? (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
               Loading rooms...
             </p>
           ) : rooms.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No rooms found. Create your first room above.
-            </p>
+            <EmptyState
+              title="No rooms found"
+              description="Create your first room above."
+            />
           ) : (
             rooms.map((room) => (
               <div
@@ -506,7 +516,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
-                    <p className="font-medium">{room.name}</p>
+                    <p className="font-medium">
+                      {room.name}
+                    </p>
 
                     <p className="text-sm text-muted-foreground">
                       {room.type} · {room.numberOfBeds} beds ·{" "}
@@ -514,13 +526,16 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                     </p>
 
                     <p className="text-sm text-muted-foreground">
-                      Price per night: {room.pricePerNight}
+                      Price per night:{" "}
+                      {formatMoney(room.pricePerNight)}
                     </p>
                   </div>
 
                   <Badge
                     variant={
-                      room.isActive ? "default" : "secondary"
+                      room.isActive
+                        ? "default"
+                        : "secondary"
                     }
                   >
                     {room.isActive ? "Active" : "Inactive"}
@@ -529,7 +544,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
 
                 {editingId === room._id ? (
                   <div className="border-t border-border pt-4">
-                    <p className="mb-4 font-medium">Edit room</p>
+                    <p className="mb-4 font-medium">
+                      Edit room
+                    </p>
 
                     <RoomForm
                       key={room._id}
@@ -538,7 +555,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                       onSave={(values) =>
                         updateRoom(room._id, values)
                       }
-                      onCancel={() => setEditingId(null)}
+                      onCancel={() =>
+                        setEditingId(null)
+                      }
                     />
                   </div>
                 ) : (
@@ -547,7 +566,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setEditingId(room._id)}
+                      onClick={() =>
+                        setEditingId(room._id)
+                      }
                       disabled={pendingRoomId !== null}
                     >
                       Edit
@@ -564,13 +585,18 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={pendingRoomId !== null}
+                            disabled={
+                              pendingRoomId !== null
+                            }
                           >
                             Deactivate
                           </Button>
                         }
                         onConfirm={() =>
-                          changeRoomStatus(room, "deactivate")
+                          changeRoomStatus(
+                            room,
+                            "deactivate",
+                          )
                         }
                       />
                     ) : (
@@ -583,13 +609,18 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={pendingRoomId !== null}
+                            disabled={
+                              pendingRoomId !== null
+                            }
                           >
                             Reactivate
                           </Button>
                         }
                         onConfirm={() =>
-                          changeRoomStatus(room, "reactivate")
+                          changeRoomStatus(
+                            room,
+                            "reactivate",
+                          )
                         }
                       />
                     )}
@@ -604,12 +635,16 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
                           type="button"
                           variant="destructive"
                           size="sm"
-                          disabled={pendingRoomId !== null}
+                          disabled={
+                            pendingRoomId !== null
+                          }
                         >
                           Delete
                         </Button>
                       }
-                      onConfirm={() => deleteRoom(room)}
+                      onConfirm={() =>
+                        deleteRoom(room)
+                      }
                     />
                   </div>
                 )}
@@ -622,7 +657,9 @@ export function RoomsManager({ hotelId }: RoomsManagerProps) {
               type="button"
               variant="outline"
               onClick={() => {
-                void loadRooms().catch(() => undefined);
+                void loadRooms().catch(
+                  () => undefined,
+                );
               }}
             >
               Refresh rooms

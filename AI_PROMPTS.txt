@@ -1652,3 +1652,110 @@ links it to /account). New spec admin-accounts.notifications.spec.ts checks
 both notifications and that nothing is sent when the status did not change.
 Ran the backend build and the full test suite.
 ================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-11, HTL-12, HTL-02, HTL-15, HTL-16, HTL-18, HTL-20, HTL-21, HTL-23, ITN-25
+Prompt:
+Write the Member 5 frontend test flow and the rendering table rows for the hotel
+search, hotel page, booking, reservations, reservation details and itinerary
+hotels pages, following the format of the existing README sections.
+How the output was used:
+Used the generated text as a base and checked each step against the pages in
+the browser: the search checks, the booking flow, the cancel with refund and the
+itinerary hotels page.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Build the hotel search page with filters, sorting and pagination, and a shared
+HotelResults component that the itinerary hotels page can reuse.
+How the output was used:
+Used the generated search form, results list and page as a base, matched the
+form's field and error components to the existing ones, and checked the empty
+form, date and price errors, a valid search, dark mode and a narrow window in
+the browser. The response field names were first guesses, so I corrected them
+against the real responses.
+================================================
+
+Date: 2026-12-07
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-02, HTL-15
+Prompt:
+Build the public hotel page with its details, policies and available rooms for
+the dates in the URL, with a room picker that continues to the booking page.
+How the output was used:
+Used the generated page, date form and room picker as a base. Checked the
+available rooms, the policies card, the page without dates and an unknown hotel
+id in the browser, and corrected the field names against the real responses.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25, HTL-12
+Prompt:
+Apply the review fixes on the itinerary hotels page and the hotel search form:
+show default guests and rooms, limit rooms to 10, show the backend's field
+errors, and fix the guest limit check that only ran when rooms was valid.
+How the output was used:
+Used the generated edits after reading ApiError.fieldErrors and the shared
+ErrorState, which only shows one message, so the field errors are joined into it
+without changing the shared component. Tested the limits and the error message
+in the browser.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-23
+Prompt:
+Add a "Write a review" link to the hotel reservation details page for
+Completed reservations, pointing to the review page of the reviews module.
+How the output was used:
+Read the review page and the backend review service to see which reservations
+can be reviewed: only status Completed. Used the generated card and link and
+checked that it is hidden on Cancelled and Expired reservations. It could not
+be tested on a Completed reservation yet.
+================================================
+Date: 2026-12-09
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-01, ITN-05
+Prompt:
+Add a Details card to my itinerary editor to edit title, start date and countries
+(PATCH /itineraries/:id, applyApiErrors, router.refresh), a "Number of days" field
+that adds several consecutive days in one city with sequential requests (stop and
+report how many were added on failure, refresh once), and replace free-text
+countries with a static ISO country list shared by the create form and the Details card.
+How the output was used:
+Used for limits.ts, countries.ts, country-picker.tsx, details-editor.tsx and the
+updated create-itinerary-form.tsx, days-editor.tsx and edit page. Ran typegen, tsc
+and lint, and tested invalid countries, aliases, start-date shift of all days,
+adding several days with and without a position, and the 1-30 limit.
+================================================
+Date: 2026-12-08
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-01, HTL-03, HTL-04, HTL-09, HTL-10, HTL-22, HTL-23, HTL-24
+Prompt:
+Help polish my hotel frontend implementation based on team review feedback. Replace custom error and empty states with shared components, use ConfirmDialog for review deletion, format room and reservation prices with formatMoney, correct form accessibility, format the public hotel reviews section, and add frontend testing and rendering/SEO documentation.
+AI Assistance:
+Reviewed the existing hotel frontend components and provided updated TypeScript/React implementations for room management, availability management, reservation displays, public hotel reviews, and guest review management. Reused shared components (FormAlert, EmptyState, ErrorState, ConfirmDialog), implemented useId for unique room and availability form input IDs, and replaced raw numeric price displays with formatMoney. Assisted with README documentation and investigated hotel reservation pagination support.
+Verification:
+Ran Next.js route type generation, TypeScript checks, ESLint, and the frontend production build successfully. ESLint reported zero errors and one unrelated pre-existing warning in the Flights booking component. Verified git diff --check. Actual review create/edit/delete integration testing remains pending until a Completed test reservation is available.
+================================================
+Date: 2026-12-08
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-24, GEN-09
+Prompt:
+Help integrate the shared ReportButton into each public hotel review so users can report inappropriate reviews from the hotel details page.
+AI Assistance:
+Reviewed the existing ReportButton component and its props. Added ReportButton to each hotel review using targetType="review" and the review ID as targetId. Preserved existing review rendering and pagination behavior. Updated frontend testing documentation for the report flow.
+Verification:
+Frontend TypeScript, lint, and production build checks to be run after integration. Live report submission and admin queue verification pending coordinated testing.
+================================================

@@ -1,5 +1,5 @@
 "use client";
-// Editor for an itinerary's days: add, change city, reorder, delete (ITN-05, 07, 08).
+// Editor for an itinerary's days: add (one or several), change city, reorder, delete (ITN-05, 07, 08).
 // After every change the server page is refreshed, so dates and city groups always come from the backend.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { apiFetch } from "@/lib/api";
 import { applyApiErrors } from "@/lib/api/form";
 
 import { formatDate } from "./format";
+import { DAYS_AT_ONCE_MAX } from "./limits";
 import type { DayView } from "./types";
 
 function errorMessage(error: unknown, fallback: string) {
@@ -71,52 +72,92 @@ export function DaysEditor({ itineraryId, days }: { itineraryId: string; days: D
   );
 }
 
-type AddDayValues = { city: string; position: string };
+type AddDayValues = { city: string; count: string; position: string };
 
 function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: number }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<AddDayValues>({ defaultValues: { city: "", position: "" } });
+  } = useForm<AddDayValues>({ defaultValues: { city: "", count: "1", position: "" } });
 
   const maxPosition = dayCount + 1;
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     const city = values.city.trim();
+    const count = Number(values.count);
+    const start = values.position === "" ? null : Number(values.position);
+    let added = 0;
+
     try {
-      await apiFetch(`/itineraries/${itineraryId}/days`, {
-        method: "POST",
-        body: values.position ? { city, position: Number(values.position) } : { city },
-      });
-      toast.success(`Added ${city}`);
+      // One request per day, in order; with a position each next day goes right after the previous one
+      for (let i = 0; i < count; i++) {
+        setProgress(count > 1 ? `Adding ${i + 1} of ${count}…` : "Adding…");
+        await apiFetch(`/itineraries/${itineraryId}/days`, {
+          method: "POST",
+          body: start === null ? { city } : { city, position: start + i },
+        });
+        added++;
+      }
+      toast.success(count === 1 ? `Added ${city}` : `Added ${count} days in ${city}`);
       reset();
-      router.refresh();
     } catch (error) {
-      setFormError(applyApiErrors(error, setError));
+      if (added === 0) {
+        setFormError(applyApiErrors(error, setError));
+      } else {
+        setFormError(
+          `Added ${added} of ${count} days, then it stopped: ${errorMessage(error, "something went wrong.")}`,
+        );
+      }
+    } finally {
+      setProgress(null);
+      // Refresh once at the end, also when only some days were added
+      if (added > 0) router.refresh();
     }
   });
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FormAlert message={formError} />
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-start">
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem_10rem_auto] sm:items-start">
         <Field data-invalid={!!errors.city}>
           <FieldLabel htmlFor="day-city">City</FieldLabel>
           <Input
             id="day-city"
-            placeholder="e.g. Rome"
+            placeholder="e.g. Prague"
             aria-invalid={!!errors.city}
             {...register("city", {
               validate: (v) => v.trim() !== "" || "Enter a city.",
             })}
           />
           <FieldError errors={[errors.city]} />
+        </Field>
+
+        <Field data-invalid={!!errors.count}>
+          <FieldLabel htmlFor="day-count">Number of days</FieldLabel>
+          <Input
+            id="day-count"
+            type="number"
+            min={1}
+            max={DAYS_AT_ONCE_MAX}
+            aria-invalid={!!errors.count}
+            {...register("count", {
+              validate: (v) => {
+                const n = Number(v);
+                return (
+                  (v !== "" && Number.isInteger(n) && n >= 1 && n <= DAYS_AT_ONCE_MAX) ||
+                  `Between 1 and ${DAYS_AT_ONCE_MAX}.`
+                );
+              },
+            })}
+          />
+          <FieldError errors={[errors.count]} />
         </Field>
 
         <Field data-invalid={!!errors.position}>
@@ -141,7 +182,7 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
         </Field>
 
         <Button type="submit" disabled={isSubmitting} className="sm:mt-6">
-          {isSubmitting ? "Adding…" : "Add day"}
+          {isSubmitting ? (progress ?? "Adding…") : "Add day"}
         </Button>
       </div>
     </form>

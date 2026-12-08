@@ -1,14 +1,17 @@
 
 import Link from "next/link";
 
+import { ReportButton } from "@/components/blog/report-button";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { serverFetch } from "@/lib/api/server";
 
 interface HotelReview {
@@ -85,28 +88,24 @@ export async function HotelReviews({
         },
       },
     );
-  } catch {
+  } catch (error) {
     return (
-      <Card>
-        <CardContent className="py-6">
-          <p className="font-medium text-destructive">
-            Unable to load reviews
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Please refresh the page to try again.
-          </p>
-        </CardContent>
-      </Card>
+      <ErrorState
+        title="Unable to load reviews"
+        error={error}
+      />
     );
   }
 
   const reviews = response.data ?? [];
   const average = response.summary?.averageRating ?? null;
   const count = response.summary?.ratingCount ?? 0;
+
   const totalPages = Math.max(
     1,
     response.meta?.totalPages ?? 1,
   );
+
   const currentPage = Math.max(
     1,
     response.meta?.page ?? page,
@@ -133,13 +132,15 @@ export async function HotelReviews({
                     / 5
                   </span>
                 </p>
+
                 <p className="text-sm text-muted-foreground">
                   Average guest rating
                 </p>
               </div>
 
               <Badge variant="secondary">
-                {count} {count === 1 ? "rating" : "ratings"}
+                {count}{" "}
+                {count === 1 ? "rating" : "ratings"}
               </Badge>
             </>
           )}
@@ -147,17 +148,10 @@ export async function HotelReviews({
       </Card>
 
       {reviews.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center">
-            <p className="font-medium">
-              No reviews to display
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Guest reviews will appear here after
-              completed stays.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No reviews to display"
+          description="Guest reviews will appear here after completed stays."
+        />
       ) : (
         <div className="space-y-3">
           {reviews.map((review) => (
@@ -166,7 +160,8 @@ export async function HotelReviews({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <CardTitle className="text-base">
-                      {review.reviewer?.name || "Deleted user"}
+                      {review.reviewer?.name ||
+                        "Deleted user"}
                     </CardTitle>
 
                     <p className="text-xs text-muted-foreground">
@@ -188,7 +183,7 @@ export async function HotelReviews({
                 </div>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="space-y-4">
                 {review.comment ? (
                   <p className="whitespace-pre-wrap break-words text-sm">
                     {review.comment}
@@ -198,6 +193,13 @@ export async function HotelReviews({
                     Rating only — no written comment.
                   </p>
                 )}
+
+                <div className="flex justify-end">
+                  <ReportButton
+                    targetType="review"
+                    targetId={review.id}
+                  />
+                </div>
               </CardContent>
             </Card>
           ))}

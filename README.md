@@ -169,7 +169,12 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 | `/blog/new` | Dynamic SSR for the sign-in check, with a client editor for form and upload interactions. | New blog post title. PR #140 adds `noindex`. |
 | `/blog/[id]/edit` | Dynamic SSR to load the owner's post, with a client editor for form and upload interactions. | Edit blog post title. PR #140 adds `noindex`. |
 | `/admin/reports` | Dynamic SSR for the current admin-only queue, with client controls for moderation. | Reports title. |
-
+| `/hotels` | Dynamic SSR because the search results come from the current URL query (destination, dates, guests, filters, sort and page). | Find hotels title and search description. |
+| `/hotels/[id]` | Dynamic SSR because the available rooms depend on the dates in the URL. Public, so guests can open it. | Hotel name as the title and a description of up to 160 characters, with a fallback title when the hotel cannot be loaded. |
+| `/hotels/[id]/book` | Dynamic SSR because it checks the session and loads the chosen rooms. A client form handles the guests and the hold. | Book your stay title with `noindex`. |
+| `/bookings/hotels` | Dynamic SSR (`force-dynamic`) because the list belongs to the signed-in user. | My hotel reservations title. |
+| `/bookings/hotels/[id]` | Dynamic SSR (`force-dynamic`) because it shows one private reservation and its cancel and refund state. A client component handles the cancel dialog. | Hotel reservation title. |
+| `/itineraries/[id]/hotels` | Dynamic SSR (`force-dynamic`) because it is a private itinerary page that reads the owner's stays. | Itinerary hotels title. |
 ### Member 1: Auth, Users and Admin accounts
 **Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
@@ -230,6 +235,18 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Open a confirmed booking to view/print its e-ticket as a PDF (`/bookings/flights/[id]/e-ticket`, `FLT-23`) or cancel with refund preview confirmation (`FLT-26`). Booking and e-ticket flight times are shown in each airport's local time zone (`GEN-06`).
 5. **Itinerary Flight Search (`/itineraries/[id]/flights`)** (Registered User):
    - Search one-way or round-trip flights from a chosen origin airport to the itinerary's first city with dates defaulted to the itinerary start/end dates, and view city-to-city legs (`ITN-26`).
+
+**Rendering and SEO (PDF section 9)**
+
+| Route | Rendering | Reason | SEO metadata |
+| --- | --- | --- | --- |
+| `/flights` | Dynamic SSR + Client Components | Search results, filters, sorting, pagination, and seat availability depend on the current URL query params and live inventory; search form and round-trip selection are client components. | Static `metadata` ("Search Flights" title and search description). |
+| `/flights/[id]` | Dynamic SSR | Cabin seat counts and flight status change in real time. | Dynamic `generateMetadata` (airline, flight number, route, and flight details description). |
+| `/flights/book` | Dynamic SSR + Client Component | Protected user route (`requireUser`) that loads live flight data on the server, with a client form (`FlightBookingFlow`) for passenger validation, summary, and 10-minute seat hold. | Static `metadata` ("Book Flight" title). |
+| `/bookings/flights` | Dynamic SSR | Authenticated user-specific booking list grouped into Upcoming, Past, and Cancelled tabs with live status. | Static `metadata` ("My Flight Bookings" title). |
+| `/bookings/flights/[id]` | Dynamic SSR + Client Component | Owner-only booking details with live `HoldCountdown` and `RefundPreviewDialog` cancellation controls. | Static `metadata` ("Flight Booking Details" title). |
+| `/bookings/flights/[id]/e-ticket` | Dynamic SSR + Client Component | Owner-only confirmed e-ticket showing airport local times with a client print/PDF button. | Static `metadata` ("E-Ticket" title). |
+| `/itineraries/[id]/flights` | Dynamic SSR + Client Component | Owner-only itinerary context (dates and city legs) loaded on the server, with a client search component (`ItineraryFlights`) reusing `FlightResults`. | Static `metadata` ("Itinerary Flights" title). |
 
 ### Member 2: Reference data seeding (GEN-12)
 
@@ -341,6 +358,113 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
       ```
     - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+1. **Admin Hotel Creation (`/admin/hotels/new`) — HTL-01**
+   - Log in as an administrator.
+   - Create a hotel using valid profile details.
+   - Verify required field validation and successful creation.
+   - Confirm that non-admin users cannot access the page.
+
+2. **Moderator Creation (`/admin/moderators/new`) — ACC-13**
+   - Log in as an administrator.
+   - Create a hotel moderator and assign an existing hotel.
+   - Verify invalid provider IDs and duplicate email handling.
+   - Confirm that the moderator can manage only their assigned hotel.
+
+3. **Hotel Overview (`/dashboard/hotel`)**
+   - Log in as the assigned hotel moderator.
+   - Verify the dashboard displays the correct hotel.
+   - Check the links to hotel profile, rooms, availability, policies, and reservations.
+   - Verify that other users cannot access the protected dashboard.
+
+4. **Hotel Profile (`/dashboard/hotel/profile`) — HTL-01**
+   - Open the assigned hotel profile.
+   - Edit hotel details and save.
+   - Upload or remove hotel photos.
+   - Refresh and confirm that the changes persist.
+
+5. **Room Management (`/dashboard/hotel/rooms`) — HTL-03**
+   - Create a room with a name, type, beds, occupancy, and price.
+   - Verify required fields and invalid numeric inputs.
+   - Edit a room and confirm the updated details.
+   - Deactivate and reactivate a room using the confirmation dialogs.
+   - Test room deletion and verify backend restrictions.
+   - Verify prices display using the shared currency formatter.
+
+6. **Room Availability (`/dashboard/hotel/availability`) — HTL-04**
+   - Select a date range to view availability.
+   - Create Available and Blocked date ranges.
+   - Test invalid dates and overlapping availability records.
+   - Edit and delete a range.
+   - Verify overlapping reservations are displayed.
+   - Check keyboard accessibility of the date and status fields.
+
+7. **Hotel Policies (`/dashboard/hotel/policies`) — HTL-09/10**
+   - Configure check-in and check-out times.
+   - Create cancellation tiers and refund percentages.
+   - Verify invalid inputs and cancellation policy validation.
+   - Save and refresh to confirm persistence.
+   - Open the public hotel page to verify the policies appear correctly.
+
+8. **Moderator Reservations (`/dashboard/hotel/reservations`) — HTL-22**
+   - Log in as the hotel moderator.
+   - Verify guest names, reservation references, dates, statuses, and room information.
+   - Verify reservation totals use the shared currency formatter.
+   - Check the empty state when there are no reservations.
+   - Verify access is restricted to the assigned hotel.
+   - Note: the current backend controller does not forward the `page` parameter, so only the first page can be displayed.
+
+9. **Public Hotel Reviews (`/hotels/[id]`) — HTL-24**
+   - Open a public hotel details page.
+   - Verify the average rating, rating count, reviewer names, and comments.
+   - Verify the empty state when no reviews exist.
+   - Check pagination when multiple review pages are available.
+   - Log in as a regular user and verify that every review has a Report button.
+   - Click Report, enter a reason, and submit the report.
+   - Verify that the report appears in the admin reports queue.
+   - Verify that duplicate reports are handled correctly.
+
+10. **Guest Review Management (`/my-hotel-reviews`, `/my-hotel-reviews/[bookingId]`) — HTL-23**
+    - Log in as a regular guest.
+    - Verify that only Completed reservations are eligible for review.
+    - Select a Completed booking and submit a rating from 1 to 5.
+    - Add an optional comment of up to 1,000 characters.
+    - Refresh and verify the saved review.
+    - Edit the review and verify the changes.
+    - Delete the review using the shared ConfirmDialog.
+    - Confirm the public hotel's review list updates.
+    - Verify ownership restrictions and duplicate-review prevention.
+    - Pending: review create/edit/delete integration testing requires a Completed test reservation.
+
+**Frontend Validation:**
+
+Run from the `frontend` directory:
+
+    npx next typegen
+    npx tsc --noEmit
+    npm run lint
+    npm run build
+
+Latest local results: TypeScript passed, production build passed, and ESLint reported zero errors with one unrelated Flights warning.
+
+**Rendering and SEO (PDF section 9):**
+| Route | Rendering (SSR/ISR/SSG/CSR) | Reason | SEO metadata |
+| --- | --- | --- | --- |
+| `/admin/hotels/new` | SSR | Admin authorization is checked on the server; hotel creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/admin/moderators/new` | SSR | Admin authorization is checked on the server; moderator creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/dashboard/hotel` | SSR | Dashboard information depends on the authenticated hotel moderator and assigned hotel. | Private dashboard; no indexing recommended. |
+| `/dashboard/hotel/profile` | SSR + CSR | The server loads the assigned hotel; client components handle profile editing and photo management. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/rooms` | SSR + CSR | The server enforces moderator access; client components handle room creation, editing, activation, and deletion. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/availability` | SSR + CSR | The server checks hotel moderator access; client components manage availability dates and status changes. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/policies` | SSR + CSR | Hotel policies are loaded for the assigned moderator; client forms handle policy updates. | Hotel policies title; `noindex`. |
+| `/dashboard/hotel/reservations` | SSR | Reservation data is fetched on the server for the authenticated moderator's assigned hotel. | Hotel reservations title; `noindex`. |
+| `/my-hotel-reviews` | SSR | The server loads reservations belonging to the authenticated guest. | My hotel reviews title; `noindex`. |
+| `/my-hotel-reviews/[bookingId]` | SSR + CSR | The server validates reservation ownership and eligibility; the client form handles review creation, editing, and deletion. | Review hotel stay title; `noindex`. |
+| `/hotels/[id]` — Reviews section | SSR + CSR | The server loads public reviews and pagination data; the shared ReportButton handles client-side report submissions. | Hotel-specific title and description generated on the server. |
+
+
+The indexing recommendations for admin and dashboard routes should be checked against their current metadata declarations before being treated as implemented.
 
 ### Member 5: Hotel Search, Booking and Reviews (Ahmed)
 **Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
@@ -356,6 +480,19 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Reviews (`POST /api/hotel-bookings/{id}/review`, `PATCH` and `DELETE /api/reviews/{id}`)**: only for a Completed reservation (after check-out), one per reservation, rating 1-5 and an optional review up to 1000 characters. The hotel's average rating is recalculated after each change.
 9. **Hotel reviews (`GET /api/hotels/{id}/reviews`)** (Public): average rating, number of ratings and reviews, newest first, paginated.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+Start `backend` (`:3000`) and `frontend` (`:3001`). Steps 3 to 7 need a logged-in traveler (`user`) and, for payment, the Stripe setup and `stripe listen` from Member 6. Room availability is set by the hotel moderators, so open the hotel page with your dates first and pick dates that show a free room.
+
+1. **Search hotels (`/hotels`)** (`HTL-11`, `HTL-12`): works logged out. Search a city or country with check-in, check-out and guests. Check that a check-out before the check-in, a past check-in, a minimum price above the maximum, more than 40 guests and more than 10 rooms each show a field error and send no request. Filter by price and rating, sort by price or rating, and page through the results (10 per page). A search with no match shows "No hotels found".
+2. **Hotel page and rooms (`/hotels/[id]`)** (`HTL-02`, `HTL-15`): press **View rooms** on a result. The dates carry over and the free rooms show type, beds, maximum occupancy, price per night and total stay price. The Policies card shows the check-in and check-out times and the cancellation tiers. Opened without dates, the page asks for them first. An unknown hotel id shows the 404 page.
+3. **Reserve (`/hotels/[id]/book`)** (`HTL-16`, `HTL-18`): tick one or more rooms and continue. Enter the adults and the children's ages (0 to 17) per room. A reservation needs at least one adult, and a room cannot hold more than its maximum occupancy. **Hold rooms and continue to payment** creates one Pending Payment reservation for 10 minutes and opens `/checkout/hotel/[id]`. Logged out, the page sends you to login and back here (`ACC-10`). If a room was just taken, an error says nothing was held.
+4. **Pay (`/checkout/hotel/[id]`)** (`PAY-01`, Member 6): accept the policies and pay with `4242 4242 4242 4242`, `12/30`, `123`. With `stripe listen` running, the reservation becomes Confirmed.
+5. **My reservations (`/bookings/hotels`)** (`HTL-20`): tabs for Upcoming, Past and Cancelled, 10 per page, with a status badge on each card. A Pending Payment reservation shows **Pay now**.
+6. **Details and cancel (`/bookings/hotels/[id]`)** (`HTL-20`, `HTL-21`): shows the stay, rooms with adults and children, status and total. On a Confirmed reservation before check-in, **Cancel reservation** opens the refund preview with the percentage and amount from the hotel's cancellation tiers. Confirming cancels it, and the page then shows the Cancelled badge, the cancellation date, the refund percentage and amount, and the refund status. Once check-in is reached, a note says it can no longer be cancelled.
+7. **Review link (`HTL-23`)**: a Completed reservation (check-out passed) shows **Write a review**, which opens `/my-hotel-reviews/[bookingId]`. The card is hidden on every other status.
+8. **Hotels for an itinerary (`/itineraries/[id]/hotels`)** (`ITN-25`): open it from your itinerary. Each stay (a city and its dates) lists its hotels, and **View rooms** opens the hotel page with the stay dates filled in. Guests and Rooms are optional (placeholders 2 and 1). An itinerary without days shows "No stays yet", a stay without free rooms shows its own empty state, and a guest count the backend rejects shows its message with the field.
+9. **Not your reservation**: another user opening `/bookings/hotels/[id]` is sent to the access denied page (403), and an unknown id shows the 404 page.
 ### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
 **Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
 
@@ -474,7 +611,11 @@ Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a s
    - The Visibility card at the top of the editor shows Private by default.
    - Turn the switch on: toast "Itinerary is now public", and after a refresh it stays on. The itinerary page and the list show the **Public** badge.
    - Turn it off again: the badge goes back to **Private**.
-10. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
+10. **Editor: Details and several days** (`ITN-01`, `ITN-05`):
+   - Countries (Create and Details) can only be picked from the full country list; free text like "Prague" is rejected.
+   - The Details card edits title, countries and start date; changing the start date moves every day's date.
+   - In Days, "Number of days" adds several consecutive days in one city (e.g. Prague × 4); with a position, they go in one after another from there.
+11. **Ownership:** logged in as the second user, opening the first user's `/itineraries/[id]` or `/itineraries/[id]/edit` shows the not-found page.
 
 **Frontend checks** (from `frontend`):
 ```powershell
