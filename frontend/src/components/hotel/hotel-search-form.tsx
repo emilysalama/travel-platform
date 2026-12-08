@@ -35,13 +35,18 @@ function today() {
 function validate(v: HotelSearchValues): Errors {
   const e: Errors = {};
   if (!v.destination.trim()) e.destination = "Enter a city or country.";
+  else if (v.destination.trim().length < 2) e.destination = "Use at least 2 characters.";
+  else if (v.destination.trim().length > 100) e.destination = "Use at most 100 characters.";
   if (!v.checkIn) e.checkIn = "Choose a check-in date.";
   else if (v.checkIn < today()) e.checkIn = "Check-in cannot be in the past.";
   if (!v.checkOut) e.checkOut = "Choose a check-out date.";
   else if (v.checkIn && v.checkOut <= v.checkIn) e.checkOut = "Check-out must be after check-in.";
   if (!Number.isInteger(Number(v.guests)) || Number(v.guests) < 1) e.guests = "At least 1 guest.";
   if (!Number.isInteger(Number(v.rooms)) || Number(v.rooms) < 1) e.rooms = "At least 1 room.";
+  else if (Number(v.rooms) > 10) e.rooms = "At most 10 rooms.";
+  else if (Number(v.guests) > 40) e.guests = "At most 40 guests.";
   if (v.minPrice && Number(v.minPrice) < 0) e.minPrice = "Cannot be negative.";
+  if (v.maxPrice && Number(v.maxPrice) < 0) e.maxPrice = "Cannot be negative.";
   if (v.minPrice && v.maxPrice && Number(v.minPrice) > Number(v.maxPrice)) e.maxPrice = "Maximum must be at least the minimum.";
   return e;
 }
@@ -89,13 +94,13 @@ export function HotelSearchForm({ values }: { values: HotelSearchValues }) {
         <div className="grid grid-cols-2 gap-4">
           <Field data-invalid={!!errors.guests}>
             <FieldLabel htmlFor="guests">Guests</FieldLabel>
-            <Input id="guests" type="number" min={1} value={v.guests}
+            <Input id="guests" type="number" min={1} max={40} value={v.guests}
               onChange={(e) => set("guests")(e.target.value)} aria-invalid={!!errors.guests} />
             <FieldError errors={err("guests")} />
           </Field>
           <Field data-invalid={!!errors.rooms}>
             <FieldLabel htmlFor="rooms">Rooms</FieldLabel>
-            <Input id="rooms" type="number" min={1} value={v.rooms}
+            <Input id="rooms" type="number" min={1} max={10} value={v.rooms}
               onChange={(e) => set("rooms")(e.target.value)} aria-invalid={!!errors.rooms} />
             <FieldError errors={err("rooms")} />
           </Field>
