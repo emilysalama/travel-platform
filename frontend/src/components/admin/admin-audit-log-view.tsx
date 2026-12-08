@@ -79,6 +79,13 @@ function getEntryId(item: AuditLogItem): string {
   return item.id ?? item._id ?? "";
 }
 
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+// Full ObjectIds made the table scroll sideways: show the first 8 characters (full ID on hover).
+function shortId(value: string): string {
+  return OBJECT_ID.test(value) ? `${value.slice(0, 8)}…` : value;
+}
+
 function formatActor(actor: AuditLogItem["actor"]): string {
   if (typeof actor === "string") return actor;
   return actor?.email ?? actor?.name ?? actor?._id ?? "Unknown";
@@ -251,12 +258,16 @@ export function AdminAuditLogView({
                           <TableCell>
                             <Badge variant="outline">{formatLabel(item.targetType)}</Badge>
                           </TableCell>
-                          <TableCell className="font-mono text-xs">{item.targetId}</TableCell>
-                          <TableCell className="font-mono text-xs">
-                            {formatActor(item.actor)}
+                          <TableCell className="font-mono text-xs" title={item.targetId}>
+                            {shortId(item.targetId)}
                           </TableCell>
-                          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                            {summarizeDetails(item.details)}
+                          <TableCell className="font-mono text-xs" title={formatActor(item.actor)}>
+                            <span className="block max-w-56 truncate">{shortId(formatActor(item.actor))}</span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground" title={summarizeDetails(item.details)}>
+                            <span className="line-clamp-2 min-w-48 max-w-64 whitespace-normal wrap-anywhere">
+                              {summarizeDetails(item.details)}
+                            </span>
                           </TableCell>
                           <TableCell className="text-right">
                             <Button
