@@ -341,6 +341,109 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
       ```
     - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+1. **Admin Hotel Creation (`/admin/hotels/new`) — HTL-01**
+   - Log in as an administrator.
+   - Create a hotel using valid profile details.
+   - Verify required field validation and successful creation.
+   - Confirm that non-admin users cannot access the page.
+
+2. **Moderator Creation (`/admin/moderators/new`) — ACC-13**
+   - Log in as an administrator.
+   - Create a hotel moderator and assign an existing hotel.
+   - Verify invalid provider IDs and duplicate email handling.
+   - Confirm that the moderator can manage only their assigned hotel.
+
+3. **Hotel Overview (`/dashboard/hotel`)**
+   - Log in as the assigned hotel moderator.
+   - Verify the dashboard displays the correct hotel.
+   - Check the links to hotel profile, rooms, availability, policies, and reservations.
+   - Verify that other users cannot access the protected dashboard.
+
+4. **Hotel Profile (`/dashboard/hotel/profile`) — HTL-01**
+   - Open the assigned hotel profile.
+   - Edit hotel details and save.
+   - Upload or remove hotel photos.
+   - Refresh and confirm that the changes persist.
+
+5. **Room Management (`/dashboard/hotel/rooms`) — HTL-03**
+   - Create a room with a name, type, beds, occupancy, and price.
+   - Verify required fields and invalid numeric inputs.
+   - Edit a room and confirm the updated details.
+   - Deactivate and reactivate a room using the confirmation dialogs.
+   - Test room deletion and verify backend restrictions.
+   - Verify prices display using the shared currency formatter.
+
+6. **Room Availability (`/dashboard/hotel/availability`) — HTL-04**
+   - Select a date range to view availability.
+   - Create Available and Blocked date ranges.
+   - Test invalid dates and overlapping availability records.
+   - Edit and delete a range.
+   - Verify overlapping reservations are displayed.
+   - Check keyboard accessibility of the date and status fields.
+
+7. **Hotel Policies (`/dashboard/hotel/policies`) — HTL-09/10**
+   - Configure check-in and check-out times.
+   - Create cancellation tiers and refund percentages.
+   - Verify invalid inputs and cancellation policy validation.
+   - Save and refresh to confirm persistence.
+   - Open the public hotel page to verify the policies appear correctly.
+
+8. **Moderator Reservations (`/dashboard/hotel/reservations`) — HTL-22**
+   - Log in as the hotel moderator.
+   - Verify guest names, reservation references, dates, statuses, and room information.
+   - Verify reservation totals use the shared currency formatter.
+   - Check the empty state when there are no reservations.
+   - Verify access is restricted to the assigned hotel.
+   - Note: the current backend controller does not forward the `page` parameter, so only the first page can be displayed.
+
+9. **Public Hotel Reviews (`/hotels/[id]`) — HTL-24**
+   - Open a public hotel details page.
+   - Verify the average rating, rating count, reviewer names, and comments.
+   - Verify the empty state when no reviews exist.
+   - Check pagination when multiple review pages are available.
+
+10. **Guest Review Management (`/my-hotel-reviews`, `/my-hotel-reviews/[bookingId]`) — HTL-23**
+    - Log in as a regular guest.
+    - Verify that only Completed reservations are eligible for review.
+    - Select a Completed booking and submit a rating from 1 to 5.
+    - Add an optional comment of up to 1,000 characters.
+    - Refresh and verify the saved review.
+    - Edit the review and verify the changes.
+    - Delete the review using the shared ConfirmDialog.
+    - Confirm the public hotel's review list updates.
+    - Verify ownership restrictions and duplicate-review prevention.
+    - Pending: review create/edit/delete integration testing requires a Completed test reservation.
+
+**Frontend Validation:**
+
+Run from the `frontend` directory:
+
+    npx next typegen
+    npx tsc --noEmit
+    npm run lint
+    npm run build
+
+Latest local results: TypeScript passed, production build passed, and ESLint reported zero errors with one unrelated Flights warning.
+
+**Rendering and SEO (PDF section 9):**
+
+| Route | Rendering choice and reason | SEO metadata |
+| --- | --- | --- |
+| `/admin/hotels/new` | Dynamic SSR for admin authorization and hotel creation. | Private admin page; no indexing recommended. |
+| `/admin/moderators/new` | Dynamic SSR for admin authorization and moderator creation. | Private admin page; no indexing recommended. |
+| `/dashboard/hotel` | Dynamic SSR because dashboard data depends on the assigned moderator. | Private dashboard; no indexing recommended. |
+| `/dashboard/hotel/profile` | Dynamic SSR with client forms for hotel profile and photo management. | Private page; no indexing recommended. |
+| `/dashboard/hotel/rooms` | Dynamic SSR with client-side room management actions. | Private page; no indexing recommended. |
+| `/dashboard/hotel/availability` | Dynamic SSR with client-side availability management. | Private page; no indexing recommended. |
+| `/dashboard/hotel/policies` | Dynamic SSR with interactive policy management. | Hotel policies title; noindex. |
+| `/dashboard/hotel/reservations` | Dynamic SSR because the data is moderator-protected. | Hotel reservations title; noindex. |
+| `/my-hotel-reviews` | Dynamic SSR because reservations belong to the signed-in guest. | My hotel reviews title; noindex. |
+| `/my-hotel-reviews/[bookingId]` | Dynamic SSR with a client review form and reservation ownership checks. | Review hotel stay title; noindex. |
+| `/hotels/[id]` — Reviews section | Dynamic SSR because hotel details and review pagination depend on the URL. | Hotel-specific title and description generated server-side. |
+
+The indexing recommendations for admin and dashboard routes should be checked against their current metadata declarations before being treated as implemented.
 
 ### Member 5: Hotel Search, Booking and Reviews (Ahmed)
 **Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24

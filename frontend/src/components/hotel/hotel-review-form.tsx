@@ -4,6 +4,11 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import {
+  ErrorState,
+  FormAlert,
+} from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,8 +71,8 @@ export function HotelReviewForm({
         let pageNumber = 1;
         let found: Review | null = null;
 
-        // Reviews are paginated, with 10 per page.
-        // Search until we find the current booking's review.
+        // Reviews are paginated with 10 reviews per page.
+        // Check each page for this booking's existing review.
         while (true) {
           const result = await apiFetch<ReviewsResponse>(
             `/hotels/${hotelId}/reviews`,
@@ -153,9 +158,7 @@ export function HotelReviewForm({
     }
 
     if (comment.length > 1000) {
-      setError(
-        "Comments cannot exceed 1,000 characters.",
-      );
+      setError("Comments cannot exceed 1,000 characters.");
       return;
     }
 
@@ -207,25 +210,14 @@ export function HotelReviewForm({
       return;
     }
 
-    const confirmed = window.confirm(
-      "Delete your review permanently? This action cannot be undone.",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
     setError("");
     setSuccess("");
     setSaving(true);
 
     try {
-      await apiFetch(
-        `/reviews/${review.id}`,
-        {
-          method: "DELETE",
-        },
-      );
+      await apiFetch(`/reviews/${review.id}`, {
+        method: "DELETE",
+      });
 
       setReview(null);
       setRating(5);
@@ -236,6 +228,10 @@ export function HotelReviewForm({
       );
     } catch (cause) {
       setError(errorMessage(cause));
+
+      // Let ConfirmDialog keep the dialog open and
+      // display the error when deletion fails.
+      throw cause;
     } finally {
       setSaving(false);
     }
@@ -256,33 +252,22 @@ export function HotelReviewForm({
   if (lookupFailed) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>
-            Unable to load your review
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {error ||
-              "Unable to check whether this booking has already been reviewed."}
-          </p>
+        <CardContent className="space-y-4 py-6">
+          <ErrorState
+            title="Unable to load your review"
+            error={
+              new Error(
+                error ||
+                  "Unable to check whether this booking has already been reviewed.",
+              )
+            }
+            onRetry={() => window.location.reload()}
+          />
 
           <p className="text-sm text-muted-foreground">
             Review actions are temporarily unavailable
             to prevent duplicate submissions.
           </p>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => window.location.reload()}
-          >
-            Retry
-          </Button>
         </CardContent>
       </Card>
     );
@@ -386,14 +371,7 @@ export function HotelReviewForm({
           </p>
         )}
 
-        {error && (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {error}
-          </p>
-        )}
+        <FormAlert message={error} />
 
         {success && (
           <p
@@ -418,14 +396,23 @@ export function HotelReviewForm({
           </Button>
 
           {review && (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={saving || lookupFailed}
-              onClick={() => void deleteReview()}
-            >
-              Delete review
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={saving || lookupFailed}
+                >
+                  Delete review
+                </Button>
+              }
+              title="Delete your review?"
+              description="This action will permanently delete your review and cannot be undone."
+              confirmLabel="Delete review"
+              cancelLabel="Cancel"
+              destructive
+              onConfirm={deleteReview}
+            />
           )}
         </div>
 

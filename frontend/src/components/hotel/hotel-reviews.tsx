@@ -1,6 +1,8 @@
 
 import Link from "next/link";
 
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -85,28 +87,24 @@ export async function HotelReviews({
         },
       },
     );
-  } catch {
+  } catch (error) {
     return (
-      <Card>
-        <CardContent className="py-6">
-          <p className="font-medium text-destructive">
-            Unable to load reviews
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Please refresh the page to try again.
-          </p>
-        </CardContent>
-      </Card>
+      <ErrorState
+        title="Unable to load reviews"
+        error={error}
+      />
     );
   }
 
   const reviews = response.data ?? [];
   const average = response.summary?.averageRating ?? null;
   const count = response.summary?.ratingCount ?? 0;
+
   const totalPages = Math.max(
     1,
     response.meta?.totalPages ?? 1,
   );
+
   const currentPage = Math.max(
     1,
     response.meta?.page ?? page,
@@ -133,6 +131,7 @@ export async function HotelReviews({
                     / 5
                   </span>
                 </p>
+
                 <p className="text-sm text-muted-foreground">
                   Average guest rating
                 </p>
@@ -147,17 +146,10 @@ export async function HotelReviews({
       </Card>
 
       {reviews.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center">
-            <p className="font-medium">
-              No reviews to display
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Guest reviews will appear here after
-              completed stays.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No reviews to display"
+          description="Guest reviews will appear here after completed stays."
+        />
       ) : (
         <div className="space-y-3">
           {reviews.map((review) => (
