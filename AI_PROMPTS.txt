@@ -1636,3 +1636,19 @@ and Details wraps to two lines inside a span (max-width on a table cell is
 ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
 lint and build.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Emily Salama
+Tool: Claude
+Related Requirement: ACC-16
+Prompt:
+Suspending an account sends the user a notification but reactivating it does
+not. Add a reactivation notification and tests.
+How the output was used:
+Added NotificationType.ACCOUNT_REACTIVATED; AdminAccountsService.changeStatus
+now notifies on both suspend and reactivate (data.accountId, so the frontend
+links it to /account). New spec admin-accounts.notifications.spec.ts checks
+both notifications and that nothing is sent when the status did not change.
+Ran the backend build and the full test suite.
+================================================

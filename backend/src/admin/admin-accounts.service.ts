@@ -149,15 +149,17 @@ export class AdminAccountsService {
           details: { fromStatus: from, toStatus: to },
         });
       }
-      if (to === AccountStatus.SUSPENDED) {
-        await this.notificationsService?.createForUser({
-          recipientId: user._id as Types.ObjectId,
-          type: NotificationType.ACCOUNT_SUSPENDED,
-          title: 'Account suspended',
-          message: 'Your account has been suspended. You cannot sign in until an admin reactivates it.',
-          data: { accountId: String(user._id), status: to },
-        });
-      }
+      // ACC-16: the user is told about both a suspension and a reactivation
+      const suspended = to === AccountStatus.SUSPENDED;
+      await this.notificationsService?.createForUser({
+        recipientId: user._id as Types.ObjectId,
+        type: suspended ? NotificationType.ACCOUNT_SUSPENDED : NotificationType.ACCOUNT_REACTIVATED,
+        title: suspended ? 'Account suspended' : 'Account reactivated',
+        message: suspended
+          ? 'Your account has been suspended. You cannot sign in until an admin reactivates it.'
+          : 'Your account has been reactivated. You can sign in again.',
+        data: { accountId: String(user._id), status: to },
+      });
       return this.toSummary(user);
     }
 
