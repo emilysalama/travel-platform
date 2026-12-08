@@ -1620,3 +1620,19 @@ reusing the shared RefundPreviewDialog.
 How the output was used:
 The cancel flow was tested with a real Confirmed reservation: the refund preview matched the dialog, the cancellation worked and the page showed the refund as Refunded.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Emily Salama
+Tool: Claude
+Related Requirement: GEN-07
+Prompt:
+The admin audit log table scrolls sideways at desktop width and the View column
+is cut off. Fix it without removing columns.
+How the output was used:
+Applied to components/admin/admin-audit-log-view.tsx: IDs show the first 8
+characters with the full ID on hover, the admin column is capped and truncated,
+and Details wraps to two lines inside a span (max-width on a table cell is
+ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
+lint and build.
+================================================
