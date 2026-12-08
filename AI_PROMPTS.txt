@@ -1469,3 +1469,19 @@ Full create, edit, and delete review integration testing remains
 pending because the available guest test account has no completed
 hotel reservation.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-20
+Prompt:
+Build the "My hotel reservations" list page with upcoming, past and cancelled
+tabs, paginated with the backend meta, following the structure of the flight
+bookings list.
+How the output was used:
+Used the generated list page, types and loading state as the base. Checked the
+field names against real GET /hotel-bookings responses (the data and meta
+wrapper, _id, hotel and rooms objects) and tested the tabs, empty states and
+the Pay now button in the browser.
+================================================
