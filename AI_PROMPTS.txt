@@ -1694,3 +1694,17 @@ Used the generated page, date form and room picker as a base. Checked the
 available rooms, the policies card, the page without dates and an unknown hotel
 id in the browser, and corrected the field names against the real responses.
 ================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25, HTL-12
+Prompt:
+Apply the review fixes on the itinerary hotels page and the hotel search form:
+show default guests and rooms, limit rooms to 10, show the backend's field
+errors, and fix the guest limit check that only ran when rooms was valid.
+How the output was used:
+Used the generated edits after reading ApiError.fieldErrors and the shared
+ErrorState, which only shows one message, so the field errors are joined into it
+without changing the shared component. Tested the limits and the error message
+in the browser.
+================================================

@@ -31,6 +31,14 @@ const positive = (v: string) => {
   return Number.isInteger(n) && n >= 1 ? n : undefined;
 };
 
+// The backend reports validation failures field by field (ApiError.fieldErrors).
+// ErrorState only shows one message, so join them into it. Falls back to the plain error when there are none.
+function withFieldErrors(err: unknown): unknown {
+  if (!(err instanceof ApiError)) return err;
+  const details = Object.entries(err.fieldErrors).map(([field, message]) => `${field}: ${message}`);
+  return details.length > 0 ? new Error(`${err.message}. ${details.join(". ")}`) : err;
+}
+
 export default async function ItineraryHotelsPage({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = await searchParams;
@@ -39,7 +47,7 @@ export default async function ItineraryHotelsPage({ params, searchParams }: Prop
   const guests = positive(guestsRaw);
   const rooms = positive(roomsRaw);
 
-    let itinerary: ItineraryDetail;
+  let itinerary: ItineraryDetail;
   try {
     itinerary = await serverFetch<ItineraryDetail>(`/itineraries/${id}`);
   } catch (err) {
@@ -63,11 +71,11 @@ export default async function ItineraryHotelsPage({ params, searchParams }: Prop
       if (err.status === 403) redirect("/forbidden");
       if (err.status === 404) notFound();
     }
-    // Anything else, such as a guest count the backend rejects, shows the backend's message
+    // Anything else, such as a guest count the backend rejects, shows the backend's message and its field errors
     return (
       <PageContainer>
         <PageHeader title="Itinerary hotels" />
-        <ErrorState title="Could not load hotels for this itinerary" error={err} />
+        <ErrorState title="Could not load hotels for this itinerary" error={withFieldErrors(err)} />
       </PageContainer>
     );
   }
@@ -87,11 +95,11 @@ export default async function ItineraryHotelsPage({ params, searchParams }: Prop
       <form method="get" className="flex flex-wrap items-end gap-4 rounded-xl border bg-card p-4">
         <Field className="w-32">
           <FieldLabel htmlFor="guests">Guests</FieldLabel>
-          <Input id="guests" name="guests" type="number" min={1} max={40} defaultValue={guestsRaw} />
+          <Input id="guests" name="guests" type="number" min={1} max={40} placeholder="2" defaultValue={guestsRaw} />
         </Field>
         <Field className="w-32">
           <FieldLabel htmlFor="rooms">Rooms</FieldLabel>
-          <Input id="rooms" name="rooms" type="number" min={1} defaultValue={roomsRaw} />
+          <Input id="rooms" name="rooms" type="number" min={1} max={10} placeholder="1" defaultValue={roomsRaw} />
         </Field>
         <Button type="submit">Update</Button>
       </form>
@@ -114,8 +122,8 @@ export default async function ItineraryHotelsPage({ params, searchParams }: Prop
               <h2 className="text-2xl font-medium">{stay.city}</h2>
               <p className="text-sm text-muted-foreground">
                 Day {stay.fromDay}
-                {stay.toDay !== stay.fromDay ? ` to ${stay.toDay}` : ""} · {formatStayDate(stay.checkIn)} to{" "}
-                {formatStayDate(stay.checkOut)} · {stay.nights} night{stay.nights === 1 ? "" : "s"}
+                {stay.toDay !== stay.fromDay ? ` to ${stay.toDay}` : ""} &middot; {formatStayDate(stay.checkIn)} to{" "}
+                {formatStayDate(stay.checkOut)} &middot; {stay.nights} night{stay.nights === 1 ? "" : "s"}
               </p>
             </div>
             {stay.hotels.length === 0 ? (
