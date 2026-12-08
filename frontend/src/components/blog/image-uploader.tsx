@@ -12,6 +12,7 @@ type UploadRequest =
 
 export interface ImageUploaderProps {
   context: UploadRequest["context"];
+  onUploadingChange?: (uploading: boolean) => void;
   /** Number of additional images the parent can still accept. */
   maxFiles: number;
   /** Receives only the newly uploaded URLs, unchanged from the API response. */
@@ -20,7 +21,7 @@ export interface ImageUploaderProps {
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-export function ImageUploader({ context, maxFiles, onUploaded }: ImageUploaderProps) {
+export function ImageUploader({ context, maxFiles, onUploaded, onUploadingChange }: ImageUploaderProps) {
   const inputId = useId();
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +51,7 @@ export function ImageUploader({ context, maxFiles, onUploaded }: ImageUploaderPr
     for (const file of files) body.append("images", file);
 
     setIsUploading(true);
+    onUploadingChange?.(true);
     try {
       const result = await apiFetch<{ files: { url: string }[] }>("/uploads/images", {
         method: "POST",
@@ -60,6 +62,7 @@ export function ImageUploader({ context, maxFiles, onUploaded }: ImageUploaderPr
       setError(cause instanceof Error ? cause.message : "The images could not be added. Try again.");
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   }
 

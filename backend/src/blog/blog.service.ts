@@ -201,6 +201,7 @@ export class BlogService {
       ...publicPost,
       author: this.publicAuthor(post.author),
       likeCount: likes.length,
+      liked: viewerId ? likes.some((id) => String(id) === String(viewerId)) : false,
       comments: comments.map((comment: any) => ({
         ...comment,
         author: this.publicAuthor(comment.author),
@@ -370,6 +371,18 @@ export class BlogService {
     const comment = await this.blogCommentModel.findOneAndDelete({ _id: commentId, author: authorId }).exec();
     if (!comment) throw new NotFoundException('Comment not found');
     return { deleted: true };
+  }
+
+  async getOwnPost(authorId: Types.ObjectId, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+
+    const post = await this.blogPostModel
+      .findOne({ _id: id, author: authorId })
+      .select('title body status tags images')
+      .lean()
+      .exec();
+    if (!post) throw new NotFoundException('Post not found');
+    return post;
   }
 
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {

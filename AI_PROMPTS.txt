@@ -1311,6 +1311,164 @@ the response field name (_id) against a real 201 response, confirmed the role
 name ("user") in session.ts, and tested validation, the successful hold and
 the 409 case in the browser.
 ================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-12
+Prompt:
+Build the public blog author page using the shared itinerary card.
+How the output was used:
+Checked the author endpoint's join date, paginated lists and countries array.
+Used the Nile UI and anonymous fetching, with 60-second revalidation for the
+profile and archive pages. Manual checks remain in frontend testing.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
+Prompt:
+Build My Posts and the blog editor using the existing Nile theme.
+How the output was used:
+Checked blog DTOs, the own-post summary and auth helpers. Added a guarded
+list and editor using shared UI and ImageUploader, plus an owner-scoped
+read endpoint for drafts. Checked the feature with route type generation,
+TypeScript, targeted lint and the backend build. Manual flows remain pending.
+================================================
+Date: 2026-12-05
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt:
+Add likes and comment actions to post detail and commit the feature.
+How the output was used:
+Checked the like mutation responses, optional cookie authentication, and
+comment ownership endpoints. Added viewer-specific liked state and client
+controls for likes and comment creation, editing and confirmed deletion.
+Next.js route type generation, TypeScript, targeted ESLint and the backend
+build passed. Manual checks remain in the frontend testing chat.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-04, HTL-08
+Prompt:
+Implement the Hotel Room Availability Management frontend in Next.js
+and TypeScript using the existing NestJS hotel availability endpoints.
+Allow assigned hotel moderators to view availability and overlapping
+reservations within a selected date range. Display rooms separately
+with their availability ranges, statuses, and reservation periods.
+Implement creation, editing, and deletion of availability ranges,
+supporting Available and Blocked statuses. Validate date ranges,
+respect exclusive end dates, handle overlapping range conflicts,
+and use confirmation dialogs before deletion. Reuse the existing
+authentication guards, API helpers, and shared frontend components.
+How the output was used:
+Created /dashboard/hotel/availability/page.tsx and
+components/hotel/availability-manager.tsx. Integrated GET, POST,
+PATCH, and DELETE availability endpoints. Used the authenticated
+hotel moderator's assigned provider ID and the backend response
+structure containing room availability ranges and reservations.
+Tested loading existing availability, date filtering, creating
+an availability range, editing its status to Blocked, rejection
+of overlapping dates, deletion confirmation, and successful
+deletion of a disposable test range.
+Verified Next.js route generation, TypeScript, ESLint, and the
+production build. All technical checks passed with one unrelated
+Flights lint warning.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-03, HTL-05, HTL-06
+Prompt:
+Build the Hotel Room Management frontend in Next.js and TypeScript
+using the existing NestJS hotel room endpoints. Display all rooms
+belonging to the assigned hotel with their names, types, number of
+beds, maximum occupancy, nightly prices, and active status. Implement
+room creation and editing with form validation matching CreateRoomDto
+and UpdateRoomDto. Add deactivation, reactivation, and deletion with
+confirmation dialogs. Handle backend errors and authorization
+restrictions while reusing the team's existing shared components.
+How the output was used:
+Implemented /dashboard/hotel/rooms/page.tsx and
+components/hotel/rooms-manager.tsx. Connected the frontend to the
+existing GET, POST, PATCH, and DELETE hotel room endpoints.
+Used the assigned hotel moderator session to determine the hotel ID.
+Reused apiFetch, applyApiErrors, and ConfirmDialog. Tested room
+creation using a hotel moderator account. Verified Next.js route
+generation, TypeScript, ESLint, and the production build.
+All checks passed, with one unrelated Flights lint warning.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-09, HTL-10
+Prompt:
+Implement the Hotel Policies Management frontend using Next.js and
+TypeScript, integrating the existing NestJS hotel policies endpoints.
+Allow assigned hotel moderators to view, create, and update check-in
+times, check-out times, and cancellation refund tiers. Validate times
+in HH:mm format, ensure days-before-check-in thresholds are unique
+non-negative integers, and restrict refund percentages to 0–100.
+Support dynamically adding and removing cancellation tiers, handle
+hotels without an existing policy, and display validation and API
+errors. Reuse the team's authentication guards, API helpers, and
+existing frontend design components.
+How the output was used:
+Created /dashboard/hotel/policies/page.tsx and
+components/hotel/policies-form.tsx. Integrated the existing hotel
+details response and PATCH /api/hotels/:id/policies endpoint.
+Used the authenticated hotel moderator's assigned provider ID.
+Implemented first-time policy creation, editing check-in and
+check-out times, and managing multiple cancellation refund tiers.
+Tested duplicate threshold validation, invalid refund percentage
+validation, creating a valid policy, persistence after refreshing,
+and editing cancellation tiers in the browser.
+Verified Next.js route generation, TypeScript, ESLint, and the
+production build. All checks passed with one unrelated warning
+in the Flights component.
+================================================
+Date: 2026-12-07
+Student: Mariam Ahmed
+Tool: ChatGPT
+Related Requirement: HTL-22, HTL-23, HTL-24
+Prompt:
+Implement the hotel reservations and reviews frontend using Next.js,
+TypeScript, and the existing NestJS APIs. Create a read-only hotel
+reservations dashboard restricted to the assigned hotel moderator.
+Display guests, reservation references, booking statuses, dates,
+rooms, prices, and reservation counts.
+Implement a public hotel reviews component displaying reviewer names,
+ratings, optional comments, average rating, rating count, and
+pagination. Integrate it into the existing public hotel details page
+without changing unrelated booking functionality.
+Implement guest review management for completed hotel reservations.
+Allow the reservation owner to create a review with a 1-5 star rating
+and an optional comment of up to 1,000 characters. Support editing
+and deleting the guest's own review. Check for existing reviews,
+prevent duplicate submissions, handle authorization and API errors,
+and reuse the application's authentication and API helpers.
+How the output was used:
+Created the hotel moderator reservations dashboard at
+/dashboard/hotel/reservations using the authenticated moderator's
+assigned hotel ID and the existing reservations API.
+Created a reusable HotelReviews component and integrated it into
+the existing public hotel details page, preserving booking functionality.
+Created guest review management pages at /my-hotel-reviews and
+/my-hotel-reviews/[bookingId], together with the HotelReviewForm
+component. Integrated the existing POST, PATCH, DELETE, and GET
+review endpoints and enforced client-side rating and comment validation.
+Verified hotel reservations using real backend data, including guest
+names, reservation statuses, stay dates, rooms, and prices.
+Verified the public hotel reviews empty state and the guest
+reservation list empty state in the browser.
+Next.js route generation, TypeScript, ESLint, and production build
+completed successfully. ESLint reported zero errors and one unrelated
+warning in the Flights component.
+Full create, edit, and delete review integration testing remains
+pending because the available guest test account has no completed
+hotel reservation.
+================================================
 Date: 2026-12-07
 Student: Sara Elkady
 Tool: Codex
