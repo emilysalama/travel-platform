@@ -1,11 +1,11 @@
-// Reservation details (HTL-20). Dynamic SSR (PDF section 9: user booking pages).
-// Cancel with refund preview (HTL-21) is added in its own PR.
+// Reservation details (HTL-20) with cancel and refund (HTL-21). Dynamic SSR (PDF section 9: user booking pages).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { formatStayDate } from "@/components/hotel/format";
+import { ReservationActions } from "@/components/hotel/reservation-actions";
 import type { HotelReservation } from "@/components/hotel/reservation-types";
 import { BookingStatusBadge, RefundStatusBadge } from "@/components/payments/booking-status-badge";
 import { formatMoney } from "@/components/payments/money";
@@ -18,6 +18,11 @@ import { serverFetch } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Hotel reservation" };
+
+// The backend only cancels before check-in (UTC midnight of the check-in date) and checks it again.
+function startsInFuture(iso: string): boolean {
+  return new Date(iso).getTime() > Date.now();
+}
 
 export default async function HotelReservationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -43,6 +48,8 @@ export default async function HotelReservationPage({ params }: { params: Promise
     );
   }
   if (!booking) notFound();
+
+  const canCancel = booking.status === "Confirmed" && startsInFuture(booking.checkIn);
 
   return (
     <PageContainer className="space-y-6">
@@ -72,6 +79,23 @@ export default async function HotelReservationPage({ params }: { params: Promise
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {canCancel && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              You can cancel until check-in. The refund depends on the hotel&apos;s cancellation policy, and you see it before you confirm.
+            </p>
+            <ReservationActions id={booking._id} reference={booking.reference} />
+          </CardContent>
+        </Card>
+      )}
+
+      {booking.status === "Confirmed" && !canCancel && (
+        <p className="text-sm text-muted-foreground">
+          This reservation can no longer be cancelled, because its check-in date has been reached.
+        </p>
       )}
 
       <Card>
@@ -136,14 +160,30 @@ export default async function HotelReservationPage({ params }: { params: Promise
             <span>Total</span>
             <span>{formatMoney(booking.totalPrice)}</span>
           </div>
-          {booking.refund && (
+          {booking.status === "Cancelled" && (
             <>
               <Separator />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">Refund</p>
-                <RefundStatusBadge status={booking.refund.status} />
-              </div>
-              <p className="text-muted-foreground">{formatMoney(booking.refund.amount, booking.refund.currency)}</p>
+              <p className="font-medium">Cancellation</p>
+              {booking.cancelledAt && (
+                <p className="text-muted-foreground">Cancelled on {formatStayDate(booking.cancelledAt)}</p>
+              )}
+              {booking.refundPercentage != null && booking.refundAmount != null && (
+                <p className="text-muted-foreground">
+                  Refund: {booking.refundPercentage}% ({formatMoney(booking.refundAmount)})
+                </p>
+              )}
+              {booking.refund ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-muted-foreground">
+                    Refund of {formatMoney(booking.refund.amount, booking.refund.currency)}
+                  </p>
+                  <RefundStatusBadge status={booking.refund.status} />
+                </div>
+              ) : (
+                booking.refundAmount === 0 && (
+                  <p className="text-muted-foreground">No refund applies under the hotel&apos;s cancellation policy.</p>
+                )
+              )}
             </>
           )}
         </CardContent>

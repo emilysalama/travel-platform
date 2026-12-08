@@ -1568,3 +1568,19 @@ frontend/src/components/admin/admin-audit-log-view.tsx (UTF-8 without BOM).
 Verified with next typegen, tsc --noEmit, eslint, and full npm run build
 confirming ● /explore/itineraries/[id].
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-21
+Prompt:
+Add cancellation with a refund preview to the hotel reservation details page,
+reusing the shared RefundPreviewDialog.
+How the output was used:
+Read the backend cancellation service and controller to get the refund preview
+and cancel response shapes and the cases the backend rejects. Used the generated
+button, types and details page as the base. Checked that the build type-checks
+and that non-Confirmed reservations show no cancel button. The real cancel
+flow is tested by a teammate with a Confirmed reservation.
+================================================
