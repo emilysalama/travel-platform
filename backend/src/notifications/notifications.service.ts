@@ -36,6 +36,16 @@ export class NotificationsService {
     return { count };
   }
 
+  async markAllAsRead(recipientId: Types.ObjectId): Promise<{ modifiedCount: number }> {
+    const result = await this.notificationModel
+      .updateMany(
+        { recipient: recipientId, isRead: false },
+        { $set: { isRead: true, readAt: new Date() } },
+      )
+      .exec();
+    return { modifiedCount: result.modifiedCount ?? 0 };
+  }
+
   async markAsRead(recipientId: Types.ObjectId, notificationId: string) {
     if (!Types.ObjectId.isValid(notificationId)) throw new NotFoundException('Notification not found');
 
