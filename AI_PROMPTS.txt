@@ -1636,3 +1636,18 @@ and Details wraps to two lines inside a span (max-width on a table cell is
 ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
 lint and build.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-11, HTL-12, HTL-02, HTL-15, HTL-16, HTL-18, HTL-20, HTL-21, HTL-23, ITN-25
+Prompt:
+Write the Member 5 frontend test flow and the rendering table rows for the hotel
+search, hotel page, booking, reservations, reservation details and itinerary
+hotels pages, following the format of the existing README sections.
+How the output was used:
+Used the generated text as a base and checked each step against the pages in
+the browser: the search checks, the booking flow, the cancel with refund and the
+itinerary hotels page.
+================================================
