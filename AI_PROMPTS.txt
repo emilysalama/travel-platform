@@ -1636,3 +1636,19 @@ and Details wraps to two lines inside a span (max-width on a table cell is
 ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
 lint and build.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25, HTL-12
+Prompt:
+Apply the review fixes on the itinerary hotels page and the hotel search form:
+show default guests and rooms, limit rooms to 10, show the backend's field
+errors, and fix the guest limit check that only ran when rooms was valid.
+How the output was used:
+Used the generated edits after reading ApiError.fieldErrors and the shared
+ErrorState, which only shows one message, so the field errors are joined into it
+without changing the shared component. Tested the limits and the error message
+in the browser.
+================================================
