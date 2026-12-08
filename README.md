@@ -403,6 +403,10 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Verify the average rating, rating count, reviewer names, and comments.
    - Verify the empty state when no reviews exist.
    - Check pagination when multiple review pages are available.
+   - Log in as a regular user and verify that every review has a Report button.
+   - Click Report, enter a reason, and submit the report.
+   - Verify that the report appears in the admin reports queue.
+   - Verify that duplicate reports are handled correctly.
 
 10. **Guest Review Management (`/my-hotel-reviews`, `/my-hotel-reviews/[bookingId]`) — HTL-23**
     - Log in as a regular guest.

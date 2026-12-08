@@ -1,16 +1,17 @@
 
 import Link from "next/link";
 
+import { ReportButton } from "@/components/blog/report-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { serverFetch } from "@/lib/api/server";
 
 interface HotelReview {
@@ -138,7 +139,8 @@ export async function HotelReviews({
               </div>
 
               <Badge variant="secondary">
-                {count} {count === 1 ? "rating" : "ratings"}
+                {count}{" "}
+                {count === 1 ? "rating" : "ratings"}
               </Badge>
             </>
           )}
@@ -158,7 +160,8 @@ export async function HotelReviews({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <CardTitle className="text-base">
-                      {review.reviewer?.name || "Deleted user"}
+                      {review.reviewer?.name ||
+                        "Deleted user"}
                     </CardTitle>
 
                     <p className="text-xs text-muted-foreground">
@@ -180,7 +183,7 @@ export async function HotelReviews({
                 </div>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="space-y-4">
                 {review.comment ? (
                   <p className="whitespace-pre-wrap break-words text-sm">
                     {review.comment}
@@ -190,6 +193,13 @@ export async function HotelReviews({
                     Rating only — no written comment.
                   </p>
                 )}
+
+                <div className="flex justify-end">
+                  <ReportButton
+                    targetType="review"
+                    targetId={review.id}
+                  />
+                </div>
               </CardContent>
             </Card>
           ))}
