@@ -1297,7 +1297,7 @@ unrelated warning in the Flights component.
 
 ================================================
 Date: 2026-12-07
-Student: Ahmed
+Student: Ahmed Sameh
 Tool: Claude
 Related Requirement: HTL-16, HTL-18
 Prompt:
@@ -1468,4 +1468,75 @@ warning in the Flights component.
 Full create, edit, and delete review integration testing remains
 pending because the available guest test account has no completed
 hotel reservation.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-20
+Prompt:
+Build the "My hotel reservations" list page with upcoming, past and cancelled
+tabs, paginated with the backend meta, following the structure of the flight
+bookings list.
+How the output was used:
+Used the generated list page, types and loading state as the base. Checked the
+field names against real GET /hotel-bookings responses (the data and meta
+wrapper, _id, hotel and rooms objects) and tested the tabs, empty states and
+the Pay now button in the browser.
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-20
+Prompt:
+Build the hotel reservation details page at /bookings/hotels/[id] showing the
+stay, rooms with adults and children, status and payment summary, with 404 and
+403 handling, following the flight booking details page.
+How the output was used:
+Used the generated page as the base. Checked the field names against a real
+GET /hotel-bookings/{id} response and tested the details view and the 404 for
+an unknown id in the browser. The refund block and the 403 redirect are not yet
+tested against real data.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25
+Prompt:
+Build the /itineraries/[id]/hotels page that shows hotels for each stay of an
+itinerary, reusing the shared HotelResults component, with optional guests and
+rooms filters.
+How the output was used:
+Used the generated page as the base, following the structure of the itinerary
+flights page. Checked the types against a real GET /itineraries/{id}/hotels
+response (stays with city, dates, nights and hotels) and tested the stay
+list, the guest filter and the 404 for an unknown id in the browser.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-12
+Prompt:
+The hotel search page showed "Validation failed" for some inputs. Add client-side
+checks to the search form that match the backend limits.
+How the output was used:
+Read the real limits in the backend DTO (SearchHotelsQueryDto): guests 1 to 40,
+rooms 1 to 10, prices not negative, destination 2 to 100 characters. Added the
+same checks and max attributes to the search form and tested each case in the
+browser. The backend still validates everything.
+================================================
+Date: 2026-12-07
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-25, ITN-21
+Prompt:
+Add a "Search hotels" link to /itineraries/[id]/hotels and a "View public page" link
+to /explore/itineraries/[id] (only for public itineraries) on my itinerary page.
+How the output was used:
+Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed with
+Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
+correctly for private and public itineraries.
 ================================================

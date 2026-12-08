@@ -51,9 +51,22 @@ export default async function ItineraryPage({ params }: Props) {
             <Link href="/itineraries" className={buttonVariants({ variant: "outline" })}>
               Back to my itineraries
             </Link>
+            {/* ITN-21: Abdelrahman's public detail page, only for public itineraries */}
+            {itinerary.isPublic && (
+              <Link
+                href={`/explore/itineraries/${id}`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                View public page
+              </Link>
+            )}
             {/* ITN-26: Ziad's flight search for this itinerary */}
             <Link href={`/itineraries/${id}/flights`} className={buttonVariants({ variant: "outline" })}>
               Search flights
+            </Link>
+            {/* ITN-25: Ahmed's hotel search for this itinerary */}
+            <Link href={`/itineraries/${id}/hotels`} className={buttonVariants({ variant: "outline" })}>
+              Search hotels
             </Link>
             {editLink}
           </>
