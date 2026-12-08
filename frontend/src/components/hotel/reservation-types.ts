@@ -1,4 +1,4 @@
-import type { BookingStatus } from "@/components/payments/types";
+import type { BookingStatus, RefundStatus } from "@/components/payments/types";
 
 // Shape of GET /hotel-bookings and GET /hotel-bookings/{id} (confirmed from real responses).
 // "reference" and the refund object are unconfirmed for Confirmed bookings, so they are optional.
@@ -24,7 +24,10 @@ export interface HotelReservation {
   policiesAcceptedAt?: string;
   rooms: HotelReservationRoom[];
   hotel: { id: string; name: string; city: string; country: string } | null;
+  // Present once a reservation was cancelled. Shape taken from Abdelrahman's types, UNCONFIRMED against a real response.
+  refund?: { id: string; amount: number; currency: string; status: RefundStatus; createdAt: string } | null;
 }
+
 
 export interface HotelReservationsResponse {
   data: HotelReservation[];
