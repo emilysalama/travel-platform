@@ -143,6 +143,33 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 
 
 
+**Frontend Test Flow (`http://localhost:3001`)**
+
+- Use the team's designated backend during coordinated testing. For local testing, pull `develop`, install the locked dependencies, restart the configured backend on port 3000, and run the frontend on port 3001. Use the demo backend for images needed in the demo.
+- Use a signed-out browser session, two regular test accounts, and an admin. Use disposable records for moderation and deletion on the shared database.
+
+1. **Create and manage posts (BLG-01/03/04/08/10, GEN-08).** In My Posts, create a draft with a title, body, tags, and a JPG or PNG. Reopen it and check that its fields and image persist. Check that a guest is sent to sign in and a second account cannot open the edit route. Publish the draft, edit it, remove an image, and reload. Check blank required fields, five tags of up to 30 characters each, the 5 MB image limit, unsupported files, remaining image slots, and canceling before confirming deletion of a disposable post.
+2. **Browse and search (BLG-02/08/09).** As a guest, open `/blog`, search by title, tag, and author, and check excerpts and backend ranking. Combine a clickable tag with a keyword and check that pagination preserves the filters. Open a result, then verify an unknown ID and a draft are unavailable publicly.
+3. **Open an author profile (BLG-12).** Follow the author link and verify the name, join date, published posts, and public itinerary cards, including multiple countries. Check that drafts and private itineraries are excluded and try the archive links when there are enough records.
+4. **Like and comment (BLG-05/06/07).** Like a post, reload to verify the viewer's state, and unlike it. Check a second account's independent state. Submit a comment, verify blank input and the 500-character limit, and edit and delete your own comment. Confirm the second account has no edit or delete controls for it.
+5. **Report content (GEN-09).** Report a test post and comment as a second account, then retry after a reload and check duplicate feedback (HTTP 409). As a guest, click Report, sign in, and check that the same dialog opens again. Use the public itinerary integration to create a test report as well.
+6. **Resolve reports last (GEN-10).** As an admin, open `/admin/reports`, inspect the target and reason, and verify pagination when enough reports exist. Dismiss one test report, hide another reported item, and delete a separate disposable item. Check that resolved reports leave the queue and that direct moderation works by content type and ID. Verify public and owner visibility after hiding and that a regular account cannot access the queue.
+7. **Follow-up checks (PR #140).** Once the follow-up is available, check that View content opens reported posts and itineraries, the author has no Report button on their own post, and Write a post returns guests to the editor after sign-in. After editing, hiding, or deleting a test post, reopen its public URL immediately and check that the update or removal is visible.
+8. **Integration and theme checks (GEN-08/09/10/17).** With Arwa's editor, upload an activity image, attach it, and reload to confirm it persists. Check the blog and report flows in both light and dark mode. Record outcomes separately from these expected results.
+
+**Rendering and SEO (PDF section 9)**
+
+| Route | Rendering choice and reason | SEO metadata |
+| --- | --- | --- |
+| `/blog` | Dynamic SSR because search, filters, and pagination come from the current URL. | Travel blog title and search description. |
+| `/blog/[id]` | ISR with 60-second revalidation for public post content. Likes, comments, and reporting use client components. PR #140 adds on-demand refresh after post edits and moderation. | Post title and a body excerpt up to 160 characters. |
+| `/blog/authors/[id]` | ISR with 60-second revalidation for the public profile, posts, and itineraries. | Author name and an author-specific description. |
+| `/blog/authors/[id]/page/[number]` | ISR with 60-second revalidation for each public archive page. | Author name and description, with `noindex, follow`. |
+| `/blog/mine` | Dynamic SSR because the list belongs to the signed-in author. | My posts title. PR #140 adds `noindex`. |
+| `/blog/new` | Dynamic SSR for the sign-in check, with a client editor for form and upload interactions. | New blog post title. PR #140 adds `noindex`. |
+| `/blog/[id]/edit` | Dynamic SSR to load the owner's post, with a client editor for form and upload interactions. | Edit blog post title. PR #140 adds `noindex`. |
+| `/admin/reports` | Dynamic SSR for the current admin-only queue, with client controls for moderation. | Reports title. |
+
 ### Member 1: Auth, Users and Admin accounts
 **Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
