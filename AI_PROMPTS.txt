@@ -1599,3 +1599,14 @@ Updated HoldExpiryService + Jest specs, added PATCH /api/notifications/read-all
 + spec, added PublicItineraryActions, updated NotificationsList, and verified
 backend Jest + build and frontend typegen, tsc, eslint, and build.
 ================================================
+Date: 2026-12-08
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: GEN-10
+Prompt:
+Expose the existing report resolution actions in Swagger.
+How the output was used:
+Added Swagger enum metadata to ResolveReportDto.action and checked that
+the documented values match the existing validator. Backend TypeScript
+passed. Frontend schema regeneration remains with Emily.
+================================================
