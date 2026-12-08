@@ -49,7 +49,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="whitespace-pre-wrap wrap-break-word">{report.reason}</p>
-                  <ReportActions reportId={report._id} targetType={report.targetType} />
+                  {report.targetType === "post" && <Link className="text-primary underline" href={`/blog/${report.targetId}`}>View content</Link>}
+                  {report.targetType === "itinerary" && <Link className="text-primary underline" href={`/explore/itineraries/${report.targetId}`}>View content</Link>}
+                  <ReportActions reportId={report._id} targetType={report.targetType} targetId={report.targetId} />
                 </CardContent>
               </Card>
             </li>

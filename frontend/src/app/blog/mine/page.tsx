@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
 import { serverFetch } from "@/lib/api/server";
 
-export const metadata: Metadata = { title: "My posts" };
+export const metadata: Metadata = { title: "My posts", robots: { index: false } };
 
 type PostSummary = {
   _id: string;

@@ -1540,6 +1540,8 @@ Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed wit
 Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
 correctly for private and public itineraries.
 ================================================
+
+================================================
 Date: 2026-12-07
 Student: Sara Elkady
 Tool: Codex
@@ -1567,4 +1569,19 @@ frontend/src/app/explore/itineraries/[id]/page.tsx, and
 frontend/src/components/admin/admin-audit-log-view.tsx (UTF-8 without BOM).
 Verified with next typegen, tsc --noEmit, eslint, and full npm run build
 confirming ● /explore/itineraries/[id].
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, BLG-04, GEN-09, GEN-10
+Prompt:
+Implement the blog and reports follow-ups requested after the GEN-10 merge.
+How the output was used:
+Checked report fields and route guards. Added links for posts and itineraries,
+post cache revalidation after successful edits and moderation, author-only
+report button hiding, a write link, and noindex metadata for private routes.
+Route type generation, TypeScript and targeted lint were used for verification.
+Live checks remain in frontend testing.
 ================================================
