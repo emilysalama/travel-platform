@@ -1485,3 +1485,19 @@ field names against real GET /hotel-bookings responses (the data and meta
 wrapper, _id, hotel and rooms objects) and tested the tabs, empty states and
 the Pay now button in the browser.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-20
+Prompt:
+Build the hotel reservation details page at /bookings/hotels/[id] showing the
+stay, rooms with adults and children, status and payment summary, with 404 and
+403 handling, following the flight booking details page.
+How the output was used:
+Used the generated page as the base. Checked the field names against a real
+GET /hotel-bookings/{id} response and tested the details view and the 404 for
+an unknown id in the browser. The refund block and the 403 redirect are not yet
+tested against real data.
+================================================
