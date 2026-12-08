@@ -89,7 +89,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) 
             ))}
           </ul>
         )}
-        <ReportButton targetType="post" targetId={id} />
+        <ReportButton targetType="post" targetId={id} authorId={post.author._id} />
       </article>
       <PostDiscussion key={id} postId={id} initialComments={post.comments} initialLikeCount={post.likeCount} />
     </PageContainer>

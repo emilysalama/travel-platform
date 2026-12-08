@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { refreshBlogPost } from "@/components/blog/refresh-blog-post";
 import { ImageUploader } from "@/components/blog/image-uploader";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { FormAlert } from "@/components/common/error-state";
@@ -54,6 +55,7 @@ export function PostEditor({ post }: { post?: EditablePost }) {
         method: post ? "PATCH" : "POST",
         body: { title: title.trim(), body: body.trim(), tags, images, status },
       });
+      if (post) await refreshPublicPage(post._id);
       toast.success(status === "Draft" ? "Draft saved." : post?.status === "Published" ? "Post updated." : "Post published.");
       router.replace("/blog/mine");
       router.refresh();
@@ -66,8 +68,14 @@ export function PostEditor({ post }: { post?: EditablePost }) {
     }
   }
 
+  async function refreshPublicPage(id: string) {
+    const refreshed = await refreshBlogPost(id).catch(() => false);
+    if (!refreshed) toast.warning("Post updated. The public page may take a minute to refresh.");
+  }
+
   async function deletePost(id: string) {
     await apiFetch(`/blog/posts/${id}`, { method: "DELETE" });
+    await refreshPublicPage(id);
     toast.success("Post deleted.");
     router.replace("/blog/mine");
     router.refresh();

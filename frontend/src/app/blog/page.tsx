@@ -55,7 +55,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
 
   return (
     <PageContainer>
-      <PageHeader title="Travel blog" />
+      <PageHeader title="Travel blog" actions={<Button asChild><Link href="/blog/new">Write a post</Link></Button>} />
       <form action="/blog" className="mb-6 flex flex-wrap items-end gap-2">
         <div className="w-full space-y-2 sm:max-w-sm">
           <Label htmlFor="blog-keyword">Search by title, tag, or author</Label>

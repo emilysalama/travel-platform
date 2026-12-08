@@ -17,6 +17,7 @@ type ReportRequest = components["schemas"]["CreateReportDto"];
 export interface ReportButtonProps {
   targetType: ReportRequest["targetType"];
   targetId: string;
+  authorId?: string;
 }
 
 const MAX_REASON_LENGTH = 1000;
@@ -26,7 +27,7 @@ function subscribeToHash(change: () => void) {
   return () => window.removeEventListener("hashchange", change);
 }
 
-export function ReportButton({ targetType, targetId }: ReportButtonProps) {
+export function ReportButton({ targetType, targetId, authorId }: ReportButtonProps) {
   const reasonId = useId();
   const reportId = `report-${targetType}-${targetId}`;
   const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash, () => "");
@@ -86,6 +87,8 @@ export function ReportButton({ targetType, targetId }: ReportButtonProps) {
       setSubmitting(false);
     }
   }
+
+  if (authorId && (isPending || user?.id === authorId)) return null;
 
   return (
     <Dialog open={open ?? (hash === `#${reportId}` && Boolean(user))} onOpenChange={changeOpen}>
