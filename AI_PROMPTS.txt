@@ -1528,3 +1528,15 @@ rooms 1 to 10, prices not negative, destination 2 to 100 characters. Added the
 same checks and max attributes to the search form and tested each case in the
 browser. The backend still validates everything.
 ================================================
+Date: 2026-12-07
+Student: Arwa Wahba
+Tool: Claude
+Related Requirement: ITN-25, ITN-21
+Prompt:
+Add a "Search hotels" link to /itineraries/[id]/hotels and a "View public page" link
+to /explore/itineraries/[id] (only for public itineraries) on my itinerary page.
+How the output was used:
+Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed with
+Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
+correctly for private and public itineraries.
+================================================
