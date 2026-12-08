@@ -1568,3 +1568,16 @@ frontend/src/components/admin/admin-audit-log-view.tsx (UTF-8 without BOM).
 Verified with next typegen, tsc --noEmit, eslint, and full npm run build
 confirming ● /explore/itineraries/[id].
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: GEN-10
+Prompt:
+Expose the existing report resolution actions in Swagger.
+How the output was used:
+Added Swagger enum metadata to ResolveReportDto.action and checked that
+the documented values match the existing validator. Backend TypeScript
+passed. Frontend schema regeneration remains with Emily.
+================================================
