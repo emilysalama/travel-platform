@@ -1652,3 +1652,45 @@ links it to /account). New spec admin-accounts.notifications.spec.ts checks
 both notifications and that nothing is sent when the status did not change.
 Ran the backend build and the full test suite.
 ================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-11, HTL-12, HTL-02, HTL-15, HTL-16, HTL-18, HTL-20, HTL-21, HTL-23, ITN-25
+Prompt:
+Write the Member 5 frontend test flow and the rendering table rows for the hotel
+search, hotel page, booking, reservations, reservation details and itinerary
+hotels pages, following the format of the existing README sections.
+How the output was used:
+Used the generated text as a base and checked each step against the pages in
+the browser: the search checks, the booking flow, the cancel with refund and the
+itinerary hotels page.
+================================================
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Build the hotel search page with filters, sorting and pagination, and a shared
+HotelResults component that the itinerary hotels page can reuse.
+How the output was used:
+Used the generated search form, results list and page as a base, matched the
+form's field and error components to the existing ones, and checked the empty
+form, date and price errors, a valid search, dark mode and a narrow window in
+the browser. The response field names were first guesses, so I corrected them
+against the real responses.
+================================================
+
+Date: 2026-12-07
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-02, HTL-15
+Prompt:
+Build the public hotel page with its details, policies and available rooms for
+the dates in the URL, with a room picker that continues to the booking page.
+How the output was used:
+Used the generated page, date form and room picker as a base. Checked the
+available rooms, the policies card, the page without dates and an unknown hotel
+id in the browser, and corrected the field names against the real responses.
+================================================

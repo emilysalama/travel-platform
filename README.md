@@ -169,7 +169,12 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 | `/blog/new` | Dynamic SSR for the sign-in check, with a client editor for form and upload interactions. | New blog post title. PR #140 adds `noindex`. |
 | `/blog/[id]/edit` | Dynamic SSR to load the owner's post, with a client editor for form and upload interactions. | Edit blog post title. PR #140 adds `noindex`. |
 | `/admin/reports` | Dynamic SSR for the current admin-only queue, with client controls for moderation. | Reports title. |
-
+| `/hotels` | Dynamic SSR because the search results come from the current URL query (destination, dates, guests, filters, sort and page). | Find hotels title and search description. |
+| `/hotels/[id]` | Dynamic SSR because the available rooms depend on the dates in the URL. Public, so guests can open it. | Hotel name as the title and a description of up to 160 characters, with a fallback title when the hotel cannot be loaded. |
+| `/hotels/[id]/book` | Dynamic SSR because it checks the session and loads the chosen rooms. A client form handles the guests and the hold. | Book your stay title with `noindex`. |
+| `/bookings/hotels` | Dynamic SSR (`force-dynamic`) because the list belongs to the signed-in user. | My hotel reservations title. |
+| `/bookings/hotels/[id]` | Dynamic SSR (`force-dynamic`) because it shows one private reservation and its cancel and refund state. A client component handles the cancel dialog. | Hotel reservation title. |
+| `/itineraries/[id]/hotels` | Dynamic SSR (`force-dynamic`) because it is a private itinerary page that reads the owner's stays. | Itinerary hotels title. |
 ### Member 1: Auth, Users and Admin accounts
 **Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
@@ -368,6 +373,19 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Reviews (`POST /api/hotel-bookings/{id}/review`, `PATCH` and `DELETE /api/reviews/{id}`)**: only for a Completed reservation (after check-out), one per reservation, rating 1-5 and an optional review up to 1000 characters. The hotel's average rating is recalculated after each change.
 9. **Hotel reviews (`GET /api/hotels/{id}/reviews`)** (Public): average rating, number of ratings and reviews, newest first, paginated.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+Start `backend` (`:3000`) and `frontend` (`:3001`). Steps 3 to 7 need a logged-in traveler (`user`) and, for payment, the Stripe setup and `stripe listen` from Member 6. Room availability is set by the hotel moderators, so open the hotel page with your dates first and pick dates that show a free room.
+
+1. **Search hotels (`/hotels`)** (`HTL-11`, `HTL-12`): works logged out. Search a city or country with check-in, check-out and guests. Check that a check-out before the check-in, a past check-in, a minimum price above the maximum, more than 40 guests and more than 10 rooms each show a field error and send no request. Filter by price and rating, sort by price or rating, and page through the results (10 per page). A search with no match shows "No hotels found".
+2. **Hotel page and rooms (`/hotels/[id]`)** (`HTL-02`, `HTL-15`): press **View rooms** on a result. The dates carry over and the free rooms show type, beds, maximum occupancy, price per night and total stay price. The Policies card shows the check-in and check-out times and the cancellation tiers. Opened without dates, the page asks for them first. An unknown hotel id shows the 404 page.
+3. **Reserve (`/hotels/[id]/book`)** (`HTL-16`, `HTL-18`): tick one or more rooms and continue. Enter the adults and the children's ages (0 to 17) per room. A reservation needs at least one adult, and a room cannot hold more than its maximum occupancy. **Hold rooms and continue to payment** creates one Pending Payment reservation for 10 minutes and opens `/checkout/hotel/[id]`. Logged out, the page sends you to login and back here (`ACC-10`). If a room was just taken, an error says nothing was held.
+4. **Pay (`/checkout/hotel/[id]`)** (`PAY-01`, Member 6): accept the policies and pay with `4242 4242 4242 4242`, `12/30`, `123`. With `stripe listen` running, the reservation becomes Confirmed.
+5. **My reservations (`/bookings/hotels`)** (`HTL-20`): tabs for Upcoming, Past and Cancelled, 10 per page, with a status badge on each card. A Pending Payment reservation shows **Pay now**.
+6. **Details and cancel (`/bookings/hotels/[id]`)** (`HTL-20`, `HTL-21`): shows the stay, rooms with adults and children, status and total. On a Confirmed reservation before check-in, **Cancel reservation** opens the refund preview with the percentage and amount from the hotel's cancellation tiers. Confirming cancels it, and the page then shows the Cancelled badge, the cancellation date, the refund percentage and amount, and the refund status. Once check-in is reached, a note says it can no longer be cancelled.
+7. **Review link (`HTL-23`)**: a Completed reservation (check-out passed) shows **Write a review**, which opens `/my-hotel-reviews/[bookingId]`. The card is hidden on every other status.
+8. **Hotels for an itinerary (`/itineraries/[id]/hotels`)** (`ITN-25`): open it from your itinerary. Each stay (a city and its dates) lists its hotels, and **View rooms** opens the hotel page with the stay dates filled in. Guests and Rooms are optional (placeholders 2 and 1). An itinerary without days shows "No stays yet", a stay without free rooms shows its own empty state, and a guest count the backend rejects shows its message with the field.
+9. **Not your reservation**: another user opening `/bookings/hotels/[id]` is sent to the access denied page (403), and an unknown id shows the 404 page.
 ### Member 6: Payments, Policies, Refunds & Admin Bookings (Abdelrahman)
 **Requirements:** PAY-01, PAY-02, PAY-03, PAY-04, ACC-17, FLT-22, HTL-18
 
