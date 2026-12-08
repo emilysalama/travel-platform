@@ -1515,3 +1515,16 @@ flights page. Checked the types against a real GET /itineraries/{id}/hotels
 response (stays with city, dates, nights and hotels) and tested the stay
 list, the guest filter and the 404 for an unknown id in the browser.
 ================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-12
+Prompt:
+The hotel search page showed "Validation failed" for some inputs. Add client-side
+checks to the search form that match the backend limits.
+How the output was used:
+Read the real limits in the backend DTO (SearchHotelsQueryDto): guests 1 to 40,
+rooms 1 to 10, prices not negative, destination 2 to 100 characters. Added the
+same checks and max attributes to the search form and tested each case in the
+browser. The backend still validates everything.
+================================================
