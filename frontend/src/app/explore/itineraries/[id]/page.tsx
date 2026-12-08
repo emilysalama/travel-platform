@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
-import { ReportButton } from "@/components/blog/report-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
-import { CloneItineraryButton } from "@/components/explore/clone-itinerary-button";
+import { PublicItineraryActions } from "@/components/explore/public-itinerary-actions";
 import type { PublicItineraryDetail } from "@/components/explore/types";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
@@ -17,7 +16,7 @@ import { publicFetch } from "@/lib/api/server";
 import { ApiError } from "@/lib/api/shared";
 
 // ISR (PDF section 9): never read cookies/getCurrentUser here; interactive
-// per-user actions (Clone, Report) live in Client Components.
+// per-user actions (Edit for author, Clone/Report for others) live in Client Components.
 export const revalidate = 60;
 
 export async function generateStaticParams() {
@@ -120,10 +119,10 @@ export default async function PublicItineraryDetailPage({
           </span>
         }
         actions={
-          <>
-            <CloneItineraryButton itineraryId={itinerary._id} />
-            <ReportButton targetType="itinerary" targetId={itinerary._id} />
-          </>
+          <PublicItineraryActions
+            itineraryId={itinerary._id}
+            authorId={itinerary.author._id}
+          />
         }
       />
 
