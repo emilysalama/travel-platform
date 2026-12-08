@@ -1636,3 +1636,18 @@ and Details wraps to two lines inside a span (max-width on a table cell is
 ignored). Checked the layout at 1024, 1280 and 1440 px, then typegen, tsc,
 lint and build.
 ================================================
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: HTL-23
+Prompt:
+Add a "Write a review" link to the hotel reservation details page for
+Completed reservations, pointing to the review page of the reviews module.
+How the output was used:
+Read the review page and the backend review service to see which reservations
+can be reviewed: only status Completed. Used the generated card and link and
+checked that it is hidden on Cancelled and Expired reservations. It could not
+be tested on a Completed reservation yet.
+================================================

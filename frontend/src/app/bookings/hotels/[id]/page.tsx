@@ -81,6 +81,19 @@ export default async function HotelReservationPage({ params }: { params: Promise
         </Card>
       )}
 
+            {booking.status === "Completed" && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              Your stay is complete. Tell other travelers how it went.
+            </p>
+            <Button asChild>
+              <Link href={`/my-hotel-reviews/${booking._id}`}>Write a review</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {canCancel && (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
