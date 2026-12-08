@@ -1501,3 +1501,17 @@ GET /hotel-bookings/{id} response and tested the details view and the 404 for
 an unknown id in the browser. The refund block and the 403 redirect are not yet
 tested against real data.
 ================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25
+Prompt:
+Build the /itineraries/[id]/hotels page that shows hotels for each stay of an
+itinerary, reusing the shared HotelResults component, with optional guests and
+rooms filters.
+How the output was used:
+Used the generated page as the base, following the structure of the itinerary
+flights page. Checked the types against a real GET /itineraries/{id}/hotels
+response (stays with city, dates, nights and hotels) and tested the stay
+list, the guest filter and the 404 for an unknown id in the browser.
+================================================

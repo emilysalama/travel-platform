@@ -66,3 +66,22 @@ export interface AvailableRoom {
   pricePerNight: number;
   totalPrice?: number; // total for the whole stay, if the backend sends it
 }
+
+// Response of GET /itineraries/{id}/hotels (ITN-25), confirmed from a real response.
+// Each stay is one city group of the itinerary; its hotels have the same shape as search results.
+export interface ItineraryStay {
+  city: string;
+  fromDay: number;
+  toDay: number;
+  checkIn: string; // YYYY-MM-DD
+  checkOut: string; // YYYY-MM-DD
+  nights: number;
+  hotels: HotelSearchItem[];
+  note?: string; // set by the backend when a stay has no hotels with free rooms
+}
+
+export interface ItineraryHotelsResponse {
+  itineraryId: string;
+  startDate: string;
+  stays: ItineraryStay[];
+}
