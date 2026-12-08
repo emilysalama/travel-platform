@@ -1469,3 +1469,20 @@ Full create, edit, and delete review integration testing remains
 pending because the available guest test account has no completed
 hotel reservation.
 ================================================
+
+
+================================================
+Date: 2026-12-08
+Student: Ahmed Sameh
+Tool: Claude
+Related Requirement: ITN-25
+Prompt:
+Build the /itineraries/[id]/hotels page that shows hotels for each stay of an
+itinerary, reusing the shared HotelResults component, with optional guests and
+rooms filters.
+How the output was used:
+Used the generated page as the base, following the structure of the itinerary
+flights page. Checked the types against a real GET /itineraries/{id}/hotels
+response (stays with city, dates, nights and hotels) and tested the stay
+list, the guest filter and the 404 for an unknown id in the browser.
+================================================
