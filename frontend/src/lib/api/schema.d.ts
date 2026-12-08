@@ -392,6 +392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark all my unread notifications as read (GEN-01) */
+        patch: operations["NotificationsController_markAllAsRead"];
+        trace?: never;
+    };
     "/api/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -1903,6 +1920,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/blog/my-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load my blog post for editing (BLG-04) */
+        get: operations["BlogController_getOwnPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports": {
         parameters: {
             query?: never;
@@ -3071,7 +3105,10 @@ export interface components {
             targetId: string;
             reason: string;
         };
-        ResolveReportDto: Record<string, never>;
+        ResolveReportDto: {
+            /** @enum {string} */
+            action: "dismiss" | "hide" | "delete";
+        };
     };
     responses: never;
     parameters: never;
@@ -3914,6 +3951,31 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Unread notification count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_markAllAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of notifications marked as read */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6903,7 +6965,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Post, like count, and chronological comments */
+            /** @description Post, like count, viewer like state, and chronological comments */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7218,6 +7280,41 @@ export interface operations {
             };
             /** @description Authentication is required */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BlogController_getOwnPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Post ObjectId */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own post with its body, status, tags and images */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Post not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
