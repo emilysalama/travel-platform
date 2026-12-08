@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 import { serverFetch } from "@/lib/api/server";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "Edit blog post" };
+export const metadata: Metadata = { title: "Edit blog post", robots: { index: false } };
 
 export default async function EditPostPage({ params }: PageProps<"/blog/[id]/edit">) {
   await requireUser({ roles: ["user"] });

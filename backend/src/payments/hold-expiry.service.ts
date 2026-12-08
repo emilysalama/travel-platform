@@ -145,10 +145,25 @@ export class HoldExpiryService {
     }
   }
 
+  private isResourceMissingError(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false;
+    const candidate = err as {
+      code?: unknown;
+      statusCode?: unknown;
+      raw?: { code?: unknown; statusCode?: unknown };
+    };
+    return (
+      candidate.code === 'resource_missing' ||
+      candidate.raw?.code === 'resource_missing' ||
+      candidate.statusCode === 404 ||
+      candidate.raw?.statusCode === 404
+    );
+  }
+
   /**
    * Cancels the PaymentIntent on Stripe. The local payment is only marked
-   * canceled once Stripe confirms it, so a failed cancel is retried by the
-   * next run instead of being hidden.
+   * canceled once Stripe confirms it (or reports resource_missing, e.g. from
+   * another Stripe account on a shared DB), so transient errors retry.
    */
   private async cancelOnStripe(payment: PaymentDocument): Promise<void> {
     const paymentIntentId = payment.stripePaymentIntentId;
@@ -159,6 +174,15 @@ export class HoldExpiryService {
       await payment.save();
       return;
     } catch (err) {
+      if (this.isResourceMissingError(err)) {
+        payment.status = 'canceled';
+        await payment.save();
+        this.logger.warn(
+          `PaymentIntent ${paymentIntentId} missing on Stripe (resource_missing); treating as nothing to cancel`,
+        );
+        return;
+      }
+
       // The cancel also fails when the intent is already final on Stripe,
       // so check its real state before deciding.
       let stripeStatus: string | undefined;
@@ -166,7 +190,15 @@ export class HoldExpiryService {
         stripeStatus = (
           await this.stripeService.retrievePaymentIntent(paymentIntentId)
         ).status;
-      } catch {
+      } catch (retrieveErr) {
+        if (this.isResourceMissingError(retrieveErr)) {
+          payment.status = 'canceled';
+          await payment.save();
+          this.logger.warn(
+            `PaymentIntent ${paymentIntentId} missing on Stripe (resource_missing); treating as nothing to cancel`,
+          );
+          return;
+        }
         // Stripe unreachable, or this server has a different/no Stripe key.
       }
 

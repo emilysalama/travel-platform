@@ -8,17 +8,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { refreshBlogPost } from "@/components/blog/refresh-blog-post";
 import { apiFetch } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
 
 export type ReportTarget = components["schemas"]["CreateReportDto"]["targetType"];
 type Action = "dismiss" | "hide" | "delete";
 
-function ModerationActions({ path, target, actions, disabled }: {
+function ModerationActions({ path, target, actions, disabled, postId }: {
   path: string;
   target: string;
   actions: readonly Action[];
   disabled?: boolean;
+  postId?: string;
 }) {
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
@@ -29,6 +31,10 @@ function ModerationActions({ path, target, actions, disabled }: {
     try {
       await apiFetch(path, { method: "PATCH", body: { action } });
       toast.success(action === "dismiss" ? "Report dismissed." : action === "hide" ? "Content hidden." : "Content deleted.");
+      if (postId && action !== "dismiss") {
+        const refreshed = await refreshBlogPost(postId).catch(() => false);
+        if (!refreshed) toast.warning("Content updated. The public page may take a minute to refresh.");
+      }
       startTransition(() => router.refresh());
     } finally {
       setSubmitting(false);
@@ -55,8 +61,8 @@ function ModerationActions({ path, target, actions, disabled }: {
   );
 }
 
-export function ReportActions({ reportId, targetType }: { reportId: string; targetType: ReportTarget }) {
-  return <ModerationActions path={`/reports/admin/${reportId}/resolve`} target={targetType} actions={["dismiss", "hide", "delete"]} />;
+export function ReportActions({ reportId, targetType, targetId }: { reportId: string; targetType: ReportTarget; targetId: string }) {
+  return <ModerationActions path={`/reports/admin/${reportId}/resolve`} target={targetType} postId={targetType === "post" ? targetId : undefined} actions={["dismiss", "hide", "delete"]} />;
 }
 
 const targets: ReportTarget[] = ["post", "comment", "review", "itinerary"];
@@ -86,7 +92,7 @@ export function DirectModeration() {
           <p id="moderation-help" className="text-sm text-muted-foreground">Enter the 24-character ID of the item to hide or delete.</p>
         </div>
         <ModerationActions path={`/reports/admin/content/${type}/${encodeURIComponent(id)}`}
-          target={`${type} ${id}`} actions={["hide", "delete"]} disabled={!/^[a-f0-9]{24}$/i.test(id)} />
+          target={`${type} ${id}`} postId={type === "post" ? id : undefined} actions={["hide", "delete"]} disabled={!/^[a-f0-9]{24}$/i.test(id)} />
       </CardContent>
     </Card>
   );

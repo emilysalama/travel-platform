@@ -37,7 +37,6 @@ interface AuditLogEntry {
   targetId: string;
 }
 
-
 interface PublicAirline {
   id: string;
   name: string;

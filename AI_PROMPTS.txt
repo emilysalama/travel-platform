@@ -1540,6 +1540,8 @@ Used for the two new buttons in app/itineraries/[id]/page.tsx. Routes agreed wit
 Ahmed and Abdelrahman. Ran typegen, tsc and lint, and checked the buttons show
 correctly for private and public itineraries.
 ================================================
+
+================================================
 Date: 2026-12-07
 Student: Sara Elkady
 Tool: Codex
@@ -1567,4 +1569,44 @@ frontend/src/app/explore/itineraries/[id]/page.tsx, and
 frontend/src/components/admin/admin-audit-log-view.tsx (UTF-8 without BOM).
 Verified with next typegen, tsc --noEmit, eslint, and full npm run build
 confirming ● /explore/itineraries/[id].
+================================================
+
+================================================
+Date: 2026-12-08
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: BLG-02, BLG-04, GEN-09, GEN-10
+Prompt:
+Implement the blog and reports follow-ups requested after the GEN-10 merge.
+How the output was used:
+Checked report fields and route guards. Added links for posts and itineraries,
+post cache revalidation after successful edits and moderation, author-only
+report button hiding, a write link, and noindex metadata for private routes.
+Route type generation, TypeScript and targeted lint were used for verification.
+Live checks remain in frontend testing.
+================================================
+Date: 2026-12-08
+Student: Abdelrahman Sherief
+Tool: Gemini
+Related Requirement: FLT-22, HTL-18, PAY-01, ITN-21, GEN-01
+Prompt:
+Handle Stripe resource_missing in HoldExpiryService without infinite retries,
+show Edit itinerary instead of Clone/Report for the author on /explore/itineraries/[id]
+while keeping ISR, add Mark all as read and click-to-open navigation plus en-GB
+timestamps on /notifications, and clean up formatting in providers/page.tsx.
+How the output was used:
+Updated HoldExpiryService + Jest specs, added PATCH /api/notifications/read-all
++ spec, added PublicItineraryActions, updated NotificationsList, and verified
+backend Jest + build and frontend typegen, tsc, eslint, and build.
+================================================
+Date: 2026-12-08
+Student: Sara Elkady
+Tool: Codex
+Related Requirement: GEN-10
+Prompt:
+Expose the existing report resolution actions in Swagger.
+How the output was used:
+Added Swagger enum metadata to ResolveReportDto.action and checked that
+the documented values match the existing validator. Backend TypeScript
+passed. Frontend schema regeneration remains with Emily.
 ================================================
