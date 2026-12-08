@@ -41,6 +41,16 @@ import {
   type AuditLogsResponse,
 } from "./audit-types";
 
+const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+function formatTimestamp(iso: string): string {
+  return TIMESTAMP_FORMAT.format(new Date(iso)) + " UTC";
+}
+
 function formatLabel(value: string): string {
   return value
     .split("_")
@@ -231,7 +241,7 @@ export function AdminAuditLogView({
                       return (
                         <TableRow key={id}>
                           <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                            {new Date(item.createdAt).toLocaleString()}
+                            {formatTimestamp(item.createdAt)}
                           </TableCell>
                           <TableCell>
                             <Badge variant={actionVariant(item.action)}>
@@ -306,7 +316,7 @@ export function AdminAuditLogView({
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-muted-foreground">Timestamp</span>
-                <span>{new Date(selected.createdAt).toLocaleString()}</span>
+                <span>{formatTimestamp(selected.createdAt)}</span>
               </div>
               {selected.details && Object.keys(selected.details).length > 0 && (
                 <div className="space-y-1.5 pt-1">
