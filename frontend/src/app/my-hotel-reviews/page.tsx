@@ -2,6 +2,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { PageHeader } from "@/components/common/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,7 @@ type Props = {
 
 function formatDate(value: string) {
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? "Unknown date"
     : date.toLocaleDateString("en-GB", {
@@ -66,6 +69,7 @@ export default async function MyHotelReviewsPage({
     : params.page;
 
   const number = Number(requestedPage ?? 1);
+
   const page =
     Number.isSafeInteger(number) && number > 0
       ? number
@@ -76,27 +80,30 @@ export default async function MyHotelReviewsPage({
   try {
     response = await serverFetch<BookingResponse>(
       "/hotel-bookings",
-      { query: { page: String(page) } },
+      {
+        query: {
+          page: String(page),
+        },
+      },
     );
-  } catch {
+  } catch (error) {
     return (
-      <>
+      <div className="space-y-6">
         <PageHeader
           title="My hotel reviews"
           description="Review your completed hotel stays."
         />
-        <Card>
-          <CardContent className="py-6">
-            <p className="text-destructive">
-              Unable to load your hotel bookings.
-            </p>
-          </CardContent>
-        </Card>
-      </>
+
+        <ErrorState
+          title="Unable to load your hotel bookings"
+          error={error}
+        />
+      </div>
     );
   }
 
   const bookings = response.data ?? [];
+
   const totalPages = Math.max(
     1,
     response.meta?.totalPages ?? 1,
@@ -118,11 +125,17 @@ export default async function MyHotelReviewsPage({
       </Card>
 
       {bookings.length === 0 ? (
-        <Card>
-          <CardContent className="py-8">
-            No hotel reservations found on this page.
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No hotel reservations found"
+          description="Your hotel reservations will appear here after you make a booking."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/hotels">
+                Browse hotels
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           {bookings.map((booking) => {

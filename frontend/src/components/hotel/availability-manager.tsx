@@ -1,10 +1,20 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 
 import { apiFetch } from "@/lib/api";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { EmptyState } from "@/components/common/empty-state";
+import {
+  ErrorState,
+  FormAlert,
+} from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,7 +87,9 @@ function initialWindow(): DateWindow {
   };
 }
 
-function emptyValues(window: DateWindow): AvailabilityValues {
+function emptyValues(
+  window: DateWindow,
+): AvailabilityValues {
   return {
     startDate: window.start,
     endDate: window.end,
@@ -96,8 +108,15 @@ function AvailabilityForm({
   onSubmit: (values: AvailabilityValues) => Promise<boolean>;
   onCancel?: () => void;
 }) {
+  const formId = useId();
+
+  const startDateId = `${formId}-start-date`;
+  const endDateId = `${formId}-end-date`;
+  const statusId = `${formId}-status`;
+
   const [values, setValues] =
     useState<AvailabilityValues>(initialValues);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -111,7 +130,9 @@ function AvailabilityForm({
     }));
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
     setError("");
 
@@ -141,45 +162,59 @@ function AvailabilityForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+    <form
+      onSubmit={submit}
+      className="space-y-4"
+    >
+      <FormAlert message={error} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
-          <Label>Start date</Label>
+          <Label htmlFor={startDateId}>
+            Start date
+          </Label>
+
           <Input
+            id={startDateId}
             type="date"
-            aria-label="Availability start date"
             required
             value={values.startDate}
             onChange={(event) =>
-              updateValue("startDate", event.target.value)
+              updateValue(
+                "startDate",
+                event.target.value,
+              )
             }
           />
         </div>
 
         <div className="space-y-2">
-          <Label>End date (exclusive)</Label>
+          <Label htmlFor={endDateId}>
+            End date (exclusive)
+          </Label>
+
           <Input
+            id={endDateId}
             type="date"
-            aria-label="Availability end date"
             required
             value={values.endDate}
             min={values.startDate}
             onChange={(event) =>
-              updateValue("endDate", event.target.value)
+              updateValue(
+                "endDate",
+                event.target.value,
+              )
             }
           />
         </div>
 
         <div className="space-y-2">
-          <Label>Status</Label>
+          <Label htmlFor={statusId}>
+            Status
+          </Label>
+
           <select
-            aria-label="Availability status"
+            id={statusId}
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={values.status}
             onChange={(event) =>
@@ -189,14 +224,21 @@ function AvailabilityForm({
               )
             }
           >
-            <option value="Available">Available</option>
-            <option value="Blocked">Blocked</option>
+            <option value="Available">
+              Available
+            </option>
+            <option value="Blocked">
+              Blocked
+            </option>
           </select>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button
+          type="submit"
+          disabled={busy}
+        >
           {busy ? "Saving..." : submitLabel}
         </Button>
 
@@ -218,19 +260,26 @@ function AvailabilityForm({
 export function AvailabilityManager({
   hotelId,
 }: AvailabilityManagerProps) {
-  const [draftWindow, setDraftWindow] = useState<DateWindow>(
-    initialWindow,
-  );
-  const [window, setWindow] = useState<DateWindow>(initialWindow);
+  const [draftWindow, setDraftWindow] =
+    useState<DateWindow>(initialWindow);
 
-  const [rooms, setRooms] = useState<RoomAvailability[]>([]);
+  const [window, setWindow] =
+    useState<DateWindow>(initialWindow);
+
+  const [rooms, setRooms] =
+    useState<RoomAvailability[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [success, setSuccess] = useState("");
   const [filterError, setFilterError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [editingId, setEditingId] =
+    useState<string | null>(null);
+
+  const [deletingId, setDeletingId] =
+    useState<string | null>(null);
 
   const loadAvailability = useCallback(async () => {
     const query = new URLSearchParams({
@@ -243,7 +292,9 @@ export function AvailabilityManager({
     );
 
     if (!Array.isArray(result)) {
-      throw new Error("Unexpected availability response from server.");
+      throw new Error(
+        "Unexpected availability response from server.",
+      );
     }
 
     setRooms(result);
@@ -262,10 +313,14 @@ export function AvailabilityManager({
       `/hotels/${hotelId}/availability?${query.toString()}`,
     )
       .then((result) => {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
 
         if (!Array.isArray(result)) {
-          throw new Error("Unexpected availability response.");
+          throw new Error(
+            "Unexpected availability response.",
+          );
         }
 
         setRooms(result);
@@ -273,11 +328,15 @@ export function AvailabilityManager({
       })
       .catch((error: unknown) => {
         if (active) {
-          setLoadError(getErrorMessage(error));
+          setLoadError(
+            getErrorMessage(error),
+          );
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -285,37 +344,43 @@ export function AvailabilityManager({
     };
   }, [hotelId, window.start, window.end]);
 
+  function applyWindow() {
+    setFilterError("");
 
-function applyWindow() {
-  setFilterError("");
+    if (!draftWindow.start || !draftWindow.end) {
+      setFilterError(
+        "Select a start and end date.",
+      );
+      return;
+    }
 
-  if (!draftWindow.start || !draftWindow.end) {
-    setFilterError("Select a start and end date.");
-    return;
+    if (draftWindow.start >= draftWindow.end) {
+      setFilterError(
+        "End date must be later than start date.",
+      );
+      return;
+    }
+
+    setEditingId(null);
+
+    if (
+      draftWindow.start === window.start &&
+      draftWindow.end === window.end
+    ) {
+      void loadAvailability().catch(
+        (error: unknown) => {
+          setLoadError(
+            getErrorMessage(error),
+          );
+        },
+      );
+      return;
+    }
+
+    setLoading(true);
+    setRooms([]);
+    setWindow({ ...draftWindow });
   }
-
-  if (draftWindow.start >= draftWindow.end) {
-    setFilterError("End date must be later than start date.");
-    return;
-  }
-
-  setEditingId(null);
-
-  if (
-    draftWindow.start === window.start &&
-    draftWindow.end === window.end
-  ) {
-    void loadAvailability().catch((error: unknown) => {
-      setLoadError(getErrorMessage(error));
-    });
-    return;
-  }
-
-  setLoading(true);
-  setRooms([]);
-  setWindow({ ...draftWindow });
-}
-
 
   async function createRange(
     roomId: string,
@@ -334,10 +399,16 @@ function applyWindow() {
       );
 
       await loadAvailability();
-      setSuccess("Availability range created successfully.");
+
+      setSuccess(
+        "Availability range created successfully.",
+      );
+
       return true;
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setActionError(
+        getErrorMessage(error),
+      );
       return false;
     }
   }
@@ -361,10 +432,16 @@ function applyWindow() {
 
       await loadAvailability();
       setEditingId(null);
-      setSuccess("Availability range updated successfully.");
+
+      setSuccess(
+        "Availability range updated successfully.",
+      );
+
       return true;
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setActionError(
+        getErrorMessage(error),
+      );
       return false;
     }
   }
@@ -380,14 +457,22 @@ function applyWindow() {
     try {
       await apiFetch(
         `/hotels/${hotelId}/rooms/${roomId}/availability/${rangeId}`,
-        { method: "DELETE" },
+        {
+          method: "DELETE",
+        },
       );
 
       await loadAvailability();
       setEditingId(null);
-      setSuccess("Availability range deleted successfully.");
+
+      setSuccess(
+        "Availability range deleted successfully.",
+      );
     } catch (error) {
-      setActionError(getErrorMessage(error));
+      setActionError(
+        getErrorMessage(error),
+      );
+      throw error;
     } finally {
       setDeletingId(null);
     }
@@ -397,27 +482,35 @@ function applyWindow() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>View availability</CardTitle>
+          <CardTitle>
+            View availability
+          </CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Choose a date range to view room availability and
-            overlapping reservations.
+            Choose a date range to view room
+            availability and overlapping reservations.
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="view-start">From</Label>
+              <Label htmlFor="view-start">
+                From
+              </Label>
+
               <Input
                 id="view-start"
                 type="date"
                 value={draftWindow.start}
                 onChange={(event) =>
-                  setDraftWindow((previous) => ({
-                    ...previous,
-                    start: event.target.value,
-                  }))
+                  setDraftWindow(
+                    (previous) => ({
+                      ...previous,
+                      start:
+                        event.target.value,
+                    }),
+                  )
                 }
               />
             </div>
@@ -426,28 +519,31 @@ function applyWindow() {
               <Label htmlFor="view-end">
                 To (exclusive)
               </Label>
+
               <Input
                 id="view-end"
                 type="date"
                 value={draftWindow.end}
                 onChange={(event) =>
-                  setDraftWindow((previous) => ({
-                    ...previous,
-                    end: event.target.value,
-                  }))
+                  setDraftWindow(
+                    (previous) => ({
+                      ...previous,
+                      end:
+                        event.target.value,
+                    }),
+                  )
                 }
               />
             </div>
           </div>
 
-          {filterError && (
-            <p role="alert" className="text-sm text-destructive">
-              {filterError}
-            </p>
-          )}
+          <FormAlert message={filterError} />
 
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={applyWindow}>
+            <Button
+              type="button"
+              onClick={applyWindow}
+            >
               Apply dates
             </Button>
 
@@ -456,9 +552,14 @@ function applyWindow() {
               variant="outline"
               onClick={() => {
                 setLoadError("");
-                void loadAvailability().catch((error: unknown) => {
-                  setLoadError(getErrorMessage(error));
-                });
+
+                void loadAvailability().catch(
+                  (error: unknown) => {
+                    setLoadError(
+                      getErrorMessage(error),
+                    );
+                  },
+                );
               }}
             >
               Refresh
@@ -468,22 +569,22 @@ function applyWindow() {
       </Card>
 
       {loadError && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
-        >
-          {loadError}
-        </p>
+        <ErrorState
+          title="Unable to load availability"
+          error={new Error(loadError)}
+          onRetry={() => {
+            void loadAvailability().catch(
+              (error: unknown) => {
+                setLoadError(
+                  getErrorMessage(error),
+                );
+              },
+            );
+          }}
+        />
       )}
 
-      {actionError && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
-        >
-          {actionError}
-        </p>
-      )}
+      <FormAlert message={actionError} />
 
       {success && (
         <p
@@ -495,26 +596,29 @@ function applyWindow() {
       )}
 
       {loading ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="text-sm text-muted-foreground"
+        >
           Loading room availability...
         </p>
       ) : rooms.length === 0 ? (
-        <Card>
-          <CardContent className="py-6">
-            <p className="font-medium">No active rooms found</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Your hotel has no active rooms to display.
-              Add or reactivate rooms before managing availability.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="No active rooms found"
+          description="Your hotel has no active rooms to display. Add or reactivate rooms before managing availability."
+        />
       ) : (
         rooms.map((room) => (
           <Card key={room.roomId}>
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
-                <CardTitle>{room.roomName}</CardTitle>
-                <Badge variant="default">Active room</Badge>
+                <CardTitle>
+                  {room.roomName}
+                </CardTitle>
+
+                <Badge variant="default">
+                  Active room
+                </Badge>
               </div>
             </CardHeader>
 
@@ -525,93 +629,124 @@ function applyWindow() {
                 </h3>
 
                 {room.availabilityRanges.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No availability ranges overlap the selected
-                    dates.
-                  </p>
+                  <EmptyState
+                    title="No availability ranges"
+                    description="No availability ranges overlap the selected dates."
+                  />
                 ) : (
-                  room.availabilityRanges.map((range) => (
-                    <div
-                      key={range._id}
-                      className="space-y-3 rounded-lg border p-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="font-medium">
-                            {dateOnly(range.startDate)} —{" "}
-                            {dateOnly(range.endDate)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            End date exclusive
-                          </p>
-                        </div>
+                  room.availabilityRanges.map(
+                    (range) => (
+                      <div
+                        key={range._id}
+                        className="space-y-3 rounded-lg border p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="font-medium">
+                              {dateOnly(
+                                range.startDate,
+                              )}{" "}
+                              —{" "}
+                              {dateOnly(
+                                range.endDate,
+                              )}
+                            </p>
 
-                        <Badge
-                          variant={
-                            range.status === "Available"
-                              ? "default"
-                              : "secondary"
-                          }
-                        >
-                          {range.status}
-                        </Badge>
-                      </div>
+                            <p className="text-xs text-muted-foreground">
+                              End date exclusive
+                            </p>
+                          </div>
 
-                      {editingId === range._id ? (
-                        <div className="border-t pt-4">
-                          <AvailabilityForm
-                            key={range._id}
-                            initialValues={{
-                              startDate: dateOnly(range.startDate),
-                              endDate: dateOnly(range.endDate),
-                              status: range.status,
-                            }}
-                            submitLabel="Save changes"
-                            onSubmit={(values) =>
-                              updateRange(
-                                room.roomId,
-                                range._id,
-                                values,
-                              )
-                            }
-                            onCancel={() => setEditingId(null)}
-                          />
-                        </div>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              setEditingId(range._id)
+                          <Badge
+                            variant={
+                              range.status ===
+                              "Available"
+                                ? "default"
+                                : "secondary"
                             }
                           >
-                            Edit
-                          </Button>
-
-                          <ConfirmDialog
-                            title="Delete availability range?"
-                            description="This will remove the selected room availability record. The action cannot be undone."
-                            confirmLabel="Delete range"
-                            destructive
-                            trigger={
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                disabled={deletingId !== null}
-                              >
-                                Delete
-                              </Button>
-                            }
-                            onConfirm={() =>
-                              deleteRange(room.roomId, range._id)
-                            }
-                          />
+                            {range.status}
+                          </Badge>
                         </div>
-                      )}
-                    </div>
-                  ))
+
+                        {editingId ===
+                        range._id ? (
+                          <div className="border-t pt-4">
+                            <AvailabilityForm
+                              key={range._id}
+                              initialValues={{
+                                startDate:
+                                  dateOnly(
+                                    range.startDate,
+                                  ),
+                                endDate:
+                                  dateOnly(
+                                    range.endDate,
+                                  ),
+                                status:
+                                  range.status,
+                              }}
+                              submitLabel="Save changes"
+                              onSubmit={(
+                                values,
+                              ) =>
+                                updateRange(
+                                  room.roomId,
+                                  range._id,
+                                  values,
+                                )
+                              }
+                              onCancel={() =>
+                                setEditingId(
+                                  null,
+                                )
+                              }
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setEditingId(
+                                  range._id,
+                                )
+                              }
+                            >
+                              Edit
+                            </Button>
+
+                            <ConfirmDialog
+                              title="Delete availability range?"
+                              description="This will remove the selected room availability record. The action cannot be undone."
+                              confirmLabel="Delete range"
+                              destructive
+                              trigger={
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="destructive"
+                                  disabled={
+                                    deletingId !==
+                                    null
+                                  }
+                                >
+                                  Delete
+                                </Button>
+                              }
+                              onConfirm={() =>
+                                deleteRange(
+                                  room.roomId,
+                                  range._id,
+                                )
+                              }
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ),
+                  )
                 )}
               </div>
 
@@ -622,10 +757,15 @@ function applyWindow() {
 
                 <AvailabilityForm
                   key={`${room.roomId}-${window.start}-${window.end}`}
-                  initialValues={emptyValues(window)}
+                  initialValues={
+                    emptyValues(window)
+                  }
                   submitLabel="Add range"
                   onSubmit={(values) =>
-                    createRange(room.roomId, values)
+                    createRange(
+                      room.roomId,
+                      values,
+                    )
                   }
                 />
               </div>
@@ -636,30 +776,42 @@ function applyWindow() {
                 </h3>
 
                 {room.reservations.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No reservations overlap these dates.
-                  </p>
+                  <EmptyState
+                    title="No overlapping reservations"
+                    description="No reservations overlap these dates."
+                  />
                 ) : (
-                  room.reservations.map((reservation, index) => (
-                    <div
-                      key={`${room.roomId}-reservation-${index}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
-                    >
-                      <div>
-                        <p className="text-sm font-medium">
-                          {dateOnly(reservation.checkIn)} —{" "}
-                          {dateOnly(reservation.checkOut)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Check-in to check-out
-                        </p>
-                      </div>
+                  room.reservations.map(
+                    (
+                      reservation,
+                      index,
+                    ) => (
+                      <div
+                        key={`${room.roomId}-reservation-${index}`}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                      >
+                        <div>
+                          <p className="text-sm font-medium">
+                            {dateOnly(
+                              reservation.checkIn,
+                            )}{" "}
+                            —{" "}
+                            {dateOnly(
+                              reservation.checkOut,
+                            )}
+                          </p>
 
-                      <Badge variant="secondary">
-                        {reservation.status}
-                      </Badge>
-                    </div>
-                  ))
+                          <p className="text-xs text-muted-foreground">
+                            Check-in to check-out
+                          </p>
+                        </div>
+
+                        <Badge variant="secondary">
+                          {reservation.status}
+                        </Badge>
+                      </div>
+                    ),
+                  )
                 )}
               </div>
             </CardContent>

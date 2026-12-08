@@ -2,12 +2,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { PageHeader } from "@/components/common/page";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
 import { HotelReviewForm } from "@/components/hotel/hotel-review-form";
 import { requireUser } from "@/lib/auth/session";
 import { serverFetch } from "@/lib/api/server";
@@ -36,35 +34,32 @@ export default async function ReviewBookingPage({
   await requireUser({ roles: ["user"] });
 
   const { bookingId } = await params;
+
   let booking: Booking;
 
   try {
     booking = await serverFetch<Booking>(
       `/hotel-bookings/${bookingId}`,
     );
-  } catch {
+  } catch (error) {
     return (
-      <>
+      <div className="space-y-6">
         <PageHeader
           title="Review your stay"
           description="Manage your hotel review."
         />
-        <Card>
-          <CardContent className="space-y-3 py-6">
-            <p className="text-destructive">
-              Unable to load this reservation.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Make sure it belongs to your account.
-            </p>
-            <Button asChild variant="outline">
-              <Link href="/my-hotel-reviews">
-                Back to my hotel reviews
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </>
+
+        <ErrorState
+          title="Unable to load this reservation"
+          error={error}
+        />
+
+        <Button asChild variant="outline">
+          <Link href="/my-hotel-reviews">
+            Back to my hotel reviews
+          </Link>
+        </Button>
+      </div>
     );
   }
 
@@ -75,28 +70,26 @@ export default async function ReviewBookingPage({
 
   if (booking.status !== "Completed" || !hotelId) {
     return (
-      <>
+      <div className="space-y-6">
         <PageHeader
           title="Review your stay"
-          description={booking.hotel?.name ?? "Hotel reservation"}
+          description={
+            booking.hotel?.name ?? "Hotel reservation"
+          }
         />
-        <Card>
-          <CardContent className="space-y-3 py-6">
-            <p className="font-medium">
-              This reservation is not eligible for reviewing.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              You can review a hotel only after
-              your reservation is Completed.
-            </p>
+
+        <EmptyState
+          title="This reservation is not eligible for reviewing"
+          description="You can review a hotel only after your reservation is Completed."
+          action={
             <Button asChild variant="outline">
               <Link href="/my-hotel-reviews">
                 Back to reservations
               </Link>
             </Button>
-          </CardContent>
-        </Card>
-      </>
+          }
+        />
+      </div>
     );
   }
 

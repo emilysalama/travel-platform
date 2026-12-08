@@ -358,6 +358,113 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
       ```
     - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
 
+**Frontend Test Flow (`http://localhost:3001`):**
+
+1. **Admin Hotel Creation (`/admin/hotels/new`) — HTL-01**
+   - Log in as an administrator.
+   - Create a hotel using valid profile details.
+   - Verify required field validation and successful creation.
+   - Confirm that non-admin users cannot access the page.
+
+2. **Moderator Creation (`/admin/moderators/new`) — ACC-13**
+   - Log in as an administrator.
+   - Create a hotel moderator and assign an existing hotel.
+   - Verify invalid provider IDs and duplicate email handling.
+   - Confirm that the moderator can manage only their assigned hotel.
+
+3. **Hotel Overview (`/dashboard/hotel`)**
+   - Log in as the assigned hotel moderator.
+   - Verify the dashboard displays the correct hotel.
+   - Check the links to hotel profile, rooms, availability, policies, and reservations.
+   - Verify that other users cannot access the protected dashboard.
+
+4. **Hotel Profile (`/dashboard/hotel/profile`) — HTL-01**
+   - Open the assigned hotel profile.
+   - Edit hotel details and save.
+   - Upload or remove hotel photos.
+   - Refresh and confirm that the changes persist.
+
+5. **Room Management (`/dashboard/hotel/rooms`) — HTL-03**
+   - Create a room with a name, type, beds, occupancy, and price.
+   - Verify required fields and invalid numeric inputs.
+   - Edit a room and confirm the updated details.
+   - Deactivate and reactivate a room using the confirmation dialogs.
+   - Test room deletion and verify backend restrictions.
+   - Verify prices display using the shared currency formatter.
+
+6. **Room Availability (`/dashboard/hotel/availability`) — HTL-04**
+   - Select a date range to view availability.
+   - Create Available and Blocked date ranges.
+   - Test invalid dates and overlapping availability records.
+   - Edit and delete a range.
+   - Verify overlapping reservations are displayed.
+   - Check keyboard accessibility of the date and status fields.
+
+7. **Hotel Policies (`/dashboard/hotel/policies`) — HTL-09/10**
+   - Configure check-in and check-out times.
+   - Create cancellation tiers and refund percentages.
+   - Verify invalid inputs and cancellation policy validation.
+   - Save and refresh to confirm persistence.
+   - Open the public hotel page to verify the policies appear correctly.
+
+8. **Moderator Reservations (`/dashboard/hotel/reservations`) — HTL-22**
+   - Log in as the hotel moderator.
+   - Verify guest names, reservation references, dates, statuses, and room information.
+   - Verify reservation totals use the shared currency formatter.
+   - Check the empty state when there are no reservations.
+   - Verify access is restricted to the assigned hotel.
+   - Note: the current backend controller does not forward the `page` parameter, so only the first page can be displayed.
+
+9. **Public Hotel Reviews (`/hotels/[id]`) — HTL-24**
+   - Open a public hotel details page.
+   - Verify the average rating, rating count, reviewer names, and comments.
+   - Verify the empty state when no reviews exist.
+   - Check pagination when multiple review pages are available.
+   - Log in as a regular user and verify that every review has a Report button.
+   - Click Report, enter a reason, and submit the report.
+   - Verify that the report appears in the admin reports queue.
+   - Verify that duplicate reports are handled correctly.
+
+10. **Guest Review Management (`/my-hotel-reviews`, `/my-hotel-reviews/[bookingId]`) — HTL-23**
+    - Log in as a regular guest.
+    - Verify that only Completed reservations are eligible for review.
+    - Select a Completed booking and submit a rating from 1 to 5.
+    - Add an optional comment of up to 1,000 characters.
+    - Refresh and verify the saved review.
+    - Edit the review and verify the changes.
+    - Delete the review using the shared ConfirmDialog.
+    - Confirm the public hotel's review list updates.
+    - Verify ownership restrictions and duplicate-review prevention.
+    - Pending: review create/edit/delete integration testing requires a Completed test reservation.
+
+**Frontend Validation:**
+
+Run from the `frontend` directory:
+
+    npx next typegen
+    npx tsc --noEmit
+    npm run lint
+    npm run build
+
+Latest local results: TypeScript passed, production build passed, and ESLint reported zero errors with one unrelated Flights warning.
+
+**Rendering and SEO (PDF section 9):**
+| Route | Rendering (SSR/ISR/SSG/CSR) | Reason | SEO metadata |
+| --- | --- | --- | --- |
+| `/admin/hotels/new` | SSR | Admin authorization is checked on the server; hotel creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/admin/moderators/new` | SSR | Admin authorization is checked on the server; moderator creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/dashboard/hotel` | SSR | Dashboard information depends on the authenticated hotel moderator and assigned hotel. | Private dashboard; no indexing recommended. |
+| `/dashboard/hotel/profile` | SSR + CSR | The server loads the assigned hotel; client components handle profile editing and photo management. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/rooms` | SSR + CSR | The server enforces moderator access; client components handle room creation, editing, activation, and deletion. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/availability` | SSR + CSR | The server checks hotel moderator access; client components manage availability dates and status changes. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/policies` | SSR + CSR | Hotel policies are loaded for the assigned moderator; client forms handle policy updates. | Hotel policies title; `noindex`. |
+| `/dashboard/hotel/reservations` | SSR | Reservation data is fetched on the server for the authenticated moderator's assigned hotel. | Hotel reservations title; `noindex`. |
+| `/my-hotel-reviews` | SSR | The server loads reservations belonging to the authenticated guest. | My hotel reviews title; `noindex`. |
+| `/my-hotel-reviews/[bookingId]` | SSR + CSR | The server validates reservation ownership and eligibility; the client form handles review creation, editing, and deletion. | Review hotel stay title; `noindex`. |
+| `/hotels/[id]` — Reviews section | SSR + CSR | The server loads public reviews and pagination data; the shared ReportButton handles client-side report submissions. | Hotel-specific title and description generated on the server. |
+
+
+The indexing recommendations for admin and dashboard routes should be checked against their current metadata declarations before being treated as implemented.
 
 ### Member 5: Hotel Search, Booking and Reviews (Ahmed)
 **Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
