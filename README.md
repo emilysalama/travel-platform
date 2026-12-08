@@ -432,20 +432,20 @@ Run from the `frontend` directory:
 Latest local results: TypeScript passed, production build passed, and ESLint reported zero errors with one unrelated Flights warning.
 
 **Rendering and SEO (PDF section 9):**
+| Route | Rendering (SSR/ISR/SSG/CSR) | Reason | SEO metadata |
+| --- | --- | --- | --- |
+| `/admin/hotels/new` | SSR | Admin authorization is checked on the server; hotel creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/admin/moderators/new` | SSR | Admin authorization is checked on the server; moderator creation uses an interactive form. | Private admin page; no indexing recommended. |
+| `/dashboard/hotel` | SSR | Dashboard information depends on the authenticated hotel moderator and assigned hotel. | Private dashboard; no indexing recommended. |
+| `/dashboard/hotel/profile` | SSR + CSR | The server loads the assigned hotel; client components handle profile editing and photo management. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/rooms` | SSR + CSR | The server enforces moderator access; client components handle room creation, editing, activation, and deletion. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/availability` | SSR + CSR | The server checks hotel moderator access; client components manage availability dates and status changes. | Private management page; no indexing recommended. |
+| `/dashboard/hotel/policies` | SSR + CSR | Hotel policies are loaded for the assigned moderator; client forms handle policy updates. | Hotel policies title; `noindex`. |
+| `/dashboard/hotel/reservations` | SSR | Reservation data is fetched on the server for the authenticated moderator's assigned hotel. | Hotel reservations title; `noindex`. |
+| `/my-hotel-reviews` | SSR | The server loads reservations belonging to the authenticated guest. | My hotel reviews title; `noindex`. |
+| `/my-hotel-reviews/[bookingId]` | SSR + CSR | The server validates reservation ownership and eligibility; the client form handles review creation, editing, and deletion. | Review hotel stay title; `noindex`. |
+| `/hotels/[id]` — Reviews section | SSR + CSR | The server loads public reviews and pagination data; the shared ReportButton handles client-side report submissions. | Hotel-specific title and description generated on the server. |
 
-| Route | Rendering choice and reason | SEO metadata |
-| --- | --- | --- |
-| `/admin/hotels/new` | Dynamic SSR for admin authorization and hotel creation. | Private admin page; no indexing recommended. |
-| `/admin/moderators/new` | Dynamic SSR for admin authorization and moderator creation. | Private admin page; no indexing recommended. |
-| `/dashboard/hotel` | Dynamic SSR because dashboard data depends on the assigned moderator. | Private dashboard; no indexing recommended. |
-| `/dashboard/hotel/profile` | Dynamic SSR with client forms for hotel profile and photo management. | Private page; no indexing recommended. |
-| `/dashboard/hotel/rooms` | Dynamic SSR with client-side room management actions. | Private page; no indexing recommended. |
-| `/dashboard/hotel/availability` | Dynamic SSR with client-side availability management. | Private page; no indexing recommended. |
-| `/dashboard/hotel/policies` | Dynamic SSR with interactive policy management. | Hotel policies title; noindex. |
-| `/dashboard/hotel/reservations` | Dynamic SSR because the data is moderator-protected. | Hotel reservations title; noindex. |
-| `/my-hotel-reviews` | Dynamic SSR because reservations belong to the signed-in guest. | My hotel reviews title; noindex. |
-| `/my-hotel-reviews/[bookingId]` | Dynamic SSR with a client review form and reservation ownership checks. | Review hotel stay title; noindex. |
-| `/hotels/[id]` — Reviews section | Dynamic SSR because hotel details and review pagination depend on the URL. | Hotel-specific title and description generated server-side. |
 
 The indexing recommendations for admin and dashboard routes should be checked against their current metadata declarations before being treated as implemented.
 
