@@ -676,3 +676,8 @@ npm run lint
 - **What it does:** Adds the `Favourite` collection and `GET/POST/DELETE /api/favourites` endpoints for saving active hotels and public itineraries, a heart toggle button (`FavouriteButton`) on `/hotels/[id]` and `/explore/itineraries/[id]`, and a protected `/favourites` page listing saved items with remove controls.
 - **How to test:** Log in as a registered user, visit `/hotels/[id]` and `/explore/itineraries/[id]`, click **Save** (heart button), then open `/favourites` to verify both appear and can be removed cleanly. As a guest, clicking **Save** redirects to `/login`.
 - **Unit tests:** `npm --prefix backend test -- src/favourites/favourites.service.spec.ts`
+
+### HTL-26: Hotel Moderator Reply to Review (Ziad Islam)
+- **What it does:** Adds an optional `reply` subdocument on `Review`, adds `POST /api/reviews/:id/reply` restricted to the owning hotel moderator, displays the hotel's response on `/hotels/[id]`, and shows an inline **Reply as hotel** / **Edit reply** box to the owning hotel moderator.
+- **How to test:** Log in as a hotel moderator, open your hotel's public page `/hotels/[id]`, click **Reply as hotel** on a guest review, submit a response, and verify the response appears under the review for all visitors.
+- **Unit tests:** `npm --prefix backend test -- src/reviews/reviews.reply.spec.ts`

@@ -17,7 +17,7 @@ import {
   HotelBookingDocument,
 } from '../hotel-bookings/schemas/hotel-booking.schema';
 import { publicUserName } from '../users/user-display';
-import { CreateReviewDto, ListReviewsQueryDto, UpdateReviewDto } from './dto/review.dto';
+import { CreateReviewDto, ListReviewsQueryDto, ReplyReviewDto, UpdateReviewDto } from './dto/review.dto';
 import { Review, ReviewDocument } from './schemas/review.schema';
 
 @Injectable()
@@ -93,6 +93,51 @@ export class ReviewsService {
     const review = await this.loadOwn(id, user);
     await this.reviewModel.deleteOne({ _id: review._id }).exec();
     return { id: String(review._id), deleted: true };
+  }
+
+  /** HTL-26: owning hotel moderator replies to a review for their hotel. */
+  async reply(id: string, dto: ReplyReviewDto, user: AuthUser) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Review not found');
+    const review = await this.reviewModel.findById(id).exec();
+    if (!review) throw new NotFoundException('Review not found');
+
+    if (
+      user.role !== Role.HOTEL_MODERATOR ||
+      !user.providerId ||
+      String(review.hotelId) !== String(user.providerId)
+    ) {
+      throw new ForbiddenException('Only the assigned hotel moderator can reply to this review');
+    }
+
+    const comment = dto.comment.trim();
+    if (!comment) {
+      throw new BadRequestException('Reply comment is required');
+    }
+
+    const updated = await this.reviewModel
+      .findByIdAndUpdate(
+        review._id,
+        {
+          $set: {
+            reply: {
+              comment,
+              repliedBy: new Types.ObjectId(user.id),
+              repliedAt: new Date(),
+            },
+          },
+        },
+        { new: true, runValidators: true },
+      )
+      .lean()
+      .exec();
+
+    const users = await this.usersById([review.userId]);
+    return this.toView(
+      updated as any,
+      publicUserName(users.get(String(review.userId))),
+      false,
+      user,
+    );
   }
 
   /**
@@ -174,6 +219,14 @@ export class ReviewsService {
       reviewer: { name: reviewerName },
       isMine: viewer ? String(r.userId) === viewer.id : includeFlags,
       ...(includeFlags && r.hidden ? { hidden: true } : {}),
+      ...(r.reply
+        ? {
+            reply: {
+              comment: r.reply.comment,
+              repliedAt: r.reply.repliedAt,
+            },
+          }
+        : {}),
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
     };

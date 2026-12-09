@@ -1814,3 +1814,14 @@ Implement BON-02 (favourites for hotels and public itineraries): backend Favouri
 How the output was used:
 Created backend/src/favourites/ module registered in AppModule with unit tests in favourites.service.spec.ts, built FavouriteButton and protected /favourites page, added the heart button to /hotels/[id] and /explore/itineraries/[id], added /favourites to USER_MENU in frontend/src/config/nav.ts and PROTECTED in frontend/src/lib/auth/routes.ts, and verified with Jest, nest build, tsc, and eslint.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: HTL-26
+Prompt:
+Implement HTL-26 (hotel moderator reply to a review): optional reply on Review schema, POST /api/reviews/:id/reply with owning-hotel-moderator check, Jest unit tests, and reply display + moderator reply box on /hotels/[id].
+How the output was used:
+Added reply field to ReviewSchema, ReplyReviewDto, ReviewsService.reply, POST /api/reviews/:id/reply, unit tests in reviews.reply.spec.ts, and ReviewReplyBox inside HotelReviews. Verified with Jest, nest build, tsc, and eslint.
+================================================

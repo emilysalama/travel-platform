@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.interface';
-import { CurrentUser, Public } from '../auth/decorators';
+import { CurrentUser, Public, Roles } from '../auth/decorators';
 import { ACCESS_COOKIE } from '../common/constants';
-import { CreateReviewDto, ListReviewsQueryDto, UpdateReviewDto } from './dto/review.dto';
+import { Role } from '../common/enums';
+import { CreateReviewDto, ListReviewsQueryDto, ReplyReviewDto, UpdateReviewDto } from './dto/review.dto';
 import { ReviewsService } from './reviews.service';
 
 @ApiTags('Reviews')
@@ -39,6 +40,18 @@ export class ReviewsController {
   @ApiResponse({ status: 403, description: 'Not your review' })
   remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.reviews.remove(id, user);
+  }
+
+  @Post('reviews/:id/reply')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({
+    summary: 'Reply to a hotel review (HTL-26)',
+    description: 'Allows the owning hotel moderator to post or update a reply to a review on their hotel.',
+  })
+  @ApiResponse({ status: 403, description: 'Not the assigned hotel moderator' })
+  reply(@Param('id') id: string, @Body() dto: ReplyReviewDto, @CurrentUser() user: AuthUser) {
+    return this.reviews.reply(id, dto, user);
   }
 
   @Public()
