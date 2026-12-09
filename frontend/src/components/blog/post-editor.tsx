@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { refreshBlogPost } from "@/components/blog/refresh-blog-post";
 import { ImageUploader } from "@/components/blog/image-uploader";
@@ -11,6 +12,13 @@ import { FormAlert } from "@/components/common/error-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiFetch } from "@/lib/api";
 
@@ -22,6 +30,13 @@ export type EditablePost = {
   status: Status;
   tags: string[];
   images: string[];
+  itineraryId?: string | null;
+};
+
+type MyItineraryOption = {
+  _id: string;
+  title: string;
+  isPublic?: boolean;
 };
 
 export function PostEditor({ post }: { post?: EditablePost }) {
@@ -30,9 +45,21 @@ export function PostEditor({ post }: { post?: EditablePost }) {
   const [body, setBody] = useState(post?.body ?? "");
   const [tagInputs, setTagInputs] = useState(() => Array.from({ length: 5 }, (_, index) => post?.tags[index] ?? ""));
   const [images, setImages] = useState(post?.images ?? []);
+  const [itineraryId, setItineraryId] = useState<string>(post?.itineraryId ?? "none");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const itinerariesQuery = useQuery({
+    queryKey: ["my-itineraries-for-blog-editor"],
+    queryFn: async () => {
+      const res = await apiFetch<{ data?: MyItineraryOption[] } | MyItineraryOption[]>("/itineraries", {
+        query: { page: 1 },
+      });
+      return Array.isArray(res) ? res : (res.data ?? []);
+    },
+    retry: false,
+  });
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +80,14 @@ export function PostEditor({ post }: { post?: EditablePost }) {
     try {
       await apiFetch(post ? `/blog/posts/${post._id}` : "/blog/posts", {
         method: post ? "PATCH" : "POST",
-        body: { title: title.trim(), body: body.trim(), tags, images, status },
+        body: {
+          title: title.trim(),
+          body: body.trim(),
+          tags,
+          images,
+          status,
+          itineraryId: itineraryId === "none" ? null : itineraryId,
+        },
       });
       if (post) await refreshPublicPage(post._id);
       toast.success(status === "Draft" ? "Draft saved." : post?.status === "Published" ? "Post updated." : "Post published.");
@@ -110,6 +144,26 @@ export function PostEditor({ post }: { post?: EditablePost }) {
             </div>
           ))}
           <FormAlert message={errors.tags} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="post-itinerary">Attach itinerary (optional)</Label>
+          <p className="text-sm text-muted-foreground">
+            Link one of your itineraries to this post. Public itineraries appear as a card for all readers.
+          </p>
+          <Select value={itineraryId} onValueChange={setItineraryId}>
+            <SelectTrigger id="post-itinerary" className="w-full">
+              <SelectValue placeholder="No itinerary attached" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">None</SelectItem>
+              {(itinerariesQuery.data ?? []).map((it) => (
+                <SelectItem key={it._id} value={it._id}>
+                  {it.title} ({it.isPublic ? "Public" : "Private"})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormAlert message={errors.itineraryId} />
         </div>
         <div className="space-y-3">
           {images.length > 0 && (

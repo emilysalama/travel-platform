@@ -56,6 +56,15 @@ describe('FlightBookingsService seat selection (FLT-28)', () => {
     };
     doc.save.mockResolvedValue(doc);
     bookingModel.findById.mockReturnValue({ exec: () => Promise.resolve(doc) });
+    flightModel.findById.mockReturnValue({
+      lean: () => ({
+        exec: () =>
+          Promise.resolve({
+            _id: flightId,
+            cabins: [{ cabinClass: 'Economy', totalSeats: 100 }],
+          }),
+      }),
+    });
     bookingModel.findOne.mockReturnValue({
       select: () => ({ lean: () => ({ exec: () => Promise.resolve(null) }) }),
     });
@@ -66,17 +75,33 @@ describe('FlightBookingsService seat selection (FLT-28)', () => {
     });
 
     expect(result.passengers[0].seatNumber).toBe('12A');
+    expect(bookingModel.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        segments: {
+          $elemMatch: { flightId, cabinClass: 'Economy' },
+        },
+      }),
+    );
   });
 
-  it('rejects seat selection when seat is already taken on the flight', async () => {
+  it('rejects seat selection when seat is already taken in the same cabin', async () => {
     const doc: any = {
       _id: bookingId,
       user: userId,
       status: BookingStatus.CONFIRMED,
-      segments: [{ flightId }],
+      segments: [{ flightId, cabinClass: 'Economy' }],
       passengers: [{ fullName: 'John', type: PassengerType.ADULT, passportNumber: 'P123' }],
     };
     bookingModel.findById.mockReturnValue({ exec: () => Promise.resolve(doc) });
+    flightModel.findById.mockReturnValue({
+      lean: () => ({
+        exec: () =>
+          Promise.resolve({
+            _id: flightId,
+            cabins: [{ cabinClass: 'Economy', totalSeats: 100 }],
+          }),
+      }),
+    });
     bookingModel.findOne.mockReturnValue({
       select: () => ({ lean: () => ({ exec: () => Promise.resolve({ _id: new Types.ObjectId() }) }) }),
     });
@@ -87,6 +112,34 @@ describe('FlightBookingsService seat selection (FLT-28)', () => {
         seatNumber: '12A',
       }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('rejects seats exceeding the cabin totalSeats capacity', async () => {
+    const doc: any = {
+      _id: bookingId,
+      user: userId,
+      status: BookingStatus.CONFIRMED,
+      segments: [{ flightId, cabinClass: 'Economy' }],
+      passengers: [{ fullName: 'John', type: PassengerType.ADULT, passportNumber: 'P123' }],
+    };
+    bookingModel.findById.mockReturnValue({ exec: () => Promise.resolve(doc) });
+    flightModel.findById.mockReturnValue({
+      lean: () => ({
+        exec: () =>
+          Promise.resolve({
+            _id: flightId,
+            cabins: [{ cabinClass: 'Economy', totalSeats: 50 }],
+          }),
+      }),
+    });
+
+    // 9C is seat index 51 (> 50)
+    await expect(
+      service.selectSeat(bookingId.toHexString(), user, {
+        passengerPassport: 'P123',
+        seatNumber: '9C',
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('rejects seat selection for an infant passenger', async () => {

@@ -51,7 +51,7 @@ export function SeatSelector({ booking }: { booking: FlightBookingResponse }) {
   }
 
   const totalSeats = seatsQuery.data?.totalSeats ?? 36;
-  const rows = Math.max(4, Math.min(20, Math.ceil(totalSeats / 6)));
+  const rows = Math.max(1, Math.ceil(totalSeats / 6));
   const occupiedSet = new Set(seatsQuery.data?.occupiedSeats ?? []);
   const mySeats = seatsQuery.data?.mySeats ?? {};
   const myAssignedSeats = new Set(Object.values(mySeats));
@@ -132,6 +132,16 @@ export function SeatSelector({ booking }: { booking: FlightBookingResponse }) {
                       {rowNum}
                     </span>
                     {COLUMNS.map((col, cIdx) => {
+                      const seatIndex = (rowNum - 1) * 6 + cIdx + 1;
+                      if (seatIndex > totalSeats) {
+                        return (
+                          <span
+                            key={col}
+                            aria-hidden
+                            className={`inline-block h-8 w-10 ${cIdx === 3 ? "ml-3" : ""}`}
+                          />
+                        );
+                      }
                       const seat = `${rowNum}${col}`;
                       const isMineForCurrent = mySeats[selectedPassport] === seat;
                       const isMineOther = !isMineForCurrent && myAssignedSeats.has(seat);

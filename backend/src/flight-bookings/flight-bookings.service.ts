@@ -581,7 +581,12 @@ export class FlightBookingsService {
         this.flightBookingModel
           .find({
             status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
-            'segments.flightId': outbound.flightId,
+            segments: {
+              $elemMatch: {
+                flightId: outbound.flightId,
+                cabinClass: outbound.cabinClass,
+              },
+            },
           })
           .select('passengers.seatNumber')
           .lean()
@@ -630,9 +635,13 @@ export class FlightBookingsService {
     }
 
     const normalizedSeat = dto.seatNumber.trim().toUpperCase();
-    if (!/^[1-9]\d?[A-F]$/.test(normalizedSeat)) {
+    const seatMatch = /^([1-9]\d*)([A-F])$/.exec(normalizedSeat);
+    if (!seatMatch) {
       throw new BadRequestException('Invalid seat number format (expected e.g. 1A–20F)');
     }
+    const seatRow = Number.parseInt(seatMatch[1], 10);
+    const seatColIndex = seatMatch[2].charCodeAt(0) - 65;
+    const seatIndex = (seatRow - 1) * 6 + seatColIndex + 1;
 
     const passenger = booking.passengers.find(
       (p) => p.passportNumber.toUpperCase() === dto.passengerPassport.toUpperCase(),
@@ -644,6 +653,18 @@ export class FlightBookingsService {
       throw new BadRequestException('Infant passengers do not occupy a separate seat');
     }
 
+    const outbound = booking.segments?.[0];
+    if (outbound?.flightId) {
+      const flight = await this.flightModel.findById(outbound.flightId).lean().exec();
+      const cabin = flight?.cabins?.find((c) => c.cabinClass === outbound.cabinClass);
+      const maxSeats = cabin?.totalSeats ?? 36;
+      if (seatIndex > maxSeats) {
+        throw new BadRequestException(
+          `Seat ${normalizedSeat} exceeds ${outbound.cabinClass} cabin capacity (${maxSeats} seats)`,
+        );
+      }
+    }
+
     const takenInSameBooking = booking.passengers.some(
       (p) =>
         p.passportNumber.toUpperCase() !== passenger.passportNumber.toUpperCase() &&
@@ -653,20 +674,24 @@ export class FlightBookingsService {
       throw new ConflictException(`Seat ${normalizedSeat} is already assigned to another passenger in this booking`);
     }
 
-    const outboundFlightId = booking.segments?.[0]?.flightId;
-    if (outboundFlightId) {
+    if (outbound?.flightId) {
       const collision = await this.flightBookingModel
         .findOne({
           _id: { $ne: booking._id },
           status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
-          'segments.flightId': outboundFlightId,
+          segments: {
+            $elemMatch: {
+              flightId: outbound.flightId,
+              cabinClass: outbound.cabinClass,
+            },
+          },
           'passengers.seatNumber': normalizedSeat,
         })
         .select('_id')
         .lean()
         .exec();
       if (collision) {
-        throw new ConflictException(`Seat ${normalizedSeat} is already taken on this flight`);
+        throw new ConflictException(`Seat ${normalizedSeat} is already taken in ${outbound.cabinClass} on this flight`);
       }
     }
 

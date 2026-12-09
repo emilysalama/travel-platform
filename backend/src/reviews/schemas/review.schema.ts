@@ -38,6 +38,21 @@ export class Review {
   @Prop({ default: false })
   hidden: boolean;
 
+  // Optional reply from the owning hotel moderator (HTL-26)
+  @Prop({
+    type: {
+      comment: { type: String, required: true, trim: true, maxlength: 1000 },
+      repliedBy: { type: Types.ObjectId, ref: 'User', required: true },
+      repliedAt: { type: Date, required: true },
+    },
+    _id: false,
+  })
+  reply?: {
+    comment: string;
+    repliedBy: Types.ObjectId;
+    repliedAt: Date;
+  };
+
   createdAt: Date;
   updatedAt: Date;
 }
