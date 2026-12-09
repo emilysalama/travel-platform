@@ -37,6 +37,7 @@ import {
 
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+import { MailService } from '../mail/mail.service';
 
 import { AuditService } from '../audit/audit.service';
 import {
@@ -77,6 +78,9 @@ export class AdminProvidersService {
     @Optional()
     @InjectModel(FlightBooking.name)
     private readonly flightBookingModel?: Model<FlightBookingDocument>,
+
+    @Optional()
+    private readonly mailService?: MailService,
   ) {}
 
   // ==========================================
@@ -165,6 +169,17 @@ export class AdminProvidersService {
         failedLoginAttempts: 0,
         refreshTokens: [],
       });
+
+      try {
+        this.mailService?.sendModeratorInvitationEmail({
+          to: moderator.email,
+          name: moderator.name,
+          providerType: moderator.providerType ?? providerType,
+          temporaryPassword,
+        });
+      } catch {
+        // Fire-and-forget: email failures must never break moderator creation
+      }
 
       return {
         id: moderator._id.toString(),
