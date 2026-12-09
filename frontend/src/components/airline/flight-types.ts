@@ -31,28 +31,9 @@ export interface FlightBookingsPage {
   remainingSeats: Schemas["RemainingCabinSeatsDto"][];
 }
 
-// GET /api/flights/mine?status=&page= (FLT-03, FLT-30). Hand-written until schema.d.ts is
-// regenerated (gen:api writes into lib/, which is Emily's). Mirrors AirlineFlightListResponseDto.
-export interface AirlineFlightListItem {
-  id: string;
-  flightNumber: string;
-  departureAirport: string;
-  departureAirportName: string;
-  arrivalAirport: string;
-  arrivalAirportName: string;
-  departureTimeUtc: string;
-  /** "YYYY-MM-DD HH:mm" at the departure airport, formatted by the backend. */
-  departureTimeLocal: string;
-  arrivalTimeUtc: string;
-  arrivalTimeLocal: string;
-  duration: string;
-  status: FlightStatus;
-  cabins: { cabinClass: CabinClass; totalSeats: number; availableSeats: number }[];
-}
-export interface AirlineFlightsPage {
-  data: AirlineFlightListItem[];
-  meta: { page: number; limit: number; total: number; totalPages: number };
-}
+// GET /api/flights/mine?status=&page= (FLT-03, FLT-30): the airline's own flights, one page.
+export type AirlineFlightListItem = Schemas["AirlineFlightListItemDto"];
+export type AirlineFlightsPage = Schemas["AirlineFlightListResponseDto"];
 
 /** The list shows one status at a time; Scheduled first (soonest departure first). */
 export const FLIGHT_STATUSES: readonly FlightStatus[] = ["Scheduled", "Departed", "Cancelled"];

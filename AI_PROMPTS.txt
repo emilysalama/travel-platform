@@ -1759,3 +1759,14 @@ Reviewed the existing ReportButton component and its props. Added ReportButton t
 Verification:
 Frontend TypeScript, lint, and production build checks to be run after integration. Live report submission and admin queue verification pending coordinated testing.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Halla Mohamed Nabil (Member 2)
+Tool: Claude Code
+Related Requirement: FLT-01, FLT-03, FLT-04, FLT-05, FLT-06, FLT-08, FLT-09, FLT-29, FLT-30, GEN-12
+Prompt:
+Write my Member 2 Frontend Test Flow for the README in the same format as the other members (setup, test users, step-by-step browser tests with requirement IDs) covering admin create airline, airline profile and logo, create flight, flights list, the manage page tabs, cancel, ownership and the shared reference data. Also replace my hand-written /flights/mine types with the generated ones now that schema.d.ts is regenerated.
+How the output was used:
+Added the Member 2 Frontend Test Flow section after my backend sections and checked each step against my pages and in the browser as two airline moderators and admin (profile and logo, create flight errors, cabins, policies, schedule edit, flights list filters, /forbidden for another airline, cancel). Replaced AirlineFlightListItem and AirlineFlightsPage with aliases of the generated AirlineFlightListItemDto and AirlineFlightListResponseDto, which have the same fields. Ran tsc, lint and the production build.
+================================================
