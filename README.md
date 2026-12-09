@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### HTL-26: Hotel Moderator Reply to Review (Ziad Islam)
+- **What it does:** Adds an optional `reply` subdocument on `Review`, adds `POST /api/reviews/:id/reply` restricted to the owning hotel moderator, displays the hotel's response on `/hotels/[id]`, and shows an inline **Reply as hotel** / **Edit reply** box to the owning hotel moderator.
+- **How to test:** Log in as a hotel moderator, open your hotel's public page `/hotels/[id]`, click **Reply as hotel** on a guest review, submit a response, and verify the response appears under the review for all visitors.
+- **Unit tests:** `npm --prefix backend test -- src/reviews/reviews.reply.spec.ts`

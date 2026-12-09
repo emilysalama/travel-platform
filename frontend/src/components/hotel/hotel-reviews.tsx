@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ReportButton } from "@/components/blog/report-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
+import { ReviewReplyBox } from "@/components/hotel/review-reply-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,10 @@ interface HotelReview {
   };
   isMine: boolean;
   hidden?: boolean;
+  reply?: {
+    comment: string;
+    repliedAt: string;
+  };
   createdAt: string;
 }
 
@@ -194,7 +199,23 @@ export async function HotelReviews({
                   </p>
                 )}
 
-                <div className="flex justify-end">
+                {review.reply && (
+                  <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+                    <p className="text-xs font-medium uppercase text-muted-foreground">
+                      Hotel response · {formatDate(review.reply.repliedAt)}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap break-words">
+                      {review.reply.comment}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <ReviewReplyBox
+                    hotelId={hotelId}
+                    reviewId={review.id}
+                    existingReply={review.reply?.comment ?? null}
+                  />
                   <ReportButton
                     targetType="review"
                     targetId={review.id}
