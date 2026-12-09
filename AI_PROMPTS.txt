@@ -1803,3 +1803,14 @@ Implement BLG-13 (attach an optional itinerary to a blog post): optional itinera
 How the output was used:
 Added optional itineraryId to BlogPost schema/DTOs and BlogService create/update/getPublishedPost, added unit tests in blog-itinerary.spec.ts, added an itinerary selector in PostEditor, rendered ItineraryCard on /blog/[id], and verified with Jest, nest build, tsc, and eslint.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: BON-02
+Prompt:
+Implement BON-02 (favourites for hotels and public itineraries): backend Favourite schema + GET/POST/DELETE endpoints + Jest unit tests, heart toggle button on hotel and public itinerary pages, /favourites page, and wire /favourites into the user menu and protected routes.
+How the output was used:
+Created backend/src/favourites/ module registered in AppModule with unit tests in favourites.service.spec.ts, built FavouriteButton and protected /favourites page, added the heart button to /hotels/[id] and /explore/itineraries/[id], added /favourites to USER_MENU in frontend/src/config/nav.ts and PROTECTED in frontend/src/lib/auth/routes.ts, and verified with Jest, nest build, tsc, and eslint.
+================================================

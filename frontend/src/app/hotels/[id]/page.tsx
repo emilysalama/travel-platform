@@ -10,6 +10,7 @@ import {
   PageContainer,
   PageHeader,
 } from "@/components/common/page";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { HotelReviews } from "@/components/hotel/hotel-reviews";
 import { RoomPicker } from "@/components/hotel/room-picker";
 import { StayDatesForm } from "@/components/hotel/stay-dates-form";
@@ -166,6 +167,7 @@ export default async function HotelPage({
       <PageHeader
         title={hotel.name}
         description={`${hotel.address}, ${hotel.city}, ${hotel.country} · ${hotel.starClass}-star`}
+        actions={<FavouriteButton itemType="hotel" itemId={id} />}
       />
 
       {hotel.photos && hotel.photos.length > 0 && (

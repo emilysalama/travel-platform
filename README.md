@@ -671,3 +671,8 @@ npm run lint
 - **What it does:** Adds an optional `itineraryId` field on `BlogPost` (accepted in `POST /api/blog/posts` and `PATCH /api/blog/posts/:id` with owner validation), returns `attachedItinerary` on `GET /api/blog/posts/:id` when public (or to the owner/admin), adds an itinerary picker in the blog post editor, and renders an `ItineraryCard` on `/blog/[id]`.
 - **How to test:** Open `/blog/new` or `/blog/[id]/edit`, select one of your public itineraries in **Attach itinerary (optional)**, publish/save the post, and open `/blog/[id]` to verify the attached itinerary card appears and links to `/explore/itineraries/[id]`.
 - **Unit tests:** `npm --prefix backend test -- src/blog/blog-itinerary.spec.ts`
+
+### BON-02: Favourites (Hotels & Public Itineraries) (Ziad Islam)
+- **What it does:** Adds the `Favourite` collection and `GET/POST/DELETE /api/favourites` endpoints for saving active hotels and public itineraries, a heart toggle button (`FavouriteButton`) on `/hotels/[id]` and `/explore/itineraries/[id]`, and a protected `/favourites` page listing saved items with remove controls.
+- **How to test:** Log in as a registered user, visit `/hotels/[id]` and `/explore/itineraries/[id]`, click **Save** (heart button), then open `/favourites` to verify both appear and can be removed cleanly. As a guest, clicking **Save** redirects to `/login`.
+- **Unit tests:** `npm --prefix backend test -- src/favourites/favourites.service.spec.ts`

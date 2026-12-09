@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { PublicItineraryActions } from "@/components/explore/public-itinerary-actions";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import type { PublicItineraryDetail } from "@/components/explore/types";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
@@ -119,10 +120,13 @@ export default async function PublicItineraryDetailPage({
           </span>
         }
         actions={
-          <PublicItineraryActions
-            itineraryId={itinerary._id}
-            authorId={itinerary.author._id}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <FavouriteButton itemType="itinerary" itemId={itinerary._id} />
+            <PublicItineraryActions
+              itineraryId={itinerary._id}
+              authorId={itinerary.author._id}
+            />
+          </div>
         }
       />
 
