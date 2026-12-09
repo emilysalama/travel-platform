@@ -37,8 +37,8 @@ describe('ItineraryBookingsService (ITN-27)', () => {
       findOneAndDelete: jest.fn(),
     };
     dayModel = { findOne: jest.fn() };
-    flightBookingModel = { findOne: jest.fn() };
-    hotelBookingModel = { findOne: jest.fn() };
+    flightBookingModel = { findOne: jest.fn(), find: jest.fn() };
+    hotelBookingModel = { findOne: jest.fn(), find: jest.fn() };
     hotelModel = { findById: jest.fn() };
     itinerariesService = {
       getOwnedOrFail: jest
@@ -135,5 +135,28 @@ describe('ItineraryBookingsService (ITN-27)', () => {
     await expect(
       service.unlink(itineraryId, new Types.ObjectId().toHexString(), userId),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('skips cancelled bookings when listing linked bookings', async () => {
+    const confirmedId = new Types.ObjectId();
+    const cancelledId = new Types.ObjectId();
+    linkModel.find.mockReturnValue({
+      sort: () => ({
+        lean: () =>
+          Promise.resolve([
+            { bookingType: 'flight', bookingId: confirmedId, amount: 400 },
+            { bookingType: 'flight', bookingId: cancelledId, amount: 300 },
+          ]),
+      }),
+    });
+    flightBookingModel.find.mockReturnValue({
+      select: () => ({
+        lean: () => Promise.resolve([{ _id: confirmedId }]),
+      }),
+    });
+
+    const result = await service.list(itineraryId, userId);
+    expect(result.bookings).toHaveLength(1);
+    expect(result.bookings[0].bookingId).toEqual(confirmedId);
   });
 });

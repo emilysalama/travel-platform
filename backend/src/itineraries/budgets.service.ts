@@ -13,6 +13,7 @@ import { CreateTransportCostDto } from './dto/create-transport-cost.dto';
 import { UpdateBudgetEntryDto } from './dto/update-budget-entry.dto';
 import { UpdateTransportCostDto } from './dto/update-transport-cost.dto';
 import { ItinerariesService } from './itineraries.service';
+import { ItineraryBookingsService } from './itinerary-bookings.service';
 import { BudgetEntry } from './schemas/budget-entry.schema';
 import { ItineraryBookingLink } from './schemas/itinerary-booking-link.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
@@ -33,6 +34,8 @@ export class BudgetsService {
     @Optional()
     @InjectModel(ItineraryBookingLink.name)
     private readonly bookingLinkModel?: Model<ItineraryBookingLink>,
+    @Optional()
+    private readonly itineraryBookings?: ItineraryBookingsService,
   ) {}
 
   /** Currency codes come from seeded countries, never hardcoded. */
@@ -80,7 +83,7 @@ export class BudgetsService {
 
     await this.assertCurrency(normalizedTarget);
 
-    const [budgetEntries, transportCosts, linkedBookings] = await Promise.all([
+    const [budgetEntries, transportCosts, rawLinkedBookings] = await Promise.all([
       this.budgetModel
         .find({ itinerary: itinerary._id })
         .lean(),
@@ -91,6 +94,10 @@ export class BudgetsService {
         ? this.bookingLinkModel.find({ itinerary: itinerary._id }).lean()
         : Promise.resolve([] as ItineraryBookingLink[]),
     ]);
+
+    const linkedBookings = this.itineraryBookings
+      ? await this.itineraryBookings.filterActiveLinks(rawLinkedBookings)
+      : rawLinkedBookings;
 
     const allCosts = [
       ...budgetEntries.map((entry) => ({

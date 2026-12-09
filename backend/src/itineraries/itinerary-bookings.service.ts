@@ -15,6 +15,11 @@ import { ItinerariesService } from './itineraries.service';
 import { ItineraryBookingLink } from './schemas/itinerary-booking-link.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
 
+const ACTIVE_BOOKING_STATUSES = new Set<string>([
+  BookingStatus.CONFIRMED,
+  BookingStatus.COMPLETED,
+]);
+
 @Injectable()
 export class ItineraryBookingsService {
   constructor(
@@ -31,13 +36,61 @@ export class ItineraryBookingsService {
     private readonly itineraries: ItinerariesService,
   ) {}
 
+  /**
+   * Filter out links whose underlying flight or hotel booking is no longer
+   * Confirmed or Completed (e.g. cancelled after linking).
+   */
+  async filterActiveLinks<T extends { bookingType: string; bookingId: Types.ObjectId }>(
+    links: T[],
+  ): Promise<T[]> {
+    if (links.length === 0) return [];
+
+    const flightIds = links
+      .filter((l) => l.bookingType === 'flight')
+      .map((l) => l.bookingId);
+    const hotelIds = links
+      .filter((l) => l.bookingType === 'hotel')
+      .map((l) => l.bookingId);
+
+    const [activeFlights, activeHotels] = await Promise.all([
+      flightIds.length > 0
+        ? this.flightBookingModel
+            .find({
+              _id: { $in: flightIds },
+              status: { $in: [...ACTIVE_BOOKING_STATUSES] },
+            })
+            .select('_id')
+            .lean()
+        : Promise.resolve([]),
+      hotelIds.length > 0
+        ? this.hotelBookingModel
+            .find({
+              _id: { $in: hotelIds },
+              status: { $in: [...ACTIVE_BOOKING_STATUSES] },
+            })
+            .select('_id')
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const activeFlightSet = new Set(activeFlights.map((f: any) => String(f._id)));
+    const activeHotelSet = new Set(activeHotels.map((h: any) => String(h._id)));
+
+    return links.filter((l) =>
+      l.bookingType === 'flight'
+        ? activeFlightSet.has(String(l.bookingId))
+        : activeHotelSet.has(String(l.bookingId)),
+    );
+  }
+
   async list(itineraryId: string, userId: string) {
     const itinerary = await this.itineraries.getOwnedOrFail(itineraryId, userId);
     const links = await this.linkModel
       .find({ itinerary: itinerary._id })
       .sort({ createdAt: 1 })
       .lean();
-    return { bookings: links };
+    const active = await this.filterActiveLinks(links);
+    return { bookings: active };
   }
 
   async link(itineraryId: string, userId: string, dto: LinkBookingDto) {

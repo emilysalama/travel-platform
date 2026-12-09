@@ -45,7 +45,46 @@ type HotelBookingItem = {
 
 type HotelBookingsListResponse =
   | HotelBookingItem[]
-  | { data?: HotelBookingItem[]; reservations?: HotelBookingItem[] };
+  | {
+      data?: HotelBookingItem[];
+      reservations?: HotelBookingItem[];
+      meta?: { page: number; totalPages: number };
+    };
+
+type FlightBookingsListResponse =
+  | FlightBookingResponse[]
+  | {
+      data?: FlightBookingResponse[];
+      upcoming?: FlightBookingResponse[];
+      past?: FlightBookingResponse[];
+      cancelled?: FlightBookingResponse[];
+    };
+
+function extractFlights(res: FlightBookingsListResponse): FlightBookingResponse[] {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res.data)) return res.data;
+  return [
+    ...(Array.isArray(res.upcoming) ? res.upcoming : []),
+    ...(Array.isArray(res.past) ? res.past : []),
+  ];
+}
+
+async function fetchAllHotelGroup(group: "upcoming" | "past"): Promise<HotelBookingItem[]> {
+  const first = await apiFetch<HotelBookingsListResponse>("/hotel-bookings", {
+    query: { group, page: 1 },
+  });
+  if (Array.isArray(first)) return first;
+  const items: HotelBookingItem[] = [...(first.data ?? first.reservations ?? [])];
+  const totalPages = Math.min(first.meta?.totalPages ?? 1, 10);
+  for (let p = 2; p <= totalPages; p++) {
+    const next = await apiFetch<HotelBookingsListResponse>("/hotel-bookings", {
+      query: { group, page: p },
+    });
+    if (Array.isArray(next)) items.push(...next);
+    else items.push(...(next.data ?? next.reservations ?? []));
+  }
+  return items;
+}
 
 function bookingDetailHref(link: LinkedBooking): string {
   return link.bookingType === "flight"
@@ -134,16 +173,41 @@ export function LinkedBookingsEditor({
 
   const flightsQuery = useQuery({
     queryKey: ["my-confirmed-flight-bookings-for-itn27"],
-    queryFn: () => apiFetch<FlightBookingResponse[]>("/flight-bookings"),
+    queryFn: async () => {
+      const [upcomingRes, pastRes] = await Promise.all([
+        apiFetch<FlightBookingsListResponse>("/flight-bookings", {
+          query: { category: "upcoming" },
+        }),
+        apiFetch<FlightBookingsListResponse>("/flight-bookings", {
+          query: { category: "past" },
+        }),
+      ]);
+      const combined = [...extractFlights(upcomingRes), ...extractFlights(pastRes)];
+      const seen = new Set<string>();
+      return combined.filter((b) => {
+        if (!b?.id || seen.has(b.id)) return false;
+        seen.add(b.id);
+        return true;
+      });
+    },
     retry: false,
   });
 
   const hotelsQuery = useQuery({
     queryKey: ["my-confirmed-hotel-bookings-for-itn27"],
     queryFn: async () => {
-      const res = await apiFetch<HotelBookingsListResponse>("/hotel-bookings");
-      if (Array.isArray(res)) return res;
-      return res.data ?? res.reservations ?? [];
+      const [upcoming, past] = await Promise.all([
+        fetchAllHotelGroup("upcoming"),
+        fetchAllHotelGroup("past"),
+      ]);
+      const combined = [...upcoming, ...past];
+      const seen = new Set<string>();
+      return combined.filter((b) => {
+        const id = b.id ?? b._id ?? "";
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      });
     },
     retry: false,
   });
