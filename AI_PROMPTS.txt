@@ -1836,3 +1836,14 @@ Implement BON-01 (admin analytics dashboard): read-only GET /api/admin/analytics
 How the output was used:
 Added AdminAnalyticsController and AdminAnalyticsService in AdminModule, unit tests in admin-analytics.service.spec.ts, /admin/analytics page with date-range filter and provider breakdown tables, and nav entry in config/nav.ts. Verified with Jest, nest build, tsc, and eslint.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: FLT-28
+Prompt:
+Implement FLT-28 (seat selection): cabin-scoped occupied-seats endpoint, collision/capacity/infant/status validation on PATCH /api/flight-bookings/:id/seat, Jest unit tests, and an interactive cabin SeatSelector rendering exact totalSeats on /bookings/flights/[id].
+How the output was used:
+Added GET /api/flight-bookings/:id/seats and cabin-scoped collision + totalSeats capacity checks in FlightBookingsService.selectSeat, added unit tests in flight-bookings.seat.spec.ts, built SeatSelector on /bookings/flights/[id] rendering exact cabin capacity with passenger seat badges, and verified with Jest, nest build, tsc, and eslint.
+================================================

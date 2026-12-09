@@ -686,3 +686,8 @@ npm run lint
 - **What it does:** Adds read-only `GET /api/admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` (Admin only) aggregating Confirmed and Completed bookings and revenue per airline and hotel, plus `/admin/analytics` with period filtering, KPI cards, and provider tables.
 - **How to test:** Log in as Admin, open `/admin/analytics`, verify total bookings/revenue and airline/hotel tables, and filter by a `from` / `to` date range.
 - **Unit tests:** `npm --prefix backend test -- src/admin/admin-analytics.service.spec.ts`
+
+### FLT-28: Flight Seat Selection (Ziad Islam)
+- **What it does:** Adds `GET /api/flight-bookings/:id/seats` (cabin-scoped occupied seats & exact cabin capacity), hardens `PATCH /api/flight-bookings/:id/seat` (Confirmed-only, seat format & cabin capacity validation, infant guard, cabin-scoped collision check), and renders an interactive `SeatSelector` cabin map showing exact `totalSeats` on `/bookings/flights/[id]` with seat badges on passengers.
+- **How to test:** Open a Confirmed booking at `/bookings/flights/[id]`, pick a passenger in **Seat Selection**, click any available seat (e.g. `1A`), and verify the seat badge updates and cannot be claimed by another passenger in the same cabin on that flight.
+- **Unit tests:** `npm --prefix backend test -- src/flight-bookings/flight-bookings.seat.spec.ts`
