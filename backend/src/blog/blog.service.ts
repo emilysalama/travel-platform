@@ -30,6 +30,20 @@ export class BlogService {
     private readonly usersService: UsersService,
   ) {}
 
+  private async assertOwnedItinerary(authorId: Types.ObjectId, itineraryId: string): Promise<Types.ObjectId> {
+    if (!Types.ObjectId.isValid(itineraryId)) {
+      throw new BadRequestException('Invalid itineraryId');
+    }
+    const found = await this.itineraryModel
+      .findOne({ _id: new Types.ObjectId(itineraryId), owner: authorId })
+      .select('_id')
+      .lean();
+    if (!found) {
+      throw new NotFoundException('Itinerary not found');
+    }
+    return new Types.ObjectId(itineraryId);
+  }
+
   async createPost(authorId: Types.ObjectId, dto: CreateBlogPostDto): Promise<BlogPostDocument> {
     const title = dto.title.trim();
     const body = dto.body.trim();
@@ -44,6 +58,10 @@ export class BlogService {
       throw new BadRequestException('A post can have at most 5 tags, each 30 characters or fewer');
     }
 
+    const itineraryObjectId = dto.itineraryId
+      ? await this.assertOwnedItinerary(authorId, dto.itineraryId)
+      : undefined;
+
     return this.blogPostModel.create({
       author: authorId,
       title,
@@ -51,6 +69,7 @@ export class BlogService {
       status: dto.status ?? BlogPostStatus.DRAFT,
       tags: dto.tags?.map((tag) => tag.trim()) ?? [],
       images: dto.images ?? [],
+      ...(itineraryObjectId ? { itineraryId: itineraryObjectId } : {}),
     });
   }
 
@@ -197,9 +216,39 @@ export class BlogService {
       .exec();
 
     const { likes = [], ...publicPost } = post.toObject();
+
+    let attachedItinerary: {
+      id: string;
+      title: string;
+      countries: string[];
+      startDate: Date;
+      isPublic: boolean;
+    } | null = null;
+
+    if (publicPost.itineraryId) {
+      const it = await this.itineraryModel
+        .findById(publicPost.itineraryId)
+        .select('title countries country startDate isPublic isHidden owner')
+        .lean();
+      if (it && !it.isHidden) {
+        const isOwner = viewerId && String(it.owner) === String(viewerId);
+        if (it.isPublic || isOwner || isAdmin) {
+          const view = toItineraryView(it);
+          attachedItinerary = {
+            id: String(it._id),
+            title: view.title,
+            countries: view.countries,
+            startDate: view.startDate,
+            isPublic: Boolean(it.isPublic),
+          };
+        }
+      }
+    }
+
     return {
       ...publicPost,
       author: this.publicAuthor(post.author),
+      attachedItinerary,
       likeCount: likes.length,
       liked: viewerId ? likes.some((id) => String(id) === String(viewerId)) : false,
       comments: comments.map((comment: any) => ({
@@ -468,6 +517,11 @@ export class BlogService {
     }
     if (dto.images !== undefined) {
       update.images = dto.images;
+    }
+    if (dto.itineraryId !== undefined) {
+      update.itineraryId = dto.itineraryId
+        ? await this.assertOwnedItinerary(authorId, dto.itineraryId)
+        : null;
     }
     if (Object.keys(update).length === 0) throw new BadRequestException('At least one field must be provided');
 

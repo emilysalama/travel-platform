@@ -98,6 +98,7 @@ export type BudgetSummary = {
   total: number;
   budgetEntriesTotal: number;
   transportCostsTotal: number;
+  linkedBookingsTotal?: number;
   breakdown: {
     originalCurrency: string;
     originalTotal: number;
@@ -106,4 +107,21 @@ export type BudgetSummary = {
   }[];
   /** null when nothing needed converting */
   exchangeRateDate: string | null;
+};
+
+/** One confirmed flight or hotel booking linked to an itinerary day (ITN-27). */
+export type LinkedBooking = {
+  _id: string;
+  itinerary: string;
+  day: string;
+  bookingType: "flight" | "hotel";
+  bookingId: string;
+  reference: string;
+  title: string;
+  amount: number;
+  currency: string;
+};
+
+export type LinkedBookingsResponse = {
+  bookings: LinkedBooking[];
 };

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   forwardRef,
   Inject,
   Injectable,
@@ -560,6 +561,61 @@ export class FlightBookingsService {
   }
 
   /**
+   * FLT-28 (Optional): List occupied seats for a booking's flight
+   */
+  async getOccupiedSeats(id: string, user: AuthUser) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid booking ID');
+    }
+    const booking = await this.flightBookingModel.findById(id).lean().exec();
+    if (!booking) throw new NotFoundException('Booking not found');
+    assertOwnerOrAdmin(user, booking.user);
+
+    const outbound = booking.segments?.[0];
+    let totalSeats = 36;
+    const occupied = new Set<string>();
+
+    if (outbound?.flightId) {
+      const [flight, activeBookings] = await Promise.all([
+        this.flightModel.findById(outbound.flightId).lean().exec(),
+        this.flightBookingModel
+          .find({
+            status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
+            segments: {
+              $elemMatch: {
+                flightId: outbound.flightId,
+                cabinClass: outbound.cabinClass,
+              },
+            },
+          })
+          .select('passengers.seatNumber')
+          .lean()
+          .exec(),
+      ]);
+
+      const cabin = flight?.cabins?.find((c) => c.cabinClass === outbound.cabinClass);
+      if (cabin?.totalSeats) totalSeats = cabin.totalSeats;
+
+      for (const b of activeBookings) {
+        for (const p of b.passengers ?? []) {
+          if (p.seatNumber) occupied.add(p.seatNumber.toUpperCase());
+        }
+      }
+    }
+
+    const mySeats: Record<string, string> = {};
+    for (const p of booking.passengers ?? []) {
+      if (p.seatNumber) mySeats[p.passportNumber] = p.seatNumber.toUpperCase();
+    }
+
+    return {
+      totalSeats,
+      occupiedSeats: [...occupied],
+      mySeats,
+    };
+  }
+
+  /**
    * FLT-28 (Optional): Seat selection
    */
   async selectSeat(
@@ -567,9 +623,25 @@ export class FlightBookingsService {
     user: AuthUser,
     dto: SelectSeatDto,
   ): Promise<FlightBookingResponseDto> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid booking ID');
+    }
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
     assertOwnerOrAdmin(user, booking.user);
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new BadRequestException('Seat selection is only available for Confirmed bookings');
+    }
+
+    const normalizedSeat = dto.seatNumber.trim().toUpperCase();
+    const seatMatch = /^([1-9]\d*)([A-F])$/.exec(normalizedSeat);
+    if (!seatMatch) {
+      throw new BadRequestException('Invalid seat number format (expected e.g. 1A–20F)');
+    }
+    const seatRow = Number.parseInt(seatMatch[1], 10);
+    const seatColIndex = seatMatch[2].charCodeAt(0) - 65;
+    const seatIndex = (seatRow - 1) * 6 + seatColIndex + 1;
 
     const passenger = booking.passengers.find(
       (p) => p.passportNumber.toUpperCase() === dto.passengerPassport.toUpperCase(),
@@ -577,8 +649,53 @@ export class FlightBookingsService {
     if (!passenger) {
       throw new NotFoundException(`Passenger with passport ${dto.passengerPassport} not found in booking`);
     }
+    if (passenger.type === PassengerType.INFANT) {
+      throw new BadRequestException('Infant passengers do not occupy a separate seat');
+    }
 
-    passenger.seatNumber = dto.seatNumber;
+    const outbound = booking.segments?.[0];
+    if (outbound?.flightId) {
+      const flight = await this.flightModel.findById(outbound.flightId).lean().exec();
+      const cabin = flight?.cabins?.find((c) => c.cabinClass === outbound.cabinClass);
+      const maxSeats = cabin?.totalSeats ?? 36;
+      if (seatIndex > maxSeats) {
+        throw new BadRequestException(
+          `Seat ${normalizedSeat} exceeds ${outbound.cabinClass} cabin capacity (${maxSeats} seats)`,
+        );
+      }
+    }
+
+    const takenInSameBooking = booking.passengers.some(
+      (p) =>
+        p.passportNumber.toUpperCase() !== passenger.passportNumber.toUpperCase() &&
+        p.seatNumber?.toUpperCase() === normalizedSeat,
+    );
+    if (takenInSameBooking) {
+      throw new ConflictException(`Seat ${normalizedSeat} is already assigned to another passenger in this booking`);
+    }
+
+    if (outbound?.flightId) {
+      const collision = await this.flightBookingModel
+        .findOne({
+          _id: { $ne: booking._id },
+          status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
+          segments: {
+            $elemMatch: {
+              flightId: outbound.flightId,
+              cabinClass: outbound.cabinClass,
+            },
+          },
+          'passengers.seatNumber': normalizedSeat,
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      if (collision) {
+        throw new ConflictException(`Seat ${normalizedSeat} is already taken in ${outbound.cabinClass} on this flight`);
+      }
+    }
+
+    passenger.seatNumber = normalizedSeat;
     const saved = await booking.save();
     return this.mapToResponse(saved);
   }

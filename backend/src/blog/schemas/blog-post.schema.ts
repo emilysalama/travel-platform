@@ -31,6 +31,9 @@ export class BlogPost {
   @Prop({ type: [Types.ObjectId], ref: 'User', default: [] })
   likes: Types.ObjectId[];
 
+  @Prop({ type: Types.ObjectId, ref: 'Itinerary' })
+  itineraryId?: Types.ObjectId;
+
   @Prop({ type: Boolean, default: false, index: true })
   isHidden: boolean;
 

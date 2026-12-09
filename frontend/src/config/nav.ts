@@ -31,6 +31,7 @@ export const USER_MENU: NavItem[] = [
   { label: "My hotel reservations", href: "/bookings/hotels", roles: ["user"] }, // M5
   { label: "My hotel reviews", href: "/my-hotel-reviews", roles: ["user"] }, // M4 Mariam
   { label: "My itineraries", href: "/itineraries", roles: ["user"] }, // M7 Arwa
+  { label: "Favourites", href: "/favourites", roles: ["user"] }, // BON-02
   { label: "My posts", href: "/blog/mine", roles: ["user"] }, // M8
   { label: "Notifications", href: "/notifications" }, // M6
   { label: "Account", href: "/account" }, // M1 Emily
@@ -48,6 +49,7 @@ export const ADMIN_NAV: NavItem[] = [
   { label: "Bookings", href: "/admin/bookings", description: "All flight and hotel bookings (read-only)" }, // M6
   { label: "Reports", href: "/admin/reports", description: "Review reported content" }, // M8
   { label: "Audit log", href: "/admin/audit-log", description: "History of admin actions" }, // M6
+  { label: "Analytics", href: "/admin/analytics", description: "Bookings and revenue per provider" }, // BON-01
 ];
 
 // Section navigation inside /dashboard/airline (M2 Halla)
