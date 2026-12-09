@@ -31,6 +31,7 @@ export const USER_MENU: NavItem[] = [
   { label: "My hotel reservations", href: "/bookings/hotels", roles: ["user"] }, // M5
   { label: "My hotel reviews", href: "/my-hotel-reviews", roles: ["user"] }, // M4 Mariam
   { label: "My itineraries", href: "/itineraries", roles: ["user"] }, // M7 Arwa
+  { label: "Favourites", href: "/favourites", roles: ["user"] }, // BON-02
   { label: "My posts", href: "/blog/mine", roles: ["user"] }, // M8
   { label: "Notifications", href: "/notifications" }, // M6
   { label: "Account", href: "/account" }, // M1 Emily

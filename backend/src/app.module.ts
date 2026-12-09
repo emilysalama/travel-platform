@@ -19,6 +19,7 @@ import { AuditModule } from './audit/audit.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ReportsModule } from './reports/reports.module';
 import { ReferenceModule } from './reference/reference.module';
+import { FavouritesModule } from './favourites/favourites.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { ReferenceModule } from './reference/reference.module';
     UploadsModule,
     ReportsModule,
     ReferenceModule,
+    FavouritesModule,
   ],
 })
 export class AppModule {}

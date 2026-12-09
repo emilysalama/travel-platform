@@ -22,6 +22,7 @@ const PROTECTED: RegExp[] = [
   /^\/flights\/book$/,
   /^\/hotels\/[^/]+\/book$/,
   /^\/notifications$/,
+  /^\/favourites(\/|$)/,
   /^\/itineraries(\/|$)/,
   /^\/blog\/(new|mine)$/,
   /^\/blog\/[^/]+\/edit$/,
