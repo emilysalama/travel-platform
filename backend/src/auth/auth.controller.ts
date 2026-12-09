@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -130,5 +131,27 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Not logged in' })
   me(@CurrentUser() user: AuthUser) {
     return { user };
+  }
+
+  // ACC-02: Verify email address via link token
+  @Public()
+  @Get('verify-email')
+  @ApiOperation({ summary: 'Verify email address using the token sent on registration (ACC-02)' })
+  @ApiOkResponse({ description: 'Email verified' })
+  @ApiBadRequestResponse({ description: 'Missing, invalid or expired verification token' })
+  verifyEmail(@Query('token') token: string) {
+    return this.authService.verifyEmail(token);
+  }
+
+  // ACC-02: Resend verification email for an unverified signed-in user
+  @AllowPasswordChange()
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Resend email verification link for the current user (ACC-02)' })
+  @ApiOkResponse({ description: 'Verification email sent or user already verified' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in' })
+  resendVerification(@CurrentUser() user: AuthUser) {
+    return this.authService.resendVerification(user.id);
   }
 }

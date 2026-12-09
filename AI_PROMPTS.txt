@@ -1858,3 +1858,14 @@ Implement GEN-01-B (optional SMTP email delivery): global MailModule/MailService
 How the output was used:
 Added backend/src/mail/mail.module.ts and mail.service.ts registered in AppModule, wired optional fire-and-forget email dispatch into NotificationsService and AdminProvidersService.createModerator, added SMTP env vars to .env.example, added Jest unit tests in mail.service.spec.ts, and verified with Jest and nest build.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: ACC-02
+Prompt:
+Implement ACC-02 (email verification before booking) gated behind REQUIRE_EMAIL_VERIFICATION (default false): existing accounts with missing emailVerified count as verified, new registrations get a 24h SHA-256 verification link emailed via MailService, unverified accounts are blocked from flight/hotel booking with 403, add verify-email and resend-verification endpoints, Jest unit tests, and the /verify-email Next.js page.
+How the output was used:
+Added optional emailVerified/token fields to UserSchema, created email-verification.util.ts, updated AuthService/AuthController with verifyEmail and resendVerification, added assertEmailVerified guards in FlightBookingsService.holdSeats and HotelBookingsService.createReservation, added Jest tests in auth.verification.spec.ts, created /verify-email page using AuthShell, and verified with Jest, nest build, next typegen, tsc, and eslint.
+================================================

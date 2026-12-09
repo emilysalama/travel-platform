@@ -5,8 +5,10 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import * as bcrypt from 'bcrypt';
@@ -19,10 +21,15 @@ import {
   SESSION_INACTIVITY_MINUTES,
 } from '../common/constants';
 import { AccountStatus, Role } from '../common/enums';
+import { MailService } from '../mail/mail.service';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import {
+  isEmailVerificationRequired,
+  isUserEmailVerified,
+} from './email-verification.util';
 
 const emailTaken = () =>
   new ConflictException({
@@ -45,15 +52,18 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const MAX_SESSIONS = 5;
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly jwt: JwtService,
+    @Optional() private readonly mailService?: MailService,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
-  // ACC-01: guests always become plain Registered Users (admins are seeded only)
+  // ACC-01 + ACC-02: guests always become plain Registered Users (admins are seeded only)
   async register(dto: RegisterDto) {
     // Normalise again in case the pipe does not run with transform: true
     const email = dto.email.trim().toLowerCase();
@@ -61,6 +71,10 @@ export class AuthService {
     if (await this.userModel.exists({ email })) throw emailTaken();
 
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    const verificationRequired = isEmailVerificationRequired(this.config);
+    const rawVerificationToken = verificationRequired
+      ? randomBytes(32).toString('base64url')
+      : undefined;
 
     let user: UserDocument;
     try {
@@ -71,11 +85,22 @@ export class AuthService {
         role: Role.USER,
         status: AccountStatus.ACTIVE,
         consentAcceptedAt: new Date(),
+        emailVerified: !verificationRequired,
+        ...(rawVerificationToken
+          ? {
+              emailVerificationTokenHash: sha256(rawVerificationToken),
+              emailVerificationExpiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+            }
+          : {}),
       });
     } catch (err: any) {
       // Two simultaneous registrations can both pass the exists() check
       if (err?.code === 11000) throw emailTaken();
       throw err;
+    }
+
+    if (verificationRequired && rawVerificationToken) {
+      this.dispatchVerificationEmail(user.email, user.name, rawVerificationToken);
     }
 
     return {
@@ -84,8 +109,92 @@ export class AuthService {
       email: user.email,
       role: user.role,
       status: user.status,
+      emailVerified: isUserEmailVerified(user),
+      ...(verificationRequired ? { verificationRequired: true } : {}),
       createdAt: user.createdAt,
     };
+  }
+
+  // ACC-02: verify a user's email address using the one-time token link
+  async verifyEmail(token: string) {
+    const trimmed = token?.trim();
+    if (!trimmed) {
+      throw new BadRequestException('Verification token is required');
+    }
+
+    const tokenHash = sha256(trimmed);
+    const user = await this.userModel
+      .findOne({
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpiresAt: { $gt: new Date() },
+      })
+      .select('+emailVerificationTokenHash +emailVerificationExpiresAt');
+
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new BadRequestException('Invalid or expired verification link');
+    }
+
+    await this.userModel.updateOne(
+      { _id: user._id },
+      {
+        $set: { emailVerified: true },
+        $unset: {
+          emailVerificationTokenHash: '',
+          emailVerificationExpiresAt: '',
+        },
+      },
+    );
+
+    return {
+      verified: true,
+      message: 'Email address verified. You can now make bookings.',
+    };
+  }
+
+  // ACC-02: resend a fresh verification link for an authenticated unverified user
+  async resendVerification(userId: string) {
+    const user = await this.userModel.findById(userId);
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+
+    if (isUserEmailVerified(user)) {
+      return {
+        sent: false,
+        alreadyVerified: true,
+        message: 'Your email address is already verified.',
+      };
+    }
+
+    const rawToken = randomBytes(32).toString('base64url');
+    await this.userModel.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          emailVerificationTokenHash: sha256(rawToken),
+          emailVerificationExpiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+        },
+      },
+    );
+
+    this.dispatchVerificationEmail(user.email, user.name, rawToken);
+
+    return {
+      sent: true,
+      message: 'Verification email sent. Please check your inbox.',
+    };
+  }
+
+  private dispatchVerificationEmail(email: string, name: string, rawToken: string): void {
+    try {
+      const baseUrl =
+        this.mailService?.getFrontendUrl() ??
+        (this.config?.get<string>('FRONTEND_URL') || process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/+$/, '');
+      const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+      this.mailService?.sendVerificationEmail({ to: email, name, verifyUrl });
+    } catch {
+      // Fire-and-forget: email failures must never break registration or resend
+    }
   }
 
   // ACC-04 + ACC-05
@@ -229,6 +338,7 @@ export class AuthService {
       email: user.email,
       role: user.role,
       status: user.status,
+      emailVerified: isUserEmailVerified(user),
       mustChangePassword: user.mustChangePassword,
       providerType: user.providerType,
       providerId: user.providerId,

@@ -8,6 +8,7 @@ import {
 } from './schemas/flight-booking.schema';
 import { Flight, FlightSchema } from '../flights/schemas/flight.schema';
 import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
+import { User, UserSchema } from '../users/schemas/user.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PaymentsModule } from '../payments/payments.module';
 
@@ -19,6 +20,7 @@ import { PaymentsModule } from '../payments/payments.module';
       { name: FlightBooking.name, schema: FlightBookingSchema },
       { name: Flight.name, schema: FlightSchema },
       { name: Airline.name, schema: AirlineSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
   controllers: [FlightBookingsController],
