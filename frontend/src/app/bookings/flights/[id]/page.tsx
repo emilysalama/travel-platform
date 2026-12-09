@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { FlightBookingActions } from "@/components/flights/booking-actions";
+import { SeatSelector } from "@/components/flights/seat-selector";
 import {
   airportTimeZone,
   formatAirportDateTime,
@@ -193,6 +194,11 @@ export default async function FlightBookingDetailPage({
                 <Badge variant="outline" className="ml-1 capitalize">
                   {p.type}
                 </Badge>
+                {p.seatNumber && (
+                  <Badge variant="secondary" className="ml-1">
+                    Seat {p.seatNumber}
+                  </Badge>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Passport/ID: {p.passportNumber}
                 </p>
@@ -207,6 +213,8 @@ export default async function FlightBookingDetailPage({
           ))}
         </CardContent>
       </Card>
+
+      {booking.status === "Confirmed" && <SeatSelector booking={booking} />}
 
       <Card>
         <CardHeader>

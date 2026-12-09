@@ -166,6 +166,18 @@ export class FlightBookingsController {
     return this.flightBookingsService.changeFlight(id, user, dto);
   }
 
+  @Get(':id/seats')
+  @ApiOperation({
+    summary: 'Get occupied seats for a flight booking (FLT-28)',
+    description: 'Returns cabin seat capacity, occupied seats, and current booking seat assignments.',
+  })
+  async getOccupiedSeats(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.flightBookingsService.getOccupiedSeats(id, user);
+  }
+
   @Patch(':id/seat')
   @ApiOperation({
     summary: 'Select seat (Optional)',

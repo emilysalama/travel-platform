@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### FLT-28: Flight Seat Selection (Ziad Islam)
+- **What it does:** Adds `GET /api/flight-bookings/:id/seats` (occupied seats & cabin capacity), hardens `PATCH /api/flight-bookings/:id/seat` (Confirmed-only, seat format validation, infant guard, flight-wide seat collision check), and renders an interactive `SeatSelector` cabin map on `/bookings/flights/[id]` with seat badges on passengers.
+- **How to test:** Open a Confirmed booking at `/bookings/flights/[id]`, pick a passenger in **Seat Selection**, click any available seat (e.g. `12A`), and verify the seat badge updates and cannot be claimed by another passenger on the same flight.
+- **Unit tests:** `npm --prefix backend test -- src/flight-bookings/flight-bookings.seat.spec.ts`
