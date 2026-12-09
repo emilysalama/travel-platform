@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### BON-01: Admin Analytics Dashboard (Ziad Islam)
+- **What it does:** Adds read-only `GET /api/admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` (Admin only) aggregating Confirmed and Completed bookings and revenue per airline and hotel, plus `/admin/analytics` with period filtering, KPI cards, and provider tables.
+- **How to test:** Log in as Admin, open `/admin/analytics`, verify total bookings/revenue and airline/hotel tables, and filter by a `from` / `to` date range.
+- **Unit tests:** `npm --prefix backend test -- src/admin/admin-analytics.service.spec.ts`
