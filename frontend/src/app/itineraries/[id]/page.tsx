@@ -5,10 +5,13 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
+import { LinkedBookingsList } from "@/components/itineraries/linked-bookings";
 import { PrintItineraryButton } from "@/components/itineraries/print-itinerary-button";
 import { loadItinerary } from "@/components/itineraries/server";
+import type { LinkedBookingsResponse } from "@/components/itineraries/types";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { serverFetch } from "@/lib/api/server";
 
 // Private page: not indexed, a tab title is enough.
 export const metadata: Metadata = { title: "Itinerary" };
@@ -19,6 +22,13 @@ export default async function ItineraryPage({ params }: Props) {
   const { id } = await params;
   // Shared loader: 404/400 from the backend shows the not-found page
   const [itinerary, { days, cityGroups }] = await loadItinerary(id);
+  let linkedBookings: LinkedBookingsResponse["bookings"] = [];
+  try {
+    const res = await serverFetch<LinkedBookingsResponse>(`/itineraries/${id}/bookings`);
+    linkedBookings = res.bookings ?? [];
+  } catch {
+    // Non-fatal
+  }
 
   const lastDay = days.at(-1);
   const summary = [
@@ -90,6 +100,7 @@ export default async function ItineraryPage({ params }: Props) {
       ) : (
         <div className="space-y-6">
           <CityRoute groups={cityGroups} />
+          <LinkedBookingsList links={linkedBookings} days={days} />
           <ItineraryDays days={days} />
         </div>
       )}

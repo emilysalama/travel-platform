@@ -1781,3 +1781,14 @@ Implement ITN-28 (print/export an itinerary as PDF) on /itineraries/[id] without
 How the output was used:
 Added PrintItineraryButton and scoped print-itinerary.css under frontend/src/components/itineraries/, wired the button and print:hidden/print:break-inside-avoid classes into /itineraries/[id] and ItineraryDays, documented the bonus feature in README.md, and verified with next typegen, tsc, eslint, and next build.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: ITN-27
+Prompt:
+Implement ITN-27 (link confirmed flight/hotel bookings to itinerary days and feed the itinerary budget) with purely additive backend endpoints, Jest unit tests, and frontend editor/detail UI without running the backend.
+How the output was used:
+Added ItineraryBookingLink schema, ItineraryBookingsController/Service (GET/POST/DELETE /api/itineraries/:id/bookings) filtering out links whose bookings are no longer Confirmed/Completed, optional linked-booking aggregation in BudgetsService.getSummary(), unit tests in itinerary-bookings.service.spec.ts, and LinkedBookingsEditor/LinkedBookingsList reading real grouped/paginated flight and hotel booking responses. Verified with mocked Jest tests, nest build, next typegen, tsc, and eslint.
+================================================
