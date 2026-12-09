@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -13,6 +14,7 @@ import { UpdateBudgetEntryDto } from './dto/update-budget-entry.dto';
 import { UpdateTransportCostDto } from './dto/update-transport-cost.dto';
 import { ItinerariesService } from './itineraries.service';
 import { BudgetEntry } from './schemas/budget-entry.schema';
+import { ItineraryBookingLink } from './schemas/itinerary-booking-link.schema';
 import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { TransportCost } from './schemas/transport-cost.schema';
 
@@ -28,6 +30,9 @@ export class BudgetsService {
     private readonly itineraries: ItinerariesService,
     private readonly reference: ReferenceService,
     private readonly exchangeRates: ExchangeRatesService,
+    @Optional()
+    @InjectModel(ItineraryBookingLink.name)
+    private readonly bookingLinkModel?: Model<ItineraryBookingLink>,
   ) {}
 
   /** Currency codes come from seeded countries, never hardcoded. */
@@ -75,13 +80,16 @@ export class BudgetsService {
 
     await this.assertCurrency(normalizedTarget);
 
-    const [budgetEntries, transportCosts] = await Promise.all([
+    const [budgetEntries, transportCosts, linkedBookings] = await Promise.all([
       this.budgetModel
         .find({ itinerary: itinerary._id })
         .lean(),
       this.transportModel
         .find({ itinerary: itinerary._id })
         .lean(),
+      this.bookingLinkModel
+        ? this.bookingLinkModel.find({ itinerary: itinerary._id }).lean()
+        : Promise.resolve([] as ItineraryBookingLink[]),
     ]);
 
     const allCosts = [
@@ -94,6 +102,11 @@ export class BudgetsService {
         amount: Number(cost.amount),
         currency: cost.currency,
         type: 'transportCost',
+      })),
+      ...linkedBookings.map((link) => ({
+        amount: Number(link.amount),
+        currency: link.currency,
+        type: 'linkedBooking',
       })),
     ];
 
@@ -120,6 +133,11 @@ export class BudgetsService {
         transportCostsTotal: Number(
           transportCosts
             .reduce((sum, cost) => sum + Number(cost.amount), 0)
+            .toFixed(2),
+        ),
+        linkedBookingsTotal: Number(
+          linkedBookings
+            .reduce((sum, link) => sum + Number(link.amount), 0)
             .toFixed(2),
         ),
         breakdown: [],
@@ -183,12 +201,24 @@ export class BudgetsService {
         return sum + cost.amount / rate;
       }, 0);
 
+    const linkedBookingsTotal = allCosts
+      .filter((cost) => cost.type === 'linkedBooking')
+      .reduce((sum, cost) => {
+        if (cost.currency.toUpperCase() === normalizedTarget) {
+          return sum + cost.amount;
+        }
+
+        const rate = fxData.rates[cost.currency.toUpperCase()];
+        return sum + cost.amount / rate;
+      }, 0);
+
     return {
       itineraryId,
       currency: normalizedTarget,
       total: Number(convertedTotal.toFixed(2)),
       budgetEntriesTotal: Number(budgetEntriesTotal.toFixed(2)),
       transportCostsTotal: Number(transportCostsTotal.toFixed(2)),
+      linkedBookingsTotal: Number(linkedBookingsTotal.toFixed(2)),
       breakdown,
       exchangeRateDate: fxData.date,
     };

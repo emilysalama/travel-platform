@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### ITN-27: Link Confirmed Flight & Hotel Bookings to Itinerary Days (Ziad Islam)
+- **What it does:** Adds `GET/POST/DELETE /api/itineraries/:id/bookings` backed by the `ItineraryBookingLink` collection so registered users can attach their Confirmed flight or hotel bookings to specific itinerary days. Linked booking totals automatically feed `GET /api/itineraries/:id/budgets/summary` (`linkedBookingsTotal` + `total`) and are shown on `/itineraries/[id]/edit` and `/itineraries/[id]`.
+- **How to test:** Open `/itineraries/[id]/edit` on an itinerary with at least one day, pick a Confirmed flight or hotel booking and a day in **Linked Confirmed Bookings**, click **Link**, and verify the **Total budget** card updates to include the linked booking amount and the booking appears on `/itineraries/[id]`. Unlink with confirmation and verify the budget recalculates.
+- **Unit tests:** `npm --prefix backend test -- src/itineraries/itinerary-bookings.service.spec.ts`

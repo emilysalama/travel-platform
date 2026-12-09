@@ -9,9 +9,13 @@ import { DaysEditor } from "@/components/itineraries/days-editor";
 import { ItineraryDetailsCard } from "@/components/itineraries/details-editor";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute } from "@/components/itineraries/itinerary-days";
+import { LinkedBookingsEditor } from "@/components/itineraries/linked-bookings";
 import { mostUsedCurrency } from "@/components/itineraries/money";
 import { loadItinerary } from "@/components/itineraries/server";
-import type { BudgetsResponse } from "@/components/itineraries/types";
+import type {
+  BudgetsResponse,
+  LinkedBookingsResponse,
+} from "@/components/itineraries/types";
 import { VisibilityToggle } from "@/components/itineraries/visibility-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -29,10 +33,19 @@ export default async function EditItineraryPage({ params }: Props) {
   const { budgetEntries, transportCosts } = await serverFetch<BudgetsResponse>(
     `/itineraries/${id}/budgets`,
   );
+  let linkedBookings: LinkedBookingsResponse["bookings"] = [];
+  try {
+    const res = await serverFetch<LinkedBookingsResponse>(
+      `/itineraries/${id}/bookings`,
+    );
+    linkedBookings = res.bookings ?? [];
+  } catch {
+    // Non-fatal if linked bookings endpoint is unavailable
+  }
 
-  const allCosts = [...budgetEntries, ...transportCosts];
+  const allCosts = [...budgetEntries, ...transportCosts, ...linkedBookings];
   const defaultCurrency = mostUsedCurrency(allCosts);
-  // Changes whenever a cost is added, edited or deleted, so the total re-fetches
+  // Changes whenever a cost or linked booking is added, edited or deleted, so the total re-fetches
   const budgetSignature = allCosts.map((c) => `${c._id}:${c.amount}:${c.currency}`).join("|");
   const cities = [...new Set(days.map((d) => d.city))];
 
@@ -96,6 +109,11 @@ export default async function EditItineraryPage({ params }: Props) {
             defaultCurrency={defaultCurrency}
             signature={budgetSignature}
             isEmpty={allCosts.length === 0}
+          />
+          <LinkedBookingsEditor
+            itineraryId={id}
+            days={days}
+            links={linkedBookings}
           />
           <TransportCostsEditor
             itineraryId={id}

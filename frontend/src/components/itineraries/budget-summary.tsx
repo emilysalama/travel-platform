@@ -109,7 +109,7 @@ function SummaryResult({ data }: { data: BudgetSummary }) {
     <div className="space-y-4">
       <p className="text-3xl font-semibold tabular-nums">{formatMoney(data.total, data.currency)}</p>
 
-      <dl className="grid gap-2 text-sm sm:grid-cols-2">
+      <dl className="grid gap-2 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-muted-foreground">Daily budgets</dt>
           <dd className="tabular-nums">{formatMoney(data.budgetEntriesTotal, data.currency)}</dd>
@@ -118,6 +118,12 @@ function SummaryResult({ data }: { data: BudgetSummary }) {
           <dt className="text-muted-foreground">Transport between cities</dt>
           <dd className="tabular-nums">{formatMoney(data.transportCostsTotal, data.currency)}</dd>
         </div>
+        {data.linkedBookingsTotal !== undefined && data.linkedBookingsTotal > 0 && (
+          <div>
+            <dt className="text-muted-foreground">Linked bookings</dt>
+            <dd className="tabular-nums">{formatMoney(data.linkedBookingsTotal, data.currency)}</dd>
+          </div>
+        )}
       </dl>
 
       {data.breakdown.length > 0 ? (

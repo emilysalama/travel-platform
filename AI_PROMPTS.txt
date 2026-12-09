@@ -1770,3 +1770,13 @@ Write my Member 2 Frontend Test Flow for the README in the same format as the ot
 How the output was used:
 Added the Member 2 Frontend Test Flow section after my backend sections and checked each step against my pages and in the browser as two airline moderators and admin (profile and logo, create flight errors, cabins, policies, schedule edit, flights list filters, /forbidden for another airline, cancel). Replaced AirlineFlightListItem and AirlineFlightsPage with aliases of the generated AirlineFlightListItemDto and AirlineFlightListResponseDto, which have the same fields. Ran tsc, lint and the production build.
 ================================================
+================================================
+Date: 2026-12-09
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ITN-27
+Prompt:
+Implement ITN-27 (link confirmed flight/hotel bookings to itinerary days and feed the itinerary budget) with purely additive backend endpoints, Jest unit tests, and frontend editor/detail UI without running the backend.
+How the output was used:
+Added ItineraryBookingLink schema, ItineraryBookingsController/Service (GET/POST/DELETE /api/itineraries/:id/bookings), optional linked-booking aggregation in BudgetsService.getSummary(), unit tests in itinerary-bookings.service.spec.ts, and LinkedBookingsEditor/LinkedBookingsList in the itinerary pages. Verified with mocked Jest tests, next typegen, tsc, and eslint.
+================================================
