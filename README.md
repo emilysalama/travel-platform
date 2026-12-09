@@ -278,6 +278,37 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - `GET /api/airlines/{id}` is public and returns the public profile fields. Protected operations use the access cookie.
 - Run airline and logo-upload tests with `npm.cmd test -- --runInBand --runTestsByPath src/airlines/airlines.service.spec.ts src/airlines/airlines.controller.spec.ts src/airlines/dto/airline.dto.spec.ts src/uploads/uploads.controller.spec.ts src/uploads/uploads.service.spec.ts`.
 
+### Member 2: Frontend Test Flow (`http://localhost:3001`)
+
+**Requirements:** FLT-01, FLT-02, FLT-03, FLT-04, FLT-05, FLT-06, FLT-08, FLT-09, FLT-29, FLT-30, GEN-06, GEN-08, GEN-12
+
+**Setup:** start the backend (`cd backend` → `npm run start:dev`) and the frontend in a second terminal (`cd frontend` → `npm run dev`).
+
+**Test users:** the seeded admin (credentials in `backend/.env`). Airline moderators are created by the admin: create two airlines in step 1, then create one moderator for each at `/admin/moderators/new` (Member 4). On first login a moderator must change the temporary password (`ACC-13`). Moderator and admin pages need login; other roles are redirected.
+
+1. **Create an airline (`/admin/airlines/new`)** (Admin, Dynamic SSR) (`FLT-01`):
+   - Submitting empty shows errors on name and code. A code that is already used shows the backend "code in use" error.
+   - Create e.g. "Test Air" / `TA`: success, with a link to create its moderator.
+2. **Airline profile (`/dashboard/airline/profile`)** (Airline Moderator, Dynamic SSR) (`FLT-01`, `GEN-08`):
+   - Edit the name or code and save; another airline's code is rejected.
+   - Upload a JPG or PNG logo under 5 MB: it is shown on the page. A GIF or a file over 5 MB shows a clear error and nothing is uploaded.
+3. **Create a flight (`/dashboard/airline/flights/new`)** (Airline Moderator) (`FLT-02`, `FLT-03`, `GEN-06`):
+   - The airport pickers are searchable (code, name, city or country) and only list seeded airports (`GEN-12`).
+   - Times are entered in each airport's local time; the hint under each field shows the airport's UTC offset.
+   - Same departure and arrival airport, an arrival not after departure (compared in UTC) and a departure in the past each show a field error. Reusing a flight number on the same date shows the backend error.
+   - Create a valid flight (e.g. `TA100`, CAI → LHR, next week): you land on its manage page.
+4. **Flights list (`/dashboard/airline/flights`)** (Airline Moderator, Dynamic SSR) (`FLT-30`, `GEN-05`, `GEN-06`):
+   - Scheduled / Departed / Cancelled filters; times in each airport's local time with the UTC offset; status badge per row.
+   - **Edit** only on Scheduled flights, **Manage** on every row. Each filter has its own empty state; more than 10 flights shows the pagination bar.
+5. **Manage a flight (`/dashboard/airline/flights/[id]`)** (Airline Moderator, own airline only):
+   - **Cabins** (`FLT-04`): add Economy and Business with seats, price, free bags and max kg per bag. A duplicate class, 0 seats or a 0 price is rejected.
+   - **Edit schedule** (`FLT-05`): change the times and save. Seats cannot go below booked + held; once the flight has a booking the airports are locked.
+   - **Policies**: baggage (`FLT-08`) price per extra bag (> 0) and max extra bags (≥ 0); cancellation tiers (`FLT-09`) e.g. 30 days → 100%, 7 days → 50%. A duplicate threshold or a refund over 100% is rejected.
+   - **Bookings** (`FLT-29`): book the flight as a registered user (Member 3 search → checkout), then see the reference, passengers, cabin, seats, status and seats left per cabin. **Export CSV** downloads the passenger list.
+   - **Cancel flight** (`FLT-06`): a confirm dialog opens; Cancel keeps the flight. Confirm marks it Cancelled: it moves to the Cancelled filter with no Edit button, disappears from flight search, and its Confirmed bookings are cancelled with a 100% refund.
+6. **Ownership** (`ACC-11`): log in as the second airline's moderator and open the first airline's flight URL: you are sent to `/forbidden`.
+7. **Reference data in other modules** (`GEN-12`): the currency dropdown on `/account`, country suggestions on `/itineraries/new` and the airport pickers in flight search all load the seeded data.
+
 ### Member 4: Hotel Management and Provider Administration (Mariam Ahmed)
 
 **Requirements:** HTL-01, HTL-03, HTL-04, HTL-09, HTL-10, ACC-13, ACC-15
