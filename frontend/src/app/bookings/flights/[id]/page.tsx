@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { FlightBookingActions } from "@/components/flights/booking-actions";
+import { ChangeFlightPanel } from "@/components/flights/change-flight-panel";
 import { SeatSelector } from "@/components/flights/seat-selector";
 import {
   airportTimeZone,
@@ -213,6 +214,10 @@ export default async function FlightBookingDetailPage({
           ))}
         </CardContent>
       </Card>
+
+      {booking.status === "Confirmed" && isBeforeDeparture && (
+        <ChangeFlightPanel booking={booking} airports={airports} />
+      )}
 
       {booking.status === "Confirmed" && <SeatSelector booking={booking} />}
 

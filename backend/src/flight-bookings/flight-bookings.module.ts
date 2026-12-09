@@ -2,6 +2,7 @@ import { forwardRef, Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FlightBookingsController } from './flight-bookings.controller';
 import { FlightBookingsService } from './flight-bookings.service';
+import { FlightChangeService } from './flight-change.service';
 import {
   FlightBooking,
   FlightBookingSchema,
@@ -24,7 +25,7 @@ import { PaymentsModule } from '../payments/payments.module';
     ]),
   ],
   controllers: [FlightBookingsController],
-  providers: [FlightBookingsService],
-  exports: [FlightBookingsService, MongooseModule],
+  providers: [FlightBookingsService, FlightChangeService],
+  exports: [FlightBookingsService, FlightChangeService, MongooseModule],
 })
 export class FlightBookingsModule {}
