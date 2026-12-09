@@ -49,6 +49,7 @@ export const ADMIN_NAV: NavItem[] = [
   { label: "Bookings", href: "/admin/bookings", description: "All flight and hotel bookings (read-only)" }, // M6
   { label: "Reports", href: "/admin/reports", description: "Review reported content" }, // M8
   { label: "Audit log", href: "/admin/audit-log", description: "History of admin actions" }, // M6
+  { label: "Analytics", href: "/admin/analytics", description: "Bookings and revenue per provider" }, // BON-01
 ];
 
 // Section navigation inside /dashboard/airline (M2 Halla)

@@ -681,3 +681,8 @@ npm run lint
 - **What it does:** Adds an optional `reply` subdocument on `Review`, adds `POST /api/reviews/:id/reply` restricted to the owning hotel moderator, displays the hotel's response on `/hotels/[id]`, and shows an inline **Reply as hotel** / **Edit reply** box to the owning hotel moderator.
 - **How to test:** Log in as a hotel moderator, open your hotel's public page `/hotels/[id]`, click **Reply as hotel** on a guest review, submit a response, and verify the response appears under the review for all visitors.
 - **Unit tests:** `npm --prefix backend test -- src/reviews/reviews.reply.spec.ts`
+
+### BON-01: Admin Analytics Dashboard (Ziad Islam)
+- **What it does:** Adds read-only `GET /api/admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` (Admin only) aggregating Confirmed and Completed bookings and revenue per airline and hotel, plus `/admin/analytics` with period filtering, KPI cards, and provider tables.
+- **How to test:** Log in as Admin, open `/admin/analytics`, verify total bookings/revenue and airline/hotel tables, and filter by a `from` / `to` date range.
+- **Unit tests:** `npm --prefix backend test -- src/admin/admin-analytics.service.spec.ts`
