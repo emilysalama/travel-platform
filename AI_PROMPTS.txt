@@ -1770,3 +1770,13 @@ Write my Member 2 Frontend Test Flow for the README in the same format as the ot
 How the output was used:
 Added the Member 2 Frontend Test Flow section after my backend sections and checked each step against my pages and in the browser as two airline moderators and admin (profile and logo, create flight errors, cabins, policies, schedule edit, flights list filters, /forbidden for another airline, cancel). Replaced AirlineFlightListItem and AirlineFlightsPage with aliases of the generated AirlineFlightListItemDto and AirlineFlightListResponseDto, which have the same fields. Ran tsc, lint and the production build.
 ================================================
+================================================
+Date: 2026-12-09
+Student: Ziad Islam
+Tool: Antigravity
+Related Requirement: ITN-28
+Prompt:
+Implement ITN-28 (print/export an itinerary as PDF) on /itineraries/[id] without editing shared lib/, components/ui, components/common, or nav config.
+How the output was used:
+Added PrintItineraryButton and scoped print-itinerary.css under frontend/src/components/itineraries/, wired the button and print:hidden/print:break-inside-avoid classes into /itineraries/[id] and ItineraryDays, documented the bonus feature in README.md, and verified with next typegen, tsc, eslint, and next build.
+================================================

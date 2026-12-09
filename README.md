@@ -654,3 +654,10 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### ITN-28: Print / Export Itinerary as PDF (Ziad Islam)
+- **What it does:** Adds a **Print / Save as PDF** button on `/itineraries/[id]` with scoped print styles that hide the site header, footer, and action buttons and keep each day card intact across page breaks.
+- **How to test:** Open any owned itinerary at `/itineraries/[id]`, click **Print / Save as PDF**, and verify in the browser print preview that the itinerary title, dates, city route, and day-by-day activities render cleanly without navigation chrome, and can be saved as a PDF.

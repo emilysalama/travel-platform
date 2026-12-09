@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
+import { PrintItineraryButton } from "@/components/itineraries/print-itinerary-button";
 import { loadItinerary } from "@/components/itineraries/server";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export default async function ItineraryPage({ params }: Props) {
   );
 
   return (
-    <PageContainer>
+    <PageContainer className="print:py-0">
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-2">
@@ -47,7 +48,8 @@ export default async function ItineraryPage({ params }: Props) {
         }
         description={summary}
         actions={
-          <>
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <PrintItineraryButton />
             <Link href="/itineraries" className={buttonVariants({ variant: "outline" })}>
               Back to my itineraries
             </Link>
@@ -69,7 +71,7 @@ export default async function ItineraryPage({ params }: Props) {
               Search hotels
             </Link>
             {editLink}
-          </>
+          </div>
         }
       />
 
