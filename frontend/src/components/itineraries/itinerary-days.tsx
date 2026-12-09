@@ -30,8 +30,8 @@ export function ItineraryDays({ days }: { days: DayView[] }) {
   return (
     <ol className="space-y-4">
       {days.map((day) => (
-        <li key={day._id}>
-          <Card>
+        <li key={day._id} className="print:break-inside-avoid">
+          <Card className="print:shadow-none">
             <CardHeader>
               <CardTitle>
                 Day {day.dayNumber} · {day.city}

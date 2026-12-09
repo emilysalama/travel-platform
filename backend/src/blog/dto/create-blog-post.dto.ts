@@ -4,11 +4,13 @@ import {
   ArrayMaxSize,
   IsArray,
   IsEnum,
+  IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import { BlogPostStatus } from '../schemas/blog-post.schema';
 
@@ -58,4 +60,13 @@ export class CreateBlogPostDto {
   @IsString({ each: true })
   @Matches(UPLOADED_POST_IMAGE_URL, { each: true })
   images?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Optional Itinerary ObjectId owned by the author (BLG-13)',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== '')
+  @IsMongoId()
+  itineraryId?: string | null;
 }
