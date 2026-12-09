@@ -383,7 +383,7 @@ export class FlightBookingsService {
 
     const now = new Date();
     if (category === 'cancelled') {
-      filter.status = BookingStatus.CANCELLED;
+      filter.status = { $in: [BookingStatus.CANCELLED, BookingStatus.EXPIRED] };
     } else if (category === 'past') {
       filter.status = { $in: [BookingStatus.COMPLETED, BookingStatus.CONFIRMED] };
       filter['segments.departureTime'] = { $lt: now };

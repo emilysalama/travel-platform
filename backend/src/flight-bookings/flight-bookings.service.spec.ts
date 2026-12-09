@@ -575,4 +575,22 @@ describe('FlightBookingsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  describe('getUserBookings categories (FLT-25)', () => {
+    it('includes Expired bookings alongside Cancelled in the cancelled category', async () => {
+      mockModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+      });
+
+      await service.getUserBookings('507f1f77bcf86cd799439011', 'cancelled');
+
+      expect(mockModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: { $in: [BookingStatus.CANCELLED, BookingStatus.EXPIRED] },
+        }),
+      );
+    });
+  });
 });
