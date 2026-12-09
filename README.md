@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### BLG-13: Attach Itinerary to Blog Post (Ziad Islam)
+- **What it does:** Adds an optional `itineraryId` field on `BlogPost` (accepted in `POST /api/blog/posts` and `PATCH /api/blog/posts/:id` with owner validation), returns `attachedItinerary` on `GET /api/blog/posts/:id` when public (or to the owner/admin), adds an itinerary picker in the blog post editor, and renders an `ItineraryCard` on `/blog/[id]`.
+- **How to test:** Open `/blog/new` or `/blog/[id]/edit`, select one of your public itineraries in **Attach itinerary (optional)**, publish/save the post, and open `/blog/[id]` to verify the attached itinerary card appears and links to `/explore/itineraries/[id]`.
+- **Unit tests:** `npm --prefix backend test -- src/blog/blog-itinerary.spec.ts`
