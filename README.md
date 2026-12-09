@@ -654,3 +654,11 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### BON-02: Favourites (Hotels & Public Itineraries) (Ziad Islam)
+- **What it does:** Adds the `Favourite` collection and `GET/POST/DELETE /api/favourites` endpoints for saving active hotels and public itineraries, a heart toggle button (`FavouriteButton`) on `/hotels/[id]` and `/explore/itineraries/[id]`, and a protected `/favourites` page listing saved items with remove controls.
+- **How to test:** Log in as a registered user, visit `/hotels/[id]` and `/explore/itineraries/[id]`, click **Save** (heart button), then open `/favourites` to verify both appear and can be removed cleanly. As a guest, clicking **Save** redirects to `/login`.
+- **Unit tests:** `npm --prefix backend test -- src/favourites/favourites.service.spec.ts`
