@@ -5,11 +5,19 @@ import { notFound } from "next/navigation";
 import { ReportButton } from "@/components/blog/report-button";
 import { PostDiscussion, type PostComment } from "@/components/blog/post-discussion";
 import { PageContainer } from "@/components/common/page";
+import { ItineraryCard } from "@/components/itineraries/itinerary-card";
 import { Badge } from "@/components/ui/badge";
 import { ApiError } from "@/lib/api";
 import { publicFetch } from "@/lib/api/server";
 
 type Author = { _id?: string; name: string };
+type AttachedItinerary = {
+  id: string;
+  title: string;
+  countries: string[];
+  startDate: string;
+  isPublic: boolean;
+};
 type Post = {
   title: string;
   author: Author;
@@ -17,6 +25,7 @@ type Post = {
   body: string;
   tags: string[];
   images: string[];
+  attachedItinerary?: AttachedItinerary | null;
   likeCount: number;
   comments: PostComment[];
 };
@@ -88,6 +97,24 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[id]">) 
               </li>
             ))}
           </ul>
+        )}
+        {post.attachedItinerary && (
+          <section aria-label="Attached itinerary" className="space-y-2">
+            <h2 className="text-lg font-medium">Attached itinerary</h2>
+            <ItineraryCard
+              href={
+                post.attachedItinerary.isPublic
+                  ? `/explore/itineraries/${post.attachedItinerary.id}`
+                  : `/itineraries/${post.attachedItinerary.id}`
+              }
+              itinerary={{
+                id: post.attachedItinerary.id,
+                title: post.attachedItinerary.title,
+                countries: post.attachedItinerary.countries,
+                startDate: post.attachedItinerary.startDate,
+              }}
+            />
+          </section>
         )}
         <ReportButton targetType="post" targetId={id} authorId={post.author._id} />
       </article>

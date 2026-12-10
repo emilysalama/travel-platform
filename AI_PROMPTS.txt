@@ -1770,3 +1770,80 @@ Write my Member 2 Frontend Test Flow for the README in the same format as the ot
 How the output was used:
 Added the Member 2 Frontend Test Flow section after my backend sections and checked each step against my pages and in the browser as two airline moderators and admin (profile and logo, create flight errors, cabins, policies, schedule edit, flights list filters, /forbidden for another airline, cancel). Replaced AirlineFlightListItem and AirlineFlightsPage with aliases of the generated AirlineFlightListItemDto and AirlineFlightListResponseDto, which have the same fields. Ran tsc, lint and the production build.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: ITN-28
+Prompt:
+Implement ITN-28 (print/export an itinerary as PDF) on /itineraries/[id] without editing shared lib/, components/ui, components/common, or nav config.
+How the output was used:
+Added PrintItineraryButton and scoped print-itinerary.css under frontend/src/components/itineraries/, wired the button and print:hidden/print:break-inside-avoid classes into /itineraries/[id] and ItineraryDays, documented the bonus feature in README.md, and verified with next typegen, tsc, eslint, and next build.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: ITN-27
+Prompt:
+Implement ITN-27 (link confirmed flight/hotel bookings to itinerary days and feed the itinerary budget) with purely additive backend endpoints, Jest unit tests, and frontend editor/detail UI without running the backend.
+How the output was used:
+Added ItineraryBookingLink schema, ItineraryBookingsController/Service (GET/POST/DELETE /api/itineraries/:id/bookings) filtering out links whose bookings are no longer Confirmed/Completed, optional linked-booking aggregation in BudgetsService.getSummary(), unit tests in itinerary-bookings.service.spec.ts, and LinkedBookingsEditor/LinkedBookingsList reading real grouped/paginated flight and hotel booking responses. Verified with mocked Jest tests, nest build, next typegen, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: BLG-13
+Prompt:
+Implement BLG-13 (attach an optional itinerary to a blog post): optional itineraryId on BlogPost, owner validation, attachedItinerary in post detail, Jest unit tests, itinerary picker in PostEditor, and ItineraryCard on /blog/[id].
+How the output was used:
+Added optional itineraryId to BlogPost schema/DTOs and BlogService create/update/getPublishedPost, added unit tests in blog-itinerary.spec.ts, added an itinerary selector in PostEditor, rendered ItineraryCard on /blog/[id], and verified with Jest, nest build, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: BON-02
+Prompt:
+Implement BON-02 (favourites for hotels and public itineraries): backend Favourite schema + GET/POST/DELETE endpoints + Jest unit tests, heart toggle button on hotel and public itinerary pages, /favourites page, and wire /favourites into the user menu and protected routes.
+How the output was used:
+Created backend/src/favourites/ module registered in AppModule with unit tests in favourites.service.spec.ts, built FavouriteButton and protected /favourites page, added the heart button to /hotels/[id] and /explore/itineraries/[id], added /favourites to USER_MENU in frontend/src/config/nav.ts and PROTECTED in frontend/src/lib/auth/routes.ts, and verified with Jest, nest build, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: HTL-26
+Prompt:
+Implement HTL-26 (hotel moderator reply to a review): optional reply on Review schema, POST /api/reviews/:id/reply with owning-hotel-moderator check, Jest unit tests, and reply display + moderator reply box on /hotels/[id].
+How the output was used:
+Added reply field to ReviewSchema, ReplyReviewDto, ReviewsService.reply, POST /api/reviews/:id/reply, unit tests in reviews.reply.spec.ts, and ReviewReplyBox inside HotelReviews. Verified with Jest, nest build, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: BON-01
+Prompt:
+Implement BON-01 (admin analytics dashboard): read-only GET /api/admin/analytics endpoint aggregating bookings and revenue per airline and hotel over a date range, Jest unit tests, and /admin/analytics page.
+How the output was used:
+Added AdminAnalyticsController and AdminAnalyticsService in AdminModule, unit tests in admin-analytics.service.spec.ts, /admin/analytics page with date-range filter and provider breakdown tables, and nav entry in config/nav.ts. Verified with Jest, nest build, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: FLT-28
+Prompt:
+Implement FLT-28 (seat selection): cabin-scoped occupied-seats endpoint, collision/capacity/infant/status validation on PATCH /api/flight-bookings/:id/seat, Jest unit tests, and an interactive cabin SeatSelector rendering exact totalSeats on /bookings/flights/[id].
+How the output was used:
+Added GET /api/flight-bookings/:id/seats and cabin-scoped collision + totalSeats capacity checks in FlightBookingsService.selectSeat, added unit tests in flight-bookings.seat.spec.ts, built SeatSelector on /bookings/flights/[id] rendering exact cabin capacity with passenger seat badges, and verified with Jest, nest build, tsc, and eslint.
+================================================

@@ -654,3 +654,40 @@ npx next typegen
 npx tsc --noEmit
 npm run lint
 ```
+
+
+## Bonus features
+
+### ITN-28: Print / Export Itinerary as PDF (Ziad Islam)
+- **What it does:** Adds a **Print / Save as PDF** button on `/itineraries/[id]` with scoped print styles that hide the site header, footer, and action buttons and keep each day card intact across page breaks.
+- **How to test:** Open any owned itinerary at `/itineraries/[id]`, click **Print / Save as PDF**, and verify in the browser print preview that the itinerary title, dates, city route, and day-by-day activities render cleanly without navigation chrome, and can be saved as a PDF.
+
+### ITN-27: Link Confirmed Flight & Hotel Bookings to Itinerary Days (Ziad Islam)
+- **What it does:** Adds `GET/POST/DELETE /api/itineraries/:id/bookings` backed by the `ItineraryBookingLink` collection so registered users can attach their Confirmed flight or hotel bookings to specific itinerary days. Linked booking totals automatically feed `GET /api/itineraries/:id/budgets/summary` (`linkedBookingsTotal` + `total`) and are shown on `/itineraries/[id]/edit` and `/itineraries/[id]`. Links whose booking is later cancelled or expired are automatically excluded from both the list and the budget summary.
+- **How to test:** Open `/itineraries/[id]/edit` on an itinerary with at least one day, pick a Confirmed flight or hotel booking and a day in **Linked Confirmed Bookings**, click **Link**, and verify the **Total budget** card updates to include the linked booking amount and the booking appears on `/itineraries/[id]`. Unlink with confirmation and verify the budget recalculates.
+- **Unit tests:** `npm --prefix backend test -- src/itineraries/itinerary-bookings.service.spec.ts`
+
+### BLG-13: Attach Itinerary to Blog Post (Ziad Islam)
+- **What it does:** Adds an optional `itineraryId` field on `BlogPost` (accepted in `POST /api/blog/posts` and `PATCH /api/blog/posts/:id` with owner validation), returns `attachedItinerary` on `GET /api/blog/posts/:id` when public (or to the owner/admin), adds an itinerary picker in the blog post editor, and renders an `ItineraryCard` on `/blog/[id]`.
+- **How to test:** Open `/blog/new` or `/blog/[id]/edit`, select one of your public itineraries in **Attach itinerary (optional)**, publish/save the post, and open `/blog/[id]` to verify the attached itinerary card appears and links to `/explore/itineraries/[id]`.
+- **Unit tests:** `npm --prefix backend test -- src/blog/blog-itinerary.spec.ts`
+
+### BON-02: Favourites (Hotels & Public Itineraries) (Ziad Islam)
+- **What it does:** Adds the `Favourite` collection and `GET/POST/DELETE /api/favourites` endpoints for saving active hotels and public itineraries, a heart toggle button (`FavouriteButton`) on `/hotels/[id]` and `/explore/itineraries/[id]`, and a protected `/favourites` page listing saved items with remove controls.
+- **How to test:** Log in as a registered user, visit `/hotels/[id]` and `/explore/itineraries/[id]`, click **Save** (heart button), then open `/favourites` to verify both appear and can be removed cleanly. As a guest, clicking **Save** redirects to `/login`.
+- **Unit tests:** `npm --prefix backend test -- src/favourites/favourites.service.spec.ts`
+
+### HTL-26: Hotel Moderator Reply to Review (Ziad Islam)
+- **What it does:** Adds an optional `reply` subdocument on `Review`, adds `POST /api/reviews/:id/reply` restricted to the owning hotel moderator, displays the hotel's response on `/hotels/[id]`, and shows an inline **Reply as hotel** / **Edit reply** box to the owning hotel moderator.
+- **How to test:** Log in as a hotel moderator, open your hotel's public page `/hotels/[id]`, click **Reply as hotel** on a guest review, submit a response, and verify the response appears under the review for all visitors.
+- **Unit tests:** `npm --prefix backend test -- src/reviews/reviews.reply.spec.ts`
+
+### BON-01: Admin Analytics Dashboard (Ziad Islam)
+- **What it does:** Adds read-only `GET /api/admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` (Admin only) aggregating Confirmed and Completed bookings and revenue per airline and hotel, plus `/admin/analytics` with period filtering, KPI cards, and provider tables.
+- **How to test:** Log in as Admin, open `/admin/analytics`, verify total bookings/revenue and airline/hotel tables, and filter by a `from` / `to` date range.
+- **Unit tests:** `npm --prefix backend test -- src/admin/admin-analytics.service.spec.ts`
+
+### FLT-28: Flight Seat Selection (Ziad Islam)
+- **What it does:** Adds `GET /api/flight-bookings/:id/seats` (cabin-scoped occupied seats & exact cabin capacity), hardens `PATCH /api/flight-bookings/:id/seat` (Confirmed-only, seat format & cabin capacity validation, infant guard, cabin-scoped collision check), and renders an interactive `SeatSelector` cabin map showing exact `totalSeats` on `/bookings/flights/[id]` with seat badges on passengers.
+- **How to test:** Open a Confirmed booking at `/bookings/flights/[id]`, pick a passenger in **Seat Selection**, click any available seat (e.g. `1A`), and verify the seat badge updates and cannot be claimed by another passenger in the same cabin on that flight.
+- **Unit tests:** `npm --prefix backend test -- src/flight-bookings/flight-bookings.seat.spec.ts`

@@ -28,6 +28,8 @@ import {
 
 import { AdminAccountsController } from './admin-accounts.controller';
 import { AdminAccountsService } from './admin-accounts.service';
+import { AdminAnalyticsController } from './admin-analytics.controller';
+import { AdminAnalyticsService } from './admin-analytics.service';
 import { AdminProvidersController } from './admin-providers.controller';
 import { AdminProvidersService } from './admin-providers.service';
 
@@ -46,10 +48,12 @@ import { AdminProvidersService } from './admin-providers.service';
   controllers: [
     AdminAccountsController,
     AdminProvidersController,
+    AdminAnalyticsController,
   ],
   providers: [
     AdminAccountsService,
     AdminProvidersService,
+    AdminAnalyticsService,
   ],
 })
 export class AdminModule {}
