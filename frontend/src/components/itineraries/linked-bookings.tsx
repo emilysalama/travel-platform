@@ -170,6 +170,7 @@ export function LinkedBookingsEditor({
   const [selectedBookingKey, setSelectedBookingKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unlinkTarget, setUnlinkTarget] = useState<LinkedBooking | null>(null);
 
   const flightsQuery = useQuery({
     queryKey: ["my-confirmed-flight-bookings-for-itn27"],
@@ -373,24 +374,39 @@ export function LinkedBookingsEditor({
                       Ref: {link.reference} · {formatMoney(link.amount, link.currency)}
                     </p>
                   </div>
-                  <ConfirmDialog
-                    trigger={
-                      <Button type="button" variant="ghost" size="sm">
-                        <Trash2Icon className="mr-1 size-4" />
-                        Unlink
-                      </Button>
-                    }
-                    title="Unlink booking?"
-                    description={`Remove ${link.reference} from this itinerary's days and budget? Your booking itself will not be cancelled.`}
-                    confirmLabel="Unlink"
-                    destructive
-                    onConfirm={() => handleUnlink(link._id)}
-                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setUnlinkTarget(link)}
+                  >
+                    <Trash2Icon className="mr-1 size-4" />
+                    Unlink
+                  </Button>
                 </li>
               );
             })}
           </ul>
         )}
+
+        <ConfirmDialog
+          open={unlinkTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setUnlinkTarget(null);
+          }}
+          title="Unlink booking?"
+          description={
+            unlinkTarget
+              ? `Remove ${unlinkTarget.reference} from this itinerary's days and budget? Your booking itself will not be cancelled.`
+              : ""
+          }
+          confirmLabel="Unlink"
+          destructive
+          onConfirm={async () => {
+            if (!unlinkTarget) return;
+            await handleUnlink(unlinkTarget._id);
+          }}
+        />
       </CardContent>
     </Card>
   );

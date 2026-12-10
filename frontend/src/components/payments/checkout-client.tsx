@@ -71,6 +71,8 @@ function StripePaymentForm({
   const elements = useElements();
   const router = useRouter();
 
+  const [elementReady, setElementReady] = useState(false);
+  const [elementLoadError, setElementLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -110,7 +112,17 @@ function StripePaymentForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!stripe || !elements || submitting || holdExpired || verifying) return;
+    if (
+      !stripe ||
+      !elements ||
+      !elementReady ||
+      elementLoadError ||
+      submitting ||
+      holdExpired ||
+      verifying
+    ) {
+      return;
+    }
 
     setSubmitting(true);
     setErrorMessage(null);
@@ -144,6 +156,7 @@ function StripePaymentForm({
     if (retrying || holdExpired) return;
     setRetrying(true);
     setErrorMessage(null);
+    setElementLoadError(null);
     try {
       const fresh = await apiFetch<PaymentIntentResponse>(`/payments/${payment.id}/retry`, {
         method: "POST",
@@ -153,7 +166,12 @@ function StripePaymentForm({
       setCanRetry(false);
       toast.info("Payment session refreshed. Please try again.");
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Could not retry payment.");
+      const msg = err instanceof Error ? err.message : "Could not retry payment.";
+      if (msg.toLowerCase().includes("already succeeded")) {
+        await pollUntilConfirmed();
+        return;
+      }
+      setErrorMessage(msg);
     } finally {
       setRetrying(false);
     }
@@ -173,22 +191,41 @@ function StripePaymentForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <PaymentElement />
+      <PaymentElement
+        onReady={() => {
+          setElementReady(true);
+          setElementLoadError(null);
+        }}
+        onLoadError={(event) => {
+          setElementReady(false);
+          setElementLoadError(
+            event.error?.message ||
+              "Could not load the payment form. Please check your Stripe keys or try again.",
+          );
+        }}
+      />
 
-      <FormAlert message={errorMessage} />
+      <FormAlert message={elementLoadError ?? errorMessage} />
 
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="submit"
           className="w-full sm:w-auto"
-          disabled={!stripe || !elements || submitting || holdExpired}
+          disabled={
+            !stripe ||
+            !elements ||
+            !elementReady ||
+            Boolean(elementLoadError) ||
+            submitting ||
+            holdExpired
+          }
         >
           {submitting && <Spinner />}
           <LockIcon className="size-4" />
           Pay {formatMoney(payment.amount, payment.currency)}
         </Button>
 
-        {canRetry && !holdExpired && (
+        {(canRetry || Boolean(elementLoadError)) && !holdExpired && (
           <Button type="button" variant="outline" onClick={handleRetry} disabled={retrying}>
             {retrying ? <Spinner /> : <RefreshCwIcon className="size-4" />}
             Retry payment
@@ -421,4 +458,3 @@ export function CheckoutClient({
     </div>
   );
 }
-
