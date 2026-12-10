@@ -70,6 +70,13 @@ export class User {
   @Prop({ type: Date, select: false })
   emailVerificationExpiresAt?: Date;
 
+  // ACC-07: one reset link at a time (a newer request overwrites the hash); cleared when used
+  @Prop({ select: false })
+  passwordResetTokenHash?: string;
+
+  @Prop({ type: Date, select: false })
+  passwordResetExpiresAt?: Date;
+
   @Prop({ type: [RefreshTokenEntrySchema], default: [], select: false })
   refreshTokens: RefreshTokenEntry[];
 

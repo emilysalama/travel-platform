@@ -51,6 +51,7 @@ export function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next");
   const justRegistered = params.get("registered") === "1";
+  const justReset = params.get("reset") === "1"; // ACC-07: back from /reset-password
   const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
   const [formError, setFormError] = useState<string | null>(null);
@@ -91,6 +92,12 @@ export function LoginForm() {
           <AlertDescription>Your account was created. Log in to continue.</AlertDescription>
         </Alert>
       )}
+      {justReset && !formError && (
+        <Alert>
+          <CircleCheckIcon />
+          <AlertDescription>Your password was reset. Log in with your new password.</AlertDescription>
+        </Alert>
+      )}
       <FormAlert message={formError} />
       <FieldGroup>
         <Field data-invalid={!!errors.email}>
@@ -99,7 +106,12 @@ export function LoginForm() {
           <FieldError errors={[errors.email]} />
         </Field>
         <Field data-invalid={!!errors.password}>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <div className="flex items-center justify-between gap-3">
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Link href="/forgot-password" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Forgot password?
+            </Link>
+          </div>
           <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!errors.password} {...register("password")} />
           <FieldError errors={[errors.password]} />
         </Field>
