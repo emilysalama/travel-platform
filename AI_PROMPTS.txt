@@ -1927,3 +1927,14 @@ Review Ziad's FLT-27 flight change PR against the payments module and fix it so 
 How the output was used:
 Added PaymentsService.recordFlightChangePayment, isPaymentIntentRecorded and issueFlightChangeRefund, made issueRefund split a refund over a flight booking's payments (utils/refund-allocation.ts, single-payment bookings unchanged), added RefundReason.FLIGHT_CHANGE and utils/format-money.ts, updated FlightChangeService (record the paid difference, reject a reused PaymentIntent, refund the payment when the new flight sold out, money shown as $100.00), and added tests in payments.flight-change.spec.ts and flight-change.service.spec.ts. Reviewed the code, ran the full backend test suite and tested the change flows live with Stripe test cards.
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Emily Salama (Member 1)
+Tool: Claude
+Related Requirement: ACC-07
+Prompt:
+Build the ACC-07 bonus (forgot password) on top of the GEN-01-B MailService: POST /auth/forgot-password and POST /auth/reset-password, a reset link by email that expires after 30 minutes, works once, is invalidated by a newer request, and gives the same response whether or not the email exists; plus the frontend pages, tested against the existing auth module.
+How the output was used:
+Added ForgotPasswordDto, ResetPasswordDto, AuthService.forgotPassword/resetPassword (only a SHA-256 hash of the token is stored on the user with its expiry; a newer request overwrites it; the reset matches and clears the token in one atomic update, logs out every session, clears a lockout and a forced change), the two controller endpoints (reset also clears this browser's cookies), user schema fields passwordResetTokenHash/passwordResetExpiresAt and password-reset.spec.ts. Frontend: /forgot-password and /reset-password (static, reset page noindex), forgot-password-form.tsx, reset-password-form.tsx, schemas, a "Forgot password?" link and a "password was reset" notice on the login form. Also set the backend's keepAliveTimeout to 65 s (headersTimeout 66 s) in main.ts: during testing the frontend /api proxy got ECONNRESET when it reused an idle connection the backend was closing after Node's default 5 s. I reviewed the code, ran the backend tests and frontend checks, and tested the flow with Ethereal emails.
+================================================

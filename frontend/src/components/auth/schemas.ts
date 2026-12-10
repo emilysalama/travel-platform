@@ -42,3 +42,18 @@ export const changePasswordSchema = z
     message: "New password must be different from the current password",
   });
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
+// ACC-07 (bonus): forgot password + reset with the emailed link
+export const forgotPasswordSchema = z.object({ email: email.max(254) });
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    newPassword,
+    confirmPassword: z.string().min(1, "Confirm your new password."),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match.",
+  });
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
