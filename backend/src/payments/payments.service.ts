@@ -40,7 +40,9 @@ import {
 } from './schemas/policy-acceptance.schema';
 import { Refund, RefundDocument } from './schemas/refund.schema';
 import { StripeService } from './stripe.service';
+import { formatMoneyLabel } from './utils/format-money';
 import { calculateRefund, CancellationTier } from './utils/refund-calculator';
+import { allocateRefund, roundMoney } from './utils/refund-allocation';
 
 export const PLATFORM_CURRENCY = 'USD';
 
@@ -690,18 +692,16 @@ export class PaymentsService {
     });
 
     try {
-      const stripeRefund = await this.stripeService.createRefund({
-        paymentIntentId: payment.stripePaymentIntentId,
-        amountMajorUnits: calc.refundAmount,
-      });
+      const outcome = await this.refundAcrossPayments(
+        params.bookingType,
+        bookingObjectId,
+        payment,
+        calc.refundAmount,
+        refundDoc._id,
+      );
 
-      refundDoc.stripeRefundId = stripeRefund.id;
-      refundDoc.status =
-        stripeRefund.status === 'succeeded'
-          ? RefundStatus.REFUNDED
-          : stripeRefund.status === 'failed'
-            ? RefundStatus.FAILED
-            : RefundStatus.PENDING;
+      refundDoc.stripeRefundId = outcome.stripeRefundId;
+      refundDoc.status = outcome.status;
       await refundDoc.save();
     } catch (err) {
       refundDoc.status = RefundStatus.FAILED;
@@ -731,6 +731,245 @@ export class PaymentsService {
       refundAmount: calc.refundAmount,
       refund: refundDoc,
     };
+  }
+
+  private toRefundStatus(
+    stripeStatus: string | null | undefined,
+  ): RefundStatus {
+    return stripeStatus === 'succeeded'
+      ? RefundStatus.REFUNDED
+      : stripeStatus === 'failed'
+        ? RefundStatus.FAILED
+        : RefundStatus.PENDING;
+  }
+
+  /** Amount already refunded per payment (Failed refunds excluded). */
+  private async refundedByPayment(
+    bookingType: PaymentBookingType,
+    bookingId: Types.ObjectId,
+    excludeRefundId?: Types.ObjectId,
+  ): Promise<Map<string, number>> {
+    const refunds = await this.refundModel
+      .find({
+        bookingType,
+        bookingId,
+        status: { $ne: RefundStatus.FAILED },
+        ...(excludeRefundId ? { _id: { $ne: excludeRefundId } } : {}),
+      })
+      .lean()
+      .exec();
+    const totals = new Map<string, number>();
+    for (const refund of refunds ?? []) {
+      const key = refund.paymentId.toString();
+      totals.set(key, roundMoney((totals.get(key) ?? 0) + refund.amount));
+    }
+    return totals;
+  }
+
+  /**
+   * Refunds `amount` for a booking. A booking with one payment (every hotel
+   * booking and every flight booking that was never changed) is refunded from
+   * that payment exactly as before. A flight booking changed to a higher fare
+   * (FLT-27) also has fare-difference payments, so the refund is split over
+   * all of its payments.
+   */
+  private async refundAcrossPayments(
+    bookingType: PaymentBookingType,
+    bookingId: Types.ObjectId,
+    primary: PaymentDocument,
+    amount: number,
+    excludeRefundId?: Types.ObjectId,
+  ): Promise<{ stripeRefundId?: string; status: RefundStatus }> {
+    const others =
+      bookingType === PaymentBookingType.FLIGHT
+        ? await this.paymentModel
+            .find({
+              bookingType,
+              bookingId,
+              status: 'succeeded',
+              _id: { $ne: primary._id },
+            })
+            .sort({ createdAt: 1 })
+            .exec()
+        : [];
+
+    if (!others || others.length === 0) {
+      const stripeRefund = await this.stripeService.createRefund({
+        paymentIntentId: primary.stripePaymentIntentId,
+        amountMajorUnits: amount,
+      });
+      return {
+        stripeRefundId: stripeRefund.id,
+        status: this.toRefundStatus(stripeRefund.status),
+      };
+    }
+
+    const payments = [primary, ...others];
+    const refunded = await this.refundedByPayment(
+      bookingType,
+      bookingId,
+      excludeRefundId,
+    );
+    const { parts, unallocated } = allocateRefund(
+      payments.map((p) => ({ id: p._id.toString(), amount: p.amount })),
+      refunded,
+      amount,
+    );
+    if (unallocated > 0) {
+      throw new Error(
+        `Refund of ${formatMoneyLabel(amount, primary.currency)} is more than the booking's payments can cover`,
+      );
+    }
+
+    const stripeIds: string[] = [];
+    const statuses: RefundStatus[] = [];
+    for (const part of parts) {
+      const source = payments.find((p) => p._id.toString() === part.paymentId)!;
+      const stripeRefund = await this.stripeService.createRefund({
+        paymentIntentId: source.stripePaymentIntentId,
+        amountMajorUnits: part.amount,
+      });
+      stripeIds.push(stripeRefund.id);
+      statuses.push(this.toRefundStatus(stripeRefund.status));
+    }
+
+    return {
+      stripeRefundId: stripeIds[0],
+      status: statuses.includes(RefundStatus.FAILED)
+        ? RefundStatus.FAILED
+        : statuses.every((s) => s === RefundStatus.REFUNDED)
+          ? RefundStatus.REFUNDED
+          : RefundStatus.PENDING,
+    };
+  }
+
+  /** FLT-27: true when a PaymentIntent is already stored as a payment. */
+  async isPaymentIntentRecorded(paymentIntentId: string): Promise<boolean> {
+    return Boolean(
+      await this.paymentModel.exists({
+        stripePaymentIntentId: paymentIntentId,
+      }),
+    );
+  }
+
+  /** FLT-27: stores a succeeded fare-difference payment of a flight change. */
+  async recordFlightChangePayment(params: {
+    bookingId: string;
+    userId: string;
+    paymentIntentId: string;
+    amount: number;
+    currency: string;
+  }): Promise<PaymentDocument> {
+    return this.paymentModel.create({
+      bookingType: PaymentBookingType.FLIGHT,
+      bookingId: this.assertValidObjectId(params.bookingId, 'booking ID'),
+      userId: new Types.ObjectId(params.userId),
+      stripePaymentIntentId: params.paymentIntentId,
+      amount: roundMoney(params.amount),
+      currency: (params.currency || PLATFORM_CURRENCY).toUpperCase(),
+      status: 'succeeded',
+    });
+  }
+
+  /**
+   * FLT-27: refunds the fare difference when a flight booking is changed to a
+   * cheaper flight. Recorded as Refund documents (PAY-03) with a notification.
+   */
+  async issueFlightChangeRefund(params: {
+    bookingId: string;
+    userId: string;
+    amount: number;
+    bookingReference?: string;
+  }): Promise<{ status: RefundStatus; refunds: RefundDocument[] }> {
+    const bookingObjectId = this.assertValidObjectId(
+      params.bookingId,
+      'booking ID',
+    );
+    const payments = await this.paymentModel
+      .find({
+        bookingType: PaymentBookingType.FLIGHT,
+        bookingId: bookingObjectId,
+        status: 'succeeded',
+      })
+      .sort({ createdAt: 1 })
+      .exec();
+    if (!payments || payments.length === 0) {
+      throw new NotFoundException(
+        'No succeeded payment found for this booking to refund',
+      );
+    }
+
+    const currency = payments[0].currency;
+    const refunded = await this.refundedByPayment(
+      PaymentBookingType.FLIGHT,
+      bookingObjectId,
+    );
+    const { parts, unallocated } = allocateRefund(
+      payments.map((p) => ({ id: p._id.toString(), amount: p.amount })),
+      refunded,
+      params.amount,
+    );
+    if (unallocated > 0) {
+      parts.push({
+        paymentId: payments[0]._id.toString(),
+        amount: unallocated,
+      });
+    }
+
+    const refunds: RefundDocument[] = [];
+    for (const part of parts) {
+      const source = payments.find((p) => p._id.toString() === part.paymentId)!;
+      const refundDoc = await this.refundModel.create({
+        bookingType: PaymentBookingType.FLIGHT,
+        bookingId: bookingObjectId,
+        paymentId: source._id,
+        userId: new Types.ObjectId(params.userId),
+        amount: part.amount,
+        currency,
+        status: RefundStatus.PENDING,
+        reason: RefundReason.FLIGHT_CHANGE,
+      });
+      try {
+        const stripeRefund = await this.stripeService.createRefund({
+          paymentIntentId: source.stripePaymentIntentId,
+          amountMajorUnits: part.amount,
+        });
+        refundDoc.stripeRefundId = stripeRefund.id;
+        refundDoc.status = this.toRefundStatus(stripeRefund.status);
+      } catch (err) {
+        refundDoc.status = RefundStatus.FAILED;
+        refundDoc.failureReason =
+          err instanceof Error ? err.message : 'Stripe refund failed';
+      }
+      await refundDoc.save();
+      refunds.push(refundDoc);
+    }
+
+    const statuses = refunds.map((r) => r.status);
+    const status = statuses.includes(RefundStatus.FAILED)
+      ? RefundStatus.FAILED
+      : statuses.every((s) => s === RefundStatus.REFUNDED)
+        ? RefundStatus.REFUNDED
+        : RefundStatus.PENDING;
+
+    await this.safeNotify({
+      recipientId: new Types.ObjectId(params.userId),
+      type: NotificationType.REFUND,
+      title: 'Refund update',
+      message: `A refund of ${formatMoneyLabel(params.amount, currency)} for your flight change${
+        params.bookingReference ? ` (${params.bookingReference})` : ''
+      } is ${status}.`,
+      data: {
+        refundId: refunds[0]?._id.toString(),
+        bookingType: PaymentBookingType.FLIGHT,
+        bookingId: params.bookingId,
+        amount: roundMoney(params.amount),
+        currency,
+        status,
+      },
+    });
+
+    return { status, refunds };
   }
 
   async getRefundById(refundId: string, user: AuthUser) {

@@ -18,7 +18,9 @@ import { BookingStatus, FlightStatus } from '../common/enums';
 import { Flight, FlightDocument } from '../flights/schemas/flight.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
+import { PaymentsService } from '../payments/payments.service';
 import { StripeService } from '../payments/stripe.service';
+import { formatMoneyLabel } from '../payments/utils/format-money';
 import { FlightBookingResponseDto } from './dto/booking-response.dto';
 import { ChangeFlightDto } from './dto/optional-booking.dto';
 import { PassengerType } from './enums/passenger-type.enum';
@@ -74,7 +76,32 @@ export class FlightChangeService {
     private readonly stripeService?: StripeService,
     @Optional()
     private readonly notificationsService?: NotificationsService,
+    @Optional()
+    @Inject(forwardRef(() => PaymentsService))
+    private readonly paymentsService?: PaymentsService,
   ) {}
+
+  /** Refunds a fare-difference payment that could not be used. */
+  private async refundUnusedChangePayment(
+    paymentIntentId: string,
+    amount: number,
+    bookingReference: string,
+  ): Promise<boolean> {
+    if (!this.stripeService) return false;
+    try {
+      await this.stripeService.createRefund({
+        paymentIntentId,
+        amountMajorUnits: amount,
+      });
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Failed to refund unused fare-difference payment ${paymentIntentId} for booking ${bookingReference}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      return false;
+    }
+  }
 
   private computeSegmentFare(
     seatPrice: number,
@@ -416,6 +443,14 @@ export class FlightChangeService {
           'Fare difference payment has not succeeded or does not match this flight change',
         );
       }
+      if (
+        this.paymentsService &&
+        (await this.paymentsService.isPaymentIntentRecorded(pi.id))
+      ) {
+        throw new BadRequestException(
+          'This fare difference payment has already been used',
+        );
+      }
     }
 
     // Atomically reserve seats on the new flight before releasing the old flight's seats
@@ -437,6 +472,18 @@ export class FlightChangeService {
       .exec();
 
     if (!reservedNewFlight) {
+      if (fareDifference > 0 && dto.paymentIntentId) {
+        const refunded = await this.refundUnusedChangePayment(
+          dto.paymentIntentId.trim(),
+          fareDifference,
+          booking.bookingReference,
+        );
+        throw new ConflictException(
+          refunded
+            ? 'Selected flight no longer has enough available seats. Your fare difference payment has been refunded.'
+            : 'Selected flight no longer has enough available seats. Your fare difference payment could not be refunded automatically; please contact support.',
+        );
+      }
       throw new ConflictException(
         'Selected flight no longer has enough available seats. Please choose another flight.',
       );
@@ -485,6 +532,24 @@ export class FlightChangeService {
 
     const saved = await booking.save();
 
+    // Higher fare: store the fare-difference payment so later refunds use it (PAY-03)
+    if (fareDifference > 0 && dto.paymentIntentId && this.paymentsService) {
+      try {
+        await this.paymentsService.recordFlightChangePayment({
+          bookingId: booking._id.toString(),
+          userId: booking.user.toString(),
+          paymentIntentId: dto.paymentIntentId.trim(),
+          amount: fareDifference,
+          currency: booking.currency,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Failed to record fare-difference payment for booking ${booking.bookingReference}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
+    }
+
     // If new flight is cheaper, issue a Stripe partial refund on the original payment
     let refundAmount = 0;
     let refundId: string | undefined;
@@ -492,7 +557,25 @@ export class FlightChangeService {
 
     if (fareDifference < 0) {
       refundAmount = Math.abs(fareDifference);
-      if (this.stripeService && booking.paymentId?.startsWith('pi_')) {
+      if (this.paymentsService) {
+        // Recorded refund + notification through PaymentsService (PAY-03)
+        try {
+          const result = await this.paymentsService.issueFlightChangeRefund({
+            bookingId: booking._id.toString(),
+            userId: booking.user.toString(),
+            amount: refundAmount,
+            bookingReference: booking.bookingReference,
+          });
+          refundId = result.refunds[0]?._id.toString();
+          refundStatus = result.status as unknown as RefundStatus;
+        } catch (error) {
+          this.logger.error(
+            `Failed to issue fare-difference refund for booking ${booking.bookingReference}`,
+            error instanceof Error ? error.stack : undefined,
+          );
+          refundStatus = RefundStatus.FAILED;
+        }
+      } else if (this.stripeService && booking.paymentId?.startsWith('pi_')) {
         try {
           const refund = await this.stripeService.createRefund({
             paymentIntentId: booking.paymentId,
@@ -523,9 +606,9 @@ export class FlightChangeService {
       title: 'Flight booking changed',
       message: `Booking ${booking.bookingReference} was changed from ${oldSegment.flightNumber} to ${newFlight.flightNumber}.${
         fareDifference > 0
-          ? ` Fare difference paid: ${booking.currency} ${fareDifference.toFixed(2)}.`
+          ? ` Fare difference paid: ${formatMoneyLabel(fareDifference, booking.currency)}.`
           : fareDifference < 0
-            ? ` Refund initiated: ${booking.currency} ${Math.abs(fareDifference).toFixed(2)}.`
+            ? ` Refund initiated: ${formatMoneyLabel(Math.abs(fareDifference), booking.currency)}.`
             : ''
       }`,
       data: {

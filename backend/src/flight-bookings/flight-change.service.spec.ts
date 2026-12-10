@@ -104,7 +104,7 @@ describe('FlightChangeService (FLT-27)', () => {
     };
   }
 
-  function makeService(booking: any, newFlight: any) {
+  function makeService(booking: any, newFlight: any, paymentsService?: any) {
     const flightBookingModel = {
       findById: jest.fn().mockReturnValue({
         exec: jest.fn().mockResolvedValue(booking),
@@ -169,6 +169,7 @@ describe('FlightChangeService (FLT-27)', () => {
       airlineModel as any,
       stripeService as any,
       notificationsService as any,
+      paymentsService,
     );
 
     return {
@@ -308,5 +309,115 @@ describe('FlightChangeService (FLT-27)', () => {
       }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(flightModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  function makePaymentsService() {
+    return {
+      isPaymentIntentRecorded: jest.fn().mockResolvedValue(false),
+      recordFlightChangePayment: jest.fn().mockResolvedValue({}),
+      issueFlightChangeRefund: jest.fn().mockResolvedValue({
+        status: RefundStatus.REFUNDED,
+        refunds: [{ _id: new Types.ObjectId() }],
+      }),
+    };
+  }
+
+  it('records the fare-difference payment so later cancellation refunds can use it', async () => {
+    const booking = makeBooking();
+    const payments = makePaymentsService();
+    const { service, notificationsService } = makeService(
+      booking,
+      makeFlight(250),
+      payments,
+    );
+
+    await service.changeFlight(bookingId.toHexString(), user, {
+      newFlightId: newFlightId.toHexString(),
+      paymentIntentId: 'pi_diff_999',
+    });
+
+    expect(payments.recordFlightChangePayment).toHaveBeenCalledWith({
+      bookingId: bookingId.toHexString(),
+      userId: userId.toHexString(),
+      paymentIntentId: 'pi_diff_999',
+      amount: 100,
+      currency: 'USD',
+    });
+    expect(notificationsService.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('Fare difference paid: $100.00.'),
+      }),
+    );
+  });
+
+  it('rejects a fare-difference payment that was already used', async () => {
+    const booking = makeBooking();
+    const payments = makePaymentsService();
+    payments.isPaymentIntentRecorded.mockResolvedValue(true);
+    const { service, flightModel } = makeService(booking, makeFlight(250), payments);
+
+    await expect(
+      service.changeFlight(bookingId.toHexString(), user, {
+        newFlightId: newFlightId.toHexString(),
+        paymentIntentId: 'pi_diff_999',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(flightModel.findOneAndUpdate).not.toHaveBeenCalled();
+    expect(payments.recordFlightChangePayment).not.toHaveBeenCalled();
+  });
+
+  it('refunds the fare-difference payment when the new flight sold out after paying', async () => {
+    const booking = makeBooking();
+    const payments = makePaymentsService();
+    const { service, flightModel, stripeService } = makeService(
+      booking,
+      makeFlight(250),
+      payments,
+    );
+    flightModel.findOneAndUpdate.mockReturnValue({
+      exec: jest.fn().mockResolvedValue(null),
+    });
+
+    await expect(
+      service.changeFlight(bookingId.toHexString(), user, {
+        newFlightId: newFlightId.toHexString(),
+        paymentIntentId: 'pi_diff_999',
+      }),
+    ).rejects.toThrow('Your fare difference payment has been refunded.');
+    expect(stripeService.createRefund).toHaveBeenCalledWith({
+      paymentIntentId: 'pi_diff_999',
+      amountMajorUnits: 100,
+    });
+    expect(payments.recordFlightChangePayment).not.toHaveBeenCalled();
+  });
+
+  it('refunds a cheaper fare through PaymentsService so the refund is recorded (PAY-03)', async () => {
+    const booking = makeBooking();
+    const payments = makePaymentsService();
+    const { service, stripeService, notificationsService } = makeService(
+      booking,
+      makeFlight(150),
+      payments,
+    );
+
+    const res = await service.changeFlight(bookingId.toHexString(), user, {
+      newFlightId: newFlightId.toHexString(),
+    });
+
+    expect(payments.issueFlightChangeRefund).toHaveBeenCalledWith({
+      bookingId: bookingId.toHexString(),
+      userId: userId.toHexString(),
+      amount: 100,
+      bookingReference: 'FB-ABC123',
+    });
+    expect(stripeService.createRefund).not.toHaveBeenCalled();
+    expect(res.refundAmount).toBe(100);
+    expect(res.refundStatus).toBe(RefundStatus.REFUNDED);
+    expect(res.booking?.totalAmount).toBe(300);
+    expect(notificationsService.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('Refund initiated: $100.00.'),
+      }),
+    );
   });
 });
