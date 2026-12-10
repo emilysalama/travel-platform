@@ -13,6 +13,8 @@ import { serverFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = { title: "My posts", robots: { index: false } };
 
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+
 type PostSummary = {
   _id: string;
   title: string;
@@ -49,7 +51,9 @@ async function MyPostsList({ page }: { page: number }) {
             <li key={post._id}>
               <Card>
                 <CardHeader>
-                  <CardTitle>{post.title}</CardTitle>
+                  <CardTitle>
+                    <Link href={`/blog/${post._id}`} className="hover:underline">{post.title}</Link>
+                  </CardTitle>
                   <div className="flex gap-2">
                     <Badge variant="secondary">{post.status}</Badge>
                     {post.isHidden && <Badge variant="outline">Hidden</Badge>}
@@ -57,7 +61,7 @@ async function MyPostsList({ page }: { page: number }) {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    <time dateTime={post.createdAt}>{new Date(post.createdAt).toISOString().slice(0, 10)}</time>
+                    <time dateTime={post.createdAt}>{dateFormat.format(new Date(post.createdAt))}</time>
                     {" · "}{post.likeCount} likes · {post.commentCount} comments
                   </p>
                   <Button asChild variant="outline"><Link href={`/blog/${post._id}/edit`}>Edit post</Link></Button>

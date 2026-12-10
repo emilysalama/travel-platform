@@ -132,7 +132,7 @@ export class ActivitiesService {
       }
 
       // Confirm that the uploaded image actually exists.
-      this.uploadsService.getImage(filename);
+      await this.uploadsService.getImage(filename);
     }
 
     activity.images = [...currentImages, ...dto.imageUrls];

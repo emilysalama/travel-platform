@@ -8,6 +8,7 @@ import { AuditModule } from '../audit/audit.module';
 import { ReviewsModule } from '../reviews/reviews.module';
 import { ItinerariesModule } from '../itineraries/itineraries.module';
 import { UsersModule } from '../users/users.module';
+import { BlogComment, BlogCommentSchema } from '../blog/schemas/blog-comment.schema';
 
 @Module({
   imports: [
@@ -16,7 +17,10 @@ import { UsersModule } from '../users/users.module';
     ReviewsModule,
     ItinerariesModule,
     UsersModule,
-    MongooseModule.forFeature([{ name: Report.name, schema: ReportSchema }]),
+    MongooseModule.forFeature([
+      { name: Report.name, schema: ReportSchema },
+      { name: BlogComment.name, schema: BlogCommentSchema },
+    ]),
   ],
   controllers: [ReportsController],
   providers: [ReportsService],

@@ -24,7 +24,7 @@ export type PostComment = {
 
 type LikeState = { liked: boolean; likeCount: number };
 type Discussion = LikeState & { comments: PostComment[] };
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 const PAGE_SIZE = 10;
 
 function subscribeToHash(change: () => void) {

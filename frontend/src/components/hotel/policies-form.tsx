@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { apiFetch } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +45,11 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
     : "An unexpected error occurred. Please try again.";
+}
+
+// The messages are shown above the form; bring them into view after saving.
+function scrollToMessages() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function makeTierInputs(
@@ -201,6 +207,7 @@ export function HotelPoliciesForm({
     const parsedTiers = validateForm();
 
     if (parsedTiers === null) {
+      scrollToMessages();
       return;
     }
 
@@ -218,8 +225,10 @@ export function HotelPoliciesForm({
 
       setHasPolicy(true);
       setSuccess("Hotel policies saved successfully.");
+      toast.success("Hotel policies saved");
     } catch (cause) {
       setError(getErrorMessage(cause));
+      scrollToMessages();
     } finally {
       setSaving(false);
     }

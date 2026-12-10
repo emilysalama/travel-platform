@@ -16,6 +16,7 @@ import { RoomAvailability } from './schemas/room-availability.schema';
 import { HotelPolicy } from './schemas/hotel-policy.schema';
 import { UploadsService, assertCanAttachImages } from '../uploads/uploads.service';
 import { ImageUploadContext } from '../uploads/uploads.constants';
+import { BookingStatus } from '../common/enums';
 
 import { CreateHotelDto } from './dto/create-hotel.dto';
 import { UpdateHotelDto } from './dto/update-hotel.dto';
@@ -106,7 +107,7 @@ export class HotelsService {
     return this.reservationReader;
   }
 
-  private validatePhotos(photos?: string[]): void {
+  private async validatePhotos(photos?: string[]): Promise<void> {
     if (!photos || photos.length === 0) return;
 
     assertCanAttachImages(ImageUploadContext.HOTEL, 0, photos.length);
@@ -114,7 +115,7 @@ export class HotelsService {
     const uploadPrefix = '/api/uploads/images/';
     for (const photo of photos) {
       if (photo.startsWith(uploadPrefix)) {
-        this.uploadsService.getImage(photo.slice(uploadPrefix.length));
+        await this.uploadsService.getImage(photo.slice(uploadPrefix.length));
         continue;
       }
 
@@ -220,7 +221,7 @@ export class HotelsService {
   // ==========================================
 
   async createHotel(dto: CreateHotelDto) {
-    this.validatePhotos(dto.photos);
+    await this.validatePhotos(dto.photos);
     const hotel = new this.hotelModel({
       ...dto,
       isActive: true,
@@ -234,7 +235,7 @@ export class HotelsService {
     dto: UpdateHotelDto,
   ) {
     this.validateId(hotelId);
-    this.validatePhotos(dto.photos);
+    await this.validatePhotos(dto.photos);
 
     const updatedHotel = await this.hotelModel
       .findByIdAndUpdate(
@@ -817,12 +818,16 @@ export class HotelsService {
   // HOTEL RESERVATIONS — HTL-22
   // ==========================================
 
-  async getHotelReservations(hotelId: string) {
+  async getHotelReservations(
+    hotelId: string,
+    page = 1,
+    status?: BookingStatus,
+  ) {
     await this.getHotelById(hotelId);
 
     const reader = this.getReservationReader();
 
-    return reader.findHotelReservations(hotelId);
+    return reader.findHotelReservations(hotelId, page, status);
   }
 
   // ==========================================

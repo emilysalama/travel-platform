@@ -22,7 +22,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { createReadStream } from 'node:fs';
 import type { Response } from 'express';
 import { Public } from '../auth/decorators';
 import { UploadImagesDto } from './dto/upload-images.dto';
@@ -92,13 +91,18 @@ export class UploadsController {
   @ApiProduces('image/jpeg', 'image/png')
   @ApiOkResponse({ description: 'Image contents', schema: { type: 'string', format: 'binary' } })
   @ApiNotFoundResponse({ description: 'Image not found' })
-  getImage(@Param('filename') filename: string, @Res({ passthrough: true }) response: Response): StreamableFile {
-    const image = this.uploadsService.getImage(filename);
+  async getImage(
+    @Param('filename') filename: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const image = await this.uploadsService.readImage(filename);
     response.set({
       'Content-Type': image.mimeType,
       'Content-Disposition': `inline; filename="${filename}"`,
       'X-Content-Type-Options': 'nosniff',
+      // Filenames are random UUIDs and never reused, so the content never changes
+      'Cache-Control': 'public, max-age=31536000, immutable',
     });
-    return new StreamableFile(createReadStream(image.path));
+    return new StreamableFile(image.data);
   }
 }
