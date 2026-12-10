@@ -82,14 +82,14 @@ export default async function MyFlightBookingsPage({
   const tabs: { key: Category; label: string }[] = [
     { key: "upcoming", label: "Upcoming" },
     { key: "past", label: "Past" },
-    { key: "cancelled", label: "Cancelled" },
+    { key: "cancelled", label: "Cancelled / Expired" },
   ];
 
   return (
     <PageContainer className="space-y-6">
       <PageHeader
         title="My flight bookings"
-        description="View your upcoming, past, and cancelled flight reservations."
+        description="View your upcoming, past, cancelled, and expired flight reservations."
         actions={
           <Button asChild>
             <Link href="/flights">Search flights</Link>
@@ -115,11 +115,17 @@ export default async function MyFlightBookingsPage({
       ) : paged.length === 0 ? (
         <EmptyState
           icon={<PlaneIcon />}
-          title={`No ${category} flight bookings`}
+          title={
+            category === "cancelled"
+              ? "No cancelled or expired flight bookings"
+              : `No ${category} flight bookings`
+          }
           description={
             category === "upcoming"
               ? "When you book a flight, it will appear here."
-              : `You have no ${category} flight bookings.`
+              : category === "cancelled"
+                ? "You have no cancelled or expired flight bookings."
+                : `You have no ${category} flight bookings.`
           }
           action={
             category === "upcoming" ? (
