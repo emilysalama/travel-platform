@@ -1885,3 +1885,12 @@ Fix the problems found in today's cross-module testing (Flows A, E, F, C): login
 How the output was used:
 Login form now does a full page load after login and ignores a role-restricted ?next=; @Roles(Role.USER) on POST /flight-bookings/hold and POST /hotel-bookings (booking-roles.spec.ts); GET /hotels/:id/reservations accepts page and status, with Previous/Next and status filters on /dashboard/hotel/reservations (hotels.reservations.spec.ts); policies form shows a toast and scrolls to errors; open reports return a contentUrl for every type (reports.content-url.spec.ts); useCurrentUser is hydration-safe; My posts titles link to the post; app/blog/[id]/not-found.tsx shows a hidden post to its author and admins; en-GB dates on blog pages. Each change was checked in a sandbox (backend tests, type checks, a Next 16 test app) and tested live on the running app.
 ================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: GEN-01-B
+Prompt:
+Implement GEN-01-B (optional SMTP email delivery): global MailModule/MailService using nodemailer that is a no-op when SMTP_HOST is unset, supports Ethereal preview URLs in dev, and sends emails fire-and-forget inside try/catch for in-app notifications and moderator invitations without breaking any existing flow.
+How the output was used:
+Added backend/src/mail/mail.module.ts and mail.service.ts registered in AppModule, wired optional fire-and-forget email dispatch into NotificationsService and AdminProvidersService.createModerator, added SMTP env vars to .env.example, added Jest unit tests in mail.service.spec.ts, and verified with Jest and nest build.
+================================================
