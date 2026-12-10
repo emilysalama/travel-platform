@@ -6,8 +6,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.interface';
-import { CurrentUser } from '../auth/decorators';
+import { CurrentUser, Roles } from '../auth/decorators';
 import { ACCESS_COOKIE } from '../common/constants';
+import { Role } from '../common/enums';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
 import { ListHotelBookingsQueryDto } from './dto/list-hotel-bookings-query.dto';
 import { HotelBookingsService } from './hotel-bookings.service';
@@ -23,6 +24,7 @@ export class HotelBookingsController {
   ) {}
 
   @Post()
+  @Roles(Role.USER)
   @ApiOperation({
     summary: 'Reserve one or more rooms (held for 10 minutes)',
     description:

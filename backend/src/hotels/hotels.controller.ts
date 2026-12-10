@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -29,7 +30,7 @@ import {
 import { assertModeratorOf } from '../auth/ownership';
 import type { AuthUser } from '../auth/auth-user.interface';
 
-import { ProviderType, Role } from '../common/enums';
+import { BookingStatus, ProviderType, Role } from '../common/enums';
 
 import { CreateHotelDto } from './dto/create-hotel.dto';
 import { UpdateHotelDto } from './dto/update-hotel.dto';
@@ -701,6 +702,17 @@ export class HotelsController {
     name: 'id',
     description: 'MongoDB hotel ID',
   })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: 'Page number (10 reservations per page)',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: BookingStatus,
+    description: 'Only reservations with this status',
+  })
   @ApiResponse({
     status: 200,
     description: 'Hotel reservations retrieved successfully',
@@ -712,6 +724,8 @@ export class HotelsController {
   async getHotelReservations(
     @Param('id') hotelId: string,
     @CurrentUser() user: AuthUser,
+    @Query('page') page?: string,
+    @Query('status') status?: string,
   ) {
     assertModeratorOf(
       user,
@@ -720,8 +734,23 @@ export class HotelsController {
       { allowAdmin: true },
     );
 
+    const pageNumber = page === undefined || page === '' ? 1 : Number(page);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+      throw new BadRequestException('page must be a whole number of at least 1');
+    }
+    if (
+      status &&
+      !(Object.values(BookingStatus) as string[]).includes(status)
+    ) {
+      throw new BadRequestException(
+        `status must be one of: ${Object.values(BookingStatus).join(', ')}`,
+      );
+    }
+
     return this.hotelsService.getHotelReservations(
       hotelId,
+      pageNumber,
+      (status || undefined) as BookingStatus | undefined,
     );
   }
 }

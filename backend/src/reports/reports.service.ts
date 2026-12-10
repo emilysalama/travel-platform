@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CreateReportDto } from './dto/create-report.dto';
-import { Report, ReportStatus } from './schemas/report.schema';
+import { Report, ReportStatus, ReportTargetType } from './schemas/report.schema';
 import { ResolveReportDto } from './dto/resolve-report.dto';
 import { BlogService } from '../blog/blog.service';
 import { AuditService } from '../audit/audit.service';
@@ -11,6 +11,7 @@ import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { paginate } from '../common/utils/paginate';
 import { Review } from '../reviews/schemas/review.schema';
 import { Itinerary } from '../itineraries/schemas/itinerary.schema';
+import { BlogComment } from '../blog/schemas/blog-comment.schema';
 import { UsersService } from '../users/users.service';
 
 @Injectable()
@@ -22,12 +23,55 @@ export class ReportsService {
     private readonly blogService: BlogService,
     private readonly auditService: AuditService,
     private readonly usersService: UsersService,
+    @InjectModel(BlogComment.name) private readonly commentModel: Model<BlogComment>,
   ) {}
 
   async listOpen(query: PaginationQueryDto) {
-    return paginate(this.reportModel, { status: ReportStatus.OPEN }, query.page, {
+    const result = await paginate(this.reportModel, { status: ReportStatus.OPEN }, query.page, {
       select: '-__v', sort: { createdAt: -1 },
       populate: { path: 'reporter', select: 'name email' },
+    });
+    return { ...result, data: await this.withContentUrls(result.data) };
+  }
+
+  /**
+   * GEN-10: where the admin can see each reported item. A comment opens its post,
+   * a review its hotel page; null when the content no longer exists.
+   */
+  private async withContentUrls<T extends { targetType: string; targetId: unknown }>(
+    reports: T[],
+  ): Promise<Array<T & { contentUrl: string | null }>> {
+    const idsOf = (type: string) =>
+      reports.filter((r) => r.targetType === type).map((r) => r.targetId);
+    const commentIds = idsOf(ReportTargetType.COMMENT);
+    const reviewIds = idsOf(ReportTargetType.REVIEW);
+
+    const [comments, reviews] = await Promise.all([
+      commentIds.length
+        ? this.commentModel.find({ _id: { $in: commentIds } }).select('post').lean().exec()
+        : Promise.resolve([]),
+      reviewIds.length
+        ? this.reviewModel.find({ _id: { $in: reviewIds } }).select('hotelId').lean().exec()
+        : Promise.resolve([]),
+    ]);
+    const postOfComment = new Map(
+      (comments as Array<{ _id: unknown; post: unknown }>).map((c) => [String(c._id), String(c.post)]),
+    );
+    const hotelOfReview = new Map(
+      (reviews as Array<{ _id: unknown; hotelId: unknown }>).map((r) => [String(r._id), String(r.hotelId)]),
+    );
+
+    return reports.map((report) => {
+      const id = String(report.targetId);
+      let contentUrl: string | null = null;
+      if (report.targetType === ReportTargetType.POST) contentUrl = `/blog/${id}`;
+      else if (report.targetType === ReportTargetType.ITINERARY) contentUrl = `/explore/itineraries/${id}`;
+      else if (report.targetType === ReportTargetType.COMMENT && postOfComment.has(id)) {
+        contentUrl = `/blog/${postOfComment.get(id)}`;
+      } else if (report.targetType === ReportTargetType.REVIEW && hotelOfReview.has(id)) {
+        contentUrl = `/hotels/${hotelOfReview.get(id)}`;
+      }
+      return { ...report, contentUrl };
     });
   }
 

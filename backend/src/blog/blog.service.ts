@@ -52,7 +52,7 @@ export class BlogService {
     if (dto.images?.length) {
       this.assertUniqueImages(dto.images);
       assertCanAttachImages(ImageUploadContext.POST, 0, dto.images.length);
-      this.assertStoredImages(dto.images);
+      await this.assertStoredImages(dto.images);
     }
     if ((dto.tags?.length ?? 0) > 5 || dto.tags?.some((tag) => tag.length > 30)) {
       throw new BadRequestException('A post can have at most 5 tags, each 30 characters or fewer');
@@ -493,7 +493,7 @@ export class BlogService {
       if (newImages.length) {
         assertCanAttachImages(ImageUploadContext.POST, retainedCount, newImages.length);
       }
-      this.assertStoredImages(nextImages);
+      await this.assertStoredImages(nextImages);
     }
 
     const update: Record<string, unknown> = {};
@@ -592,9 +592,9 @@ export class BlogService {
     return { _id: author._id, name: publicUserName(author) };
   }
 
-  private assertStoredImages(images: string[]): void {
+  private async assertStoredImages(images: string[]): Promise<void> {
     for (const imageUrl of images) {
-      this.uploadsService.getImage(this.getImageFilename(imageUrl));
+      await this.uploadsService.getImage(this.getImageFilename(imageUrl));
     }
   }
 

@@ -24,7 +24,8 @@ import {
   FlightBookingResponseDto,
 } from './dto/booking-response.dto';
 import { ACCESS_COOKIE } from '../common/constants';
-import { CurrentUser } from '../auth/decorators';
+import { Role } from '../common/enums';
+import { CurrentUser, Roles } from '../auth/decorators';
 import type { AuthUser } from '../auth/auth-user.interface';
 
 @ApiTags('Flight Bookings')
@@ -50,6 +51,7 @@ export class FlightBookingsController {
   }
 
   @Post('hold')
+  @Roles(Role.USER)
   @ApiOperation({
     summary: 'Hold flight seats for payment',
     description:
