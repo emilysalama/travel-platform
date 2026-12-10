@@ -7,6 +7,23 @@ import { CheckCircle2, MailCheck, XCircle } from "lucide-react";
 import { FormAlert } from "@/components/common/error-state";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useCurrentUser } from "@/lib/auth/use-current-user";
+
+type VerifyResponse = { verified: boolean; alreadyVerified?: boolean; message?: string };
+
+// One request per token, shared by every render (React runs effects twice in dev).
+const verifyRequests = new Map<string, Promise<VerifyResponse>>();
+function verifyOnce(token: string): Promise<VerifyResponse> {
+  let request = verifyRequests.get(token);
+  if (!request) {
+    request = apiFetch<VerifyResponse>(
+      `/auth/verify-email?token=${encodeURIComponent(token)}`,
+      { noRefresh: true },
+    );
+    verifyRequests.set(token, request);
+  }
+  return request;
+}
 
 type VerifyOutcome =
   | { token: string; status: "verified"; message: string }
@@ -15,6 +32,8 @@ type VerifyOutcome =
 export function VerifyEmailClient() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
+  // Buttons depend on whether someone is logged in (logged-in users skip the login page).
+  const { data: user, isPending: checkingUser } = useCurrentUser();
 
   const [outcome, setOutcome] = useState<VerifyOutcome | null>(null);
   const [resending, setResending] = useState(false);
@@ -26,10 +45,7 @@ export function VerifyEmailClient() {
 
     let cancelled = false;
 
-    apiFetch<{ verified: boolean; message?: string }>(
-      `/auth/verify-email?token=${encodeURIComponent(token)}`,
-      { noRefresh: true },
-    )
+    verifyOnce(token)
       .then((res) => {
         if (cancelled) return;
         setOutcome({
@@ -104,14 +120,16 @@ export function VerifyEmailClient() {
             <p className="text-sm text-muted-foreground">{state.message}</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href="/login">Continue to log in</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/flights">Browse flights</Link>
-          </Button>
-        </div>
+        {!checkingUser && (
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              {user ? <Link href="/">Go to the home page</Link> : <Link href="/login">Continue to log in</Link>}
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/flights">Browse flights</Link>
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -145,14 +163,24 @@ export function VerifyEmailClient() {
       ) : null}
       <FormAlert message={resendError} />
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={handleResend} disabled={resending}>
-          {resending ? "Sending…" : "Resend verification email"}
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/login">Back to log in</Link>
-        </Button>
-      </div>
+      {!checkingUser && (
+        <div className="flex flex-wrap gap-3">
+          {user ? (
+            <>
+              <Button type="button" onClick={handleResend} disabled={resending}>
+                {resending ? "Sending…" : "Resend verification email"}
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/">Go to the home page</Link>
+              </Button>
+            </>
+          ) : (
+            <Button asChild>
+              <Link href={`/login?next=${encodeURIComponent("/verify-email")}`}>Log in to request a new link</Link>
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

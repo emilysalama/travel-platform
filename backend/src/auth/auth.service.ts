@@ -134,15 +134,19 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired verification link');
     }
 
+    // The link stays valid until it expires, so opening it again (a second click,
+    // another browser, or React's double effect in dev) is not reported as a failure.
+    if (user.emailVerified === true) {
+      return {
+        verified: true,
+        alreadyVerified: true,
+        message: 'Your email address is already verified. You can make bookings.',
+      };
+    }
+
     await this.userModel.updateOne(
       { _id: user._id },
-      {
-        $set: { emailVerified: true },
-        $unset: {
-          emailVerificationTokenHash: '',
-          emailVerificationExpiresAt: '',
-        },
-      },
+      { $set: { emailVerified: true } },
     );
 
     return {
