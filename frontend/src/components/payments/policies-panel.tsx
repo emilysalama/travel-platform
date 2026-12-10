@@ -13,6 +13,16 @@ import { apiFetch } from "@/lib/api/client";
 import { formatMoney, PLATFORM_CURRENCY } from "./money";
 import type { AcceptPoliciesResponse, BookingPoliciesResponse } from "./types";
 
+const ACCEPTED_AT_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+function formatAcceptedAt(iso: string): string {
+  return ACCEPTED_AT_FORMAT.format(new Date(iso)) + " UTC";
+}
+
 interface PoliciesPanelProps {
   policiesData: BookingPoliciesResponse;
   disabled?: boolean;
@@ -164,7 +174,7 @@ export function PoliciesPanel({ policiesData, disabled, onAccepted }: PoliciesPa
             <CheckCircle2Icon className="size-4 shrink-0" />
             <span>
               Policies accepted
-              {acceptedAt ? ` on ${new Date(acceptedAt).toLocaleString()}` : ""}.
+              {acceptedAt ? ` on ${formatAcceptedAt(acceptedAt)}` : ""}.
             </span>
           </div>
         ) : (

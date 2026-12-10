@@ -620,7 +620,7 @@ export class PaymentsService {
       await this.safeNotify({
         recipientId: payment.userId,
         type: NotificationType.BOOKING_CONFIRMED,
-        title: 'Booking Confirmed',
+        title: 'Booking confirmed',
         message: `Your ${payment.bookingType} booking${confirmedReference ? ` (${confirmedReference})` : ''} has been confirmed.`,
         data: {
           bookingType: payment.bookingType,
@@ -713,8 +713,8 @@ export class PaymentsService {
     await this.safeNotify({
       recipientId: new Types.ObjectId(params.userId),
       type: NotificationType.REFUND,
-      title: 'Refund Update',
-      message: `A refund of ${refundDoc.amount} ${refundDoc.currency} for your ${params.bookingType} booking is ${refundDoc.status}.`,
+      title: 'Refund update',
+      message: `A refund of ${this.formatMoney(refundDoc.amount, refundDoc.currency)} for your ${params.bookingType} booking is ${refundDoc.status}.`,
       data: {
         refundId: refundDoc._id.toString(),
         bookingType: params.bookingType,
@@ -763,6 +763,20 @@ export class PaymentsService {
       .sort({ createdAt: -1 })
       .lean()
       .exec();
+  }
+
+  private formatMoney(amount: number, currency: string): string {
+    const code = (currency || PLATFORM_CURRENCY).toUpperCase();
+    try {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: code,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    } catch {
+      return `${code} ${amount.toFixed(2)}`;
+    }
   }
 
   private async safeNotify(input: CreateNotificationInput): Promise<void> {
