@@ -19,6 +19,8 @@ type Report = {
   reason: string;
   createdAt: string;
   reporter: { name: string } | null;
+  // Where the content can be viewed (a comment opens its post, a review its hotel); null if it no longer exists
+  contentUrl?: string | null;
 };
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -49,8 +51,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="whitespace-pre-wrap wrap-break-word">{report.reason}</p>
-                  {report.targetType === "post" && <Link className="text-primary underline" href={`/blog/${report.targetId}`}>View content</Link>}
-                  {report.targetType === "itinerary" && <Link className="text-primary underline" href={`/explore/itineraries/${report.targetId}`}>View content</Link>}
+                  {report.contentUrl ? (
+                    <Link className="text-primary underline" href={report.contentUrl}>View content</Link>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">This content no longer exists.</p>
+                  )}
                   <ReportActions reportId={report._id} targetType={report.targetType} targetId={report.targetId} />
                 </CardContent>
               </Card>

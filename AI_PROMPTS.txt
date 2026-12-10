@@ -1863,3 +1863,25 @@ frontend/src/components/payments/policies-panel.tsx, and
 backend/src/payments/payments.service.ts (UTF-8 without BOM). Verified with
 backend Jest + Nest build and frontend typegen, tsc, eslint, and next build.
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Emily Salama (Member 1)
+Tool: Claude
+Related Requirement: GEN-08
+Prompt:
+Uploaded images are saved on the disk of the backend that received them, so on the evaluation day (4 laptops, one shared MongoDB) an image uploaded on one laptop is broken on the others. Move image storage into MongoDB without changing the upload or image URLs, and keep images uploaded before the change working.
+How the output was used:
+Added the UploadedImage schema (uploadedimages collection), changed UploadsService to save and serve images from the database (the old uploads folder is still read as a fallback and such an image is copied into the database the first time it is served), made the image existence check async and awaited it in the blog, hotels and activities services, added a long cache header for images, and rewrote uploads.service.spec.ts. Reviewed the code, ran the full backend test suite and tested uploads live on two laptops.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Emily Salama (Member 1)
+Tool: Claude
+Related Requirement: ACC-04, ACC-11, HTL-10, HTL-22, GEN-10, BLG-02
+Prompt:
+Fix the problems found in today's cross-module testing (Flows A, E, F, C): login stuck on "Logging in..." with ?next=, ?next= pointing to a page the role cannot open, booking endpoints open to moderators and admins, hotel reservations stuck on page 1 with a developer note, hotel policies save feedback out of view, reports without a View content link, a hydration error for logged-in users on blog posts, My posts titles not clickable, hidden posts not visible to admins, and non en-GB dates on blog pages.
+How the output was used:
+Login form now does a full page load after login and ignores a role-restricted ?next=; @Roles(Role.USER) on POST /flight-bookings/hold and POST /hotel-bookings (booking-roles.spec.ts); GET /hotels/:id/reservations accepts page and status, with Previous/Next and status filters on /dashboard/hotel/reservations (hotels.reservations.spec.ts); policies form shows a toast and scrolls to errors; open reports return a contentUrl for every type (reports.content-url.spec.ts); useCurrentUser is hydration-safe; My posts titles link to the post; app/blog/[id]/not-found.tsx shows a hidden post to its author and admins; en-GB dates on blog pages. Each change was checked in a sandbox (backend tests, type checks, a Next 16 test app) and tested live on the running app.
+================================================

@@ -18,12 +18,23 @@ import { ROLE_HOME, safeNext } from "@/lib/auth/routes";
 import { CURRENT_USER_KEY, useCurrentUser } from "@/lib/auth/use-current-user";
 import { loginSchema, type LoginValues } from "./schemas";
 
+// Areas that only one role can open (the guard layouts send everyone else to /forbidden).
+const ROLE_ONLY_AREAS: { pattern: RegExp; role: CurrentUser["role"] }[] = [
+  { pattern: /^\/admin(\/|\?|$)/, role: "admin" },
+  { pattern: /^\/dashboard\/airline(\/|\?|$)/, role: "airline_moderator" },
+  { pattern: /^\/dashboard\/hotel(\/|\?|$)/, role: "hotel_moderator" },
+  { pattern: /^\/(bookings|checkout|itineraries|favourites|my-hotel-reviews)(\/|\?|$)/, role: "user" },
+];
+
 // Where to go after logging in: forced password change first, then ?next= (never back
-// to the auth pages), then the role's home page.
+// to the auth pages, never to an area this role cannot open), then the role's home page.
 function destination(user: CurrentUser, next: string | null): string {
   if (user.mustChangePassword) return "/change-password";
-  const target = safeNext(next, ROLE_HOME[user.role]);
-  return /^\/(login|register)(\/|\?|$)/.test(target) ? ROLE_HOME[user.role] : target;
+  const home = ROLE_HOME[user.role];
+  const target = safeNext(next, home);
+  if (/^\/(login|register)(\/|\?|$)/.test(target)) return home;
+  const area = ROLE_ONLY_AREAS.find((a) => a.pattern.test(target));
+  return area && area.role !== user.role ? home : target;
 }
 
 function loginErrorMessage(error: unknown, setError: UseFormSetError<LoginValues>) {
@@ -63,8 +74,10 @@ export function LoginForm() {
       const { user } = await apiFetch<{ user: CurrentUser }>("/auth/login", { method: "POST", body: values });
       setDone(true);
       queryClient.setQueryData(CURRENT_USER_KEY, user);
-      router.replace(destination(user, next));
-      router.refresh();
+      // Full page load: the server components and the header re-render with the
+      // new cookies. router.replace + router.refresh could leave the page stuck on
+      // "Logging in..." when the destination was still compiling.
+      window.location.replace(destination(user, next));
     } catch (error) {
       setFormError(loginErrorMessage(error, setError));
     }

@@ -98,10 +98,51 @@ function statusVariant(
   }
 }
 
-export default async function HotelReservationsPage() {
+// Status filter options (values must match the backend BookingStatus).
+const STATUS_FILTERS = [
+  { label: "All", value: "" },
+  { label: "Confirmed", value: "Confirmed" },
+  { label: "Pending payment", value: "Pending Payment" },
+  { label: "Completed", value: "Completed" },
+  { label: "Cancelled", value: "Cancelled" },
+  { label: "Expired", value: "Expired" },
+] as const;
+
+function firstParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+function reservationsHref(page: number, status: string): string {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query
+    ? `/dashboard/hotel/reservations?${query}`
+    : "/dashboard/hotel/reservations";
+}
+
+export default async function HotelReservationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireUser({
     roles: ["hotel_moderator"],
   });
+
+  const params = await searchParams;
+  const requestedPage = Number(firstParam(params.page) || "1");
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+  const requestedStatus = firstParam(params.status);
+  const status = STATUS_FILTERS.some(
+    (filter) => filter.value === requestedStatus,
+  )
+    ? requestedStatus
+    : "";
 
   const hotelId = user.providerId;
 
@@ -124,8 +165,10 @@ export default async function HotelReservationsPage() {
   let reservations: ReservationsResponse;
 
   try {
+    const query = new URLSearchParams({ page: String(page) });
+    if (status) query.set("status", status);
     reservations = await serverFetch<ReservationsResponse>(
-      `/hotels/${hotelId}/reservations`,
+      `/hotels/${hotelId}/reservations?${query.toString()}`,
     );
   } catch (error) {
     return (
@@ -219,10 +262,35 @@ export default async function HotelReservationsPage() {
         </Card>
       </div>
 
+      <nav
+        aria-label="Filter reservations by status"
+        className="flex flex-wrap gap-2"
+      >
+        {STATUS_FILTERS.map((filter) => (
+          <Button
+            key={filter.label}
+            asChild
+            size="sm"
+            variant={status === filter.value ? "default" : "outline"}
+          >
+            <Link
+              href={reservationsHref(1, filter.value)}
+              aria-current={status === filter.value ? "page" : undefined}
+            >
+              {filter.label}
+            </Link>
+          </Button>
+        ))}
+      </nav>
+
       {bookings.length === 0 ? (
         <EmptyState
-          title="No reservations yet"
-          description="Reservations for this hotel will appear here once guests make bookings."
+          title={status ? "No matching reservations" : "No reservations yet"}
+          description={
+            status
+              ? "No reservations of this hotel have this status."
+              : "Reservations for this hotel will appear here once guests make bookings."
+          }
         />
       ) : (
         <div className="space-y-4">
@@ -338,20 +406,40 @@ export default async function HotelReservationsPage() {
       )}
 
       {totalPages > 1 && (
-        <Card>
-          <CardContent className="space-y-2 py-4">
-            <p className="text-sm font-medium">
-              Showing page 1 of {totalPages}
-            </p>
+        <nav
+          aria-label="Reservations pages"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </p>
 
-            <p className="text-sm text-muted-foreground">
-              The current hotel reservations API
-              returns only the first page.
-              Additional pages require backend
-              pagination support.
-            </p>
-          </CardContent>
-        </Card>
+          <div className="flex gap-2">
+            {page > 1 ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={reservationsHref(page - 1, status)}>
+                  Previous
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" disabled>
+                Previous
+              </Button>
+            )}
+
+            {page < totalPages ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={reservationsHref(page + 1, status)}>
+                  Next
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" disabled>
+                Next
+              </Button>
+            )}
+          </div>
+        </nav>
       )}
     </div>
   );
