@@ -144,14 +144,22 @@ describe('Email verification (ACC-02)', () => {
     );
     expect(userModel.updateOne).toHaveBeenCalledWith(
       { _id: userId },
-      expect.objectContaining({
-        $set: { emailVerified: true },
-        $unset: {
-          emailVerificationTokenHash: '',
-          emailVerificationExpiresAt: '',
-        },
-      }),
+      { $set: { emailVerified: true } },
     );
+
+    // Opening the same link again (until it expires) reports success, not an error
+    userModel.findOne.mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        _id: userId,
+        status: AccountStatus.ACTIVE,
+        role: Role.USER,
+        emailVerified: true,
+      }),
+    });
+    userModel.updateOne.mockClear();
+    const again = await auth.verifyEmail('raw-token-123');
+    expect(again).toMatchObject({ verified: true, alreadyVerified: true });
+    expect(userModel.updateOne).not.toHaveBeenCalled();
 
     userModel.findOne.mockReturnValue({
       select: jest.fn().mockResolvedValue(null),

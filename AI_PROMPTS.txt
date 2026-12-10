@@ -1905,3 +1905,25 @@ Implement ACC-02 (email verification before booking) gated behind REQUIRE_EMAIL_
 How the output was used:
 Added optional emailVerified/token fields to UserSchema, created email-verification.util.ts, updated AuthService/AuthController with verifyEmail and resendVerification, added assertEmailVerified guards in FlightBookingsService.holdSeats and HotelBookingsService.createReservation, added Jest tests in auth.verification.spec.ts, created /verify-email page using AuthShell, and verified with Jest, nest build, next typegen, tsc, and eslint.
 ================================================
+
+================================================
+Date: 2026-12-09
+Student: Ziad Islam (Member 3)
+Tool: Antigravity
+Related Requirement: FLT-27
+Prompt:
+Implement FLT-27 (change a Confirmed flight booking to another available flight on the same route with fare difference payment via Stripe or partial refund) using purely additive code paths without modifying existing hold, payment, refund, or webhook logic, plus Jest unit tests and a Change Flight UI panel on /bookings/flights/[id].
+How the output was used:
+Created backend/src/flight-bookings/flight-change.service.ts with GET /api/flight-bookings/:id/change-options and PATCH /api/flight-bookings/:id/change-flight using StripeService for fare difference PaymentIntents and partial refunds with atomic seat swap, added unit tests in flight-change.service.spec.ts, built ChangeFlightPanel with inline Stripe Elements on /bookings/flights/[id], and verified with Jest, nest build, next typegen, tsc, and eslint.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Emily Salama (Member 1)
+Tool: Claude
+Related Requirement: FLT-27, PAY-03
+Prompt:
+Review Ziad's FLT-27 flight change PR against the payments module and fix it so a booking changed to a higher fare can still be cancelled and refunded correctly, and a cheaper-fare refund is recorded with a notification, without changing behaviour for hotel or unchanged flight bookings.
+How the output was used:
+Added PaymentsService.recordFlightChangePayment, isPaymentIntentRecorded and issueFlightChangeRefund, made issueRefund split a refund over a flight booking's payments (utils/refund-allocation.ts, single-payment bookings unchanged), added RefundReason.FLIGHT_CHANGE and utils/format-money.ts, updated FlightChangeService (record the paid difference, reject a reused PaymentIntent, refund the payment when the new flight sold out, money shown as $100.00), and added tests in payments.flight-change.spec.ts and flight-change.service.spec.ts. Reviewed the code, ran the full backend test suite and tested the change flows live with Stripe test cards.
+================================================
