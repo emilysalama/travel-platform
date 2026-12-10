@@ -13,4 +13,5 @@ export enum RefundStatus {
 export enum RefundReason {
   USER_CANCELLATION = 'user_cancellation',
   PROVIDER_CANCELLATION = 'provider_cancellation',
+  FLIGHT_CHANGE = 'flight_change',
 }

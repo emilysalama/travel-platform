@@ -1,5 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsMongoId,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { CabinClass } from '../../flights/enums/cabin-class.enum';
 
 export class ChangeFlightDto {
@@ -14,11 +24,30 @@ export class ChangeFlightDto {
   @ApiPropertyOptional({
     enum: CabinClass,
     example: CabinClass.ECONOMY,
-    description: 'Optional new cabin class selection',
+    description: 'Optional cabin class selection (defaults to current segment cabin)',
   })
   @IsOptional()
   @IsEnum(CabinClass)
   cabinClass?: CabinClass;
+
+  @ApiPropertyOptional({
+    example: 0,
+    description: 'Segment index to change (0 = outbound, 1 = return on round-trip)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1)
+  segmentIndex?: number;
+
+  @ApiPropertyOptional({
+    example: 'pi_3abc123',
+    description: 'Confirmed Stripe PaymentIntent ID when fare difference > 0',
+  })
+  @IsOptional()
+  @IsString()
+  paymentIntentId?: string;
 }
 
 export class SelectSeatDto {

@@ -3,10 +3,13 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { AuthUser } from '../auth/auth-user.interface';
+import { assertEmailVerified } from '../auth/email-verification.util';
+import { User, UserDocument } from '../users/schemas/user.schema';
 import { BookingStatus, Role } from '../common/enums';
 import { Paginated, paginate } from '../common/utils/paginate';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
@@ -50,6 +53,9 @@ export class HotelBookingsService implements HotelReservationReader {
     private readonly model: Model<HotelBookingDocument>,
     @Inject(ROOM_INVENTORY)
     private readonly inventory: RoomInventoryPort,
+    @Optional()
+    @InjectModel(User.name)
+    private readonly userModel?: Model<UserDocument>,
   ) {}
 
   /**
@@ -60,6 +66,7 @@ export class HotelBookingsService implements HotelReservationReader {
     dto: CreateHotelBookingDto,
     userId: string,
   ): Promise<HotelBookingDocument> {
+    await assertEmailVerified(this.userModel, userId);
     const now = new Date();
 
     // 1. Input rules (no database)

@@ -15,6 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { FlightBookingsService } from './flight-bookings.service';
+import { FlightChangeService } from './flight-change.service';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
 import { HoldFlightBookingDto } from './dto/hold-flight.dto';
 import { CancelFlightBookingDto } from './dto/cancel-booking.dto';
@@ -32,7 +33,10 @@ import type { AuthUser } from '../auth/auth-user.interface';
 @ApiCookieAuth(ACCESS_COOKIE)
 @Controller('flight-bookings')
 export class FlightBookingsController {
-  constructor(private readonly flightBookingsService: FlightBookingsService) {}
+  constructor(
+    private readonly flightBookingsService: FlightBookingsService,
+    private readonly flightChangeService: FlightChangeService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -154,18 +158,42 @@ export class FlightBookingsController {
     return this.flightBookingsService.getETicket(id, user);
   }
 
+  @Get(':id/change-options')
+  @ApiOperation({
+    summary: 'List eligible alternative flights for changing a Confirmed booking (FLT-27)',
+    description:
+      'Returns future Scheduled flights on the same route with enough seats in the booking cabin and computed fare differences.',
+  })
+  @ApiQuery({ name: 'date', required: false, description: 'Optional YYYY-MM-DD departure date filter' })
+  @ApiQuery({ name: 'segmentIndex', required: false, description: 'Segment index (0 = outbound, 1 = return)' })
+  async getChangeOptions(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Query('date') date?: string,
+    @Query('segmentIndex') segmentIndex?: string,
+  ) {
+    const parsedIndex =
+      segmentIndex !== undefined && segmentIndex !== ''
+        ? Number.parseInt(segmentIndex, 10)
+        : 0;
+    return this.flightChangeService.getChangeOptions(id, user, {
+      date,
+      segmentIndex: Number.isNaN(parsedIndex) ? 0 : parsedIndex,
+    });
+  }
+
   @Patch(':id/change-flight')
   @ApiOperation({
-    summary: 'Change flight (Optional)',
-    description: 'Modify flight selection on an existing booking (FLT-27).',
+    summary: 'Change flight on a Confirmed booking (FLT-27)',
+    description:
+      'Changes a Confirmed flight booking to another future Scheduled flight on the same route, handling Stripe fare difference payment or partial refund.',
   })
-  @ApiResponse({ status: 200, type: FlightBookingResponseDto })
   async changeFlight(
     @Param('id') id: string,
     @Body() dto: ChangeFlightDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.flightBookingsService.changeFlight(id, user, dto);
+    return this.flightChangeService.changeFlight(id, user, dto);
   }
 
   @Get(':id/seats')

@@ -36,6 +36,8 @@ import { PaymentBookingType } from '../payments/enums/payment.enums';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
 import { Airline, AirlineDocument } from '../airlines/schemas/airline.schema';
+import { User, UserDocument } from '../users/schemas/user.schema';
+import { assertEmailVerified } from '../auth/email-verification.util';
 
 @Injectable()
 export class FlightBookingsService {
@@ -53,6 +55,9 @@ export class FlightBookingsService {
     @Optional()
     @InjectModel(Airline.name)
     private readonly airlineModel?: Model<AirlineDocument>,
+    @Optional()
+    @InjectModel(User.name)
+    private readonly userModel?: Model<UserDocument>,
   ) {}
 
   /**
@@ -274,6 +279,7 @@ export class FlightBookingsService {
     dto: HoldFlightBookingDto,
     userId: string,
   ): Promise<FlightBookingResponseDto> {
+    await assertEmailVerified(this.userModel, userId);
     const holdTime = new Date();
     const summary = await this.createSummary(dto, holdTime);
     const totalSeats = summary.totalSeats;
