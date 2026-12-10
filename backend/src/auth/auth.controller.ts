@@ -30,8 +30,10 @@ import type { AuthUser } from './auth-user.interface';
 import { REFRESH_COOKIE } from '../common/constants';
 import { AllowPasswordChange, CurrentUser, Public } from './decorators';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -99,6 +101,35 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Logged out (also when there was no session)' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.authService.logout(req.cookies?.[REFRESH_COOKIE]);
+    clearAuthCookies(res);
+  }
+
+  // ACC-07 (bonus): request a password reset link by email
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Request a password reset link by email (ACC-07). Same response whether or not the email exists',
+  })
+  @ApiOkResponse({ description: 'Generic message; a link valid for 30 minutes is emailed if the account exists' })
+  @ApiBadRequestResponse({ description: 'Invalid email' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto);
+  }
+
+  // ACC-07 (bonus): set a new password with the emailed token. Logs out every session,
+  // so this browser's cookies are cleared too.
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Reset the password with the emailed token (ACC-07). Single use; all sessions are logged out',
+  })
+  @ApiNoContentResponse({ description: 'Password reset' })
+  @ApiBadRequestResponse({ description: 'Weak password, or invalid, expired or already used token' })
+  async resetPassword(@Body() dto: ResetPasswordDto, @Res({ passthrough: true }) res: Response) {
+    await this.authService.resetPassword(dto);
     clearAuthCookies(res);
   }
 

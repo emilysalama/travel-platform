@@ -24,8 +24,10 @@ import { AccountStatus, Role } from '../common/enums';
 import { MailService } from '../mail/mail.service';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import {
   isEmailVerificationRequired,
   isUserEmailVerified,
@@ -53,6 +55,13 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_ROUNDS);
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const MAX_SESSIONS = 5;
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+// ACC-07: reset links expire after 30 minutes
+export const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
+export const FORGOT_PASSWORD_MESSAGE =
+  'If an account exists for that email, we have sent a password reset link. It expires in 30 minutes.';
+
+const invalidResetLink = () =>
+  new BadRequestException('This reset link is invalid, expired or already used. Request a new one.');
 
 @Injectable()
 export class AuthService {
@@ -198,6 +207,71 @@ export class AuthService {
       this.mailService?.sendVerificationEmail({ to: email, name, verifyUrl });
     } catch {
       // Fire-and-forget: email failures must never break registration or resend
+    }
+  }
+
+  // ACC-07: request a reset link by email. The response is the same whether or not
+  // the email belongs to an account, so it cannot be used to discover accounts.
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.userModel.findOne({ email });
+
+    if (user && user.status !== AccountStatus.DEACTIVATED) {
+      const rawToken = randomBytes(32).toString('base64url');
+      // Only the hash is stored, one per user: a newer request overwrites it,
+      // so every older link stops working.
+      await this.userModel.updateOne(
+        { _id: user._id },
+        {
+          $set: {
+            passwordResetTokenHash: sha256(rawToken),
+            passwordResetExpiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+          },
+        },
+      );
+      this.dispatchPasswordResetEmail(user.email, user.name, rawToken);
+    }
+
+    return { message: FORGOT_PASSWORD_MESSAGE };
+  }
+
+  // ACC-07: set a new password with the emailed token. Single use: the token is
+  // matched and cleared in one atomic update, so a second request with it fails.
+  // All sessions are logged out; a lockout (ACC-05) and a forced change are cleared.
+  async resetPassword(dto: ResetPasswordDto): Promise<void> {
+    const token = dto.token?.trim();
+    if (!token) throw invalidResetLink();
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    const user = await this.userModel.findOneAndUpdate(
+      {
+        passwordResetTokenHash: sha256(token),
+        passwordResetExpiresAt: { $gt: new Date() },
+        status: { $ne: AccountStatus.DEACTIVATED },
+      },
+      {
+        $set: {
+          passwordHash,
+          mustChangePassword: false,
+          failedLoginAttempts: 0,
+          refreshTokens: [],
+        },
+        $unset: { passwordResetTokenHash: '', passwordResetExpiresAt: '', lockUntil: '' },
+      },
+    );
+
+    if (!user) throw invalidResetLink();
+  }
+
+  private dispatchPasswordResetEmail(email: string, name: string, rawToken: string): void {
+    try {
+      const baseUrl =
+        this.mailService?.getFrontendUrl() ??
+        (this.config?.get<string>('FRONTEND_URL') || process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/+$/, '');
+      const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
+      this.mailService?.sendPasswordResetEmail({ to: email, name, resetUrl });
+    } catch {
+      // Fire-and-forget: an email failure must not change the response (ACC-07)
     }
   }
 
