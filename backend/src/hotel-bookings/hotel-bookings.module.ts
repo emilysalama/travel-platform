@@ -43,6 +43,7 @@ import {
 } from './rules/room-inventory.port';
 
 import { HotelBookingsController } from './hotel-bookings.controller';
+import { User, UserSchema } from '../users/schemas/user.schema';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { HotelBookingsController } from './hotel-bookings.controller';
       { name: HotelPolicy.name, 
         schema: HotelPolicySchema 
       },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
 
