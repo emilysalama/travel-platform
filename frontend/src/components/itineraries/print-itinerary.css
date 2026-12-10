@@ -1,12 +1,55 @@
 @media print {
+  :root,
+  .dark {
+    color-scheme: light !important;
+    --background: #ffffff;
+    --foreground: #000000;
+    --card: #ffffff;
+    --card-foreground: #000000;
+    --popover: #ffffff;
+    --popover-foreground: #000000;
+    --primary: #0c4f4b;
+    --primary-foreground: #ffffff;
+    --secondary: #eef2f1;
+    --secondary-foreground: #111111;
+    --muted: #f4f4f5;
+    --muted-foreground: #333333;
+    --accent: #eef2f1;
+    --accent-foreground: #111111;
+    --border: #cccccc;
+    --input: #cccccc;
+    --sand: #f3e3b8;
+    --sand-foreground: #222222;
+  }
+
   header,
   footer {
     display: none !important;
   }
 
+  html,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  main,
+  main * {
+    color: #111111 !important;
+    border-color: #cccccc !important;
+  }
+
+  main [data-slot="card"] {
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  main [data-slot="badge"] {
+    background: #f0f0f0 !important;
+    color: #111111 !important;
+    border: 1px solid #bbbbbb !important;
   }
 
   @page {
