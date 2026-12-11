@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { HotelLocationFields } from "./hotel-location-fields";
+
 import {
   Card,
   CardContent,
@@ -47,6 +49,7 @@ export function CreateHotelForm() {
 
   const {
     register,
+    control,
     handleSubmit,
     setError,
     reset,
@@ -266,55 +269,8 @@ export function CreateHotelForm() {
               )}
             </div>
 
-            {/* City */}
-            <div className="space-y-2">
-              <Label htmlFor="hotel-city">
-                City
-              </Label>
-
-              <Input
-                id="hotel-city"
-                placeholder="Cairo"
-                aria-invalid={!!errors.city}
-                {...register("city", {
-                  required: "City is required.",
-                  validate: (value) =>
-                    value.trim().length > 0 ||
-                    "City cannot be empty.",
-                })}
-              />
-
-              {errors.city && (
-                <p className="text-sm text-destructive">
-                  {errors.city.message}
-                </p>
-              )}
-            </div>
-
-            {/* Country */}
-            <div className="space-y-2">
-              <Label htmlFor="hotel-country">
-                Country
-              </Label>
-
-              <Input
-                id="hotel-country"
-                placeholder="Egypt"
-                aria-invalid={!!errors.country}
-                {...register("country", {
-                  required: "Country is required.",
-                  validate: (value) =>
-                    value.trim().length > 0 ||
-                    "Country cannot be empty.",
-                })}
-              />
-
-              {errors.country && (
-                <p className="text-sm text-destructive">
-                  {errors.country.message}
-                </p>
-              )}
-            </div>
+            {/* Country and city from the official lists (HTL-01, GEN-12) */}
+            <HotelLocationFields control={control} idPrefix="hotel" />
 
             {/* Star classification */}
             <div className="space-y-2">

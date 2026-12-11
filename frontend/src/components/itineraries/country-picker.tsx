@@ -1,28 +1,23 @@
 "use client";
 // Country chips used by the Create form and the Details card (ITN-01).
-// Only countries from the static ISO list can be added.
-import { useId, useState } from "react";
+// Only countries from the official list (GET /api/countries, GEN-12) can be added.
+import { useState } from "react";
 
+import { useCountries } from "@/components/airline/use-reference-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
-import { COUNTRIES, findCountry } from "./countries";
 import { COUNTRIES_MAX } from "./limits";
+import { NATIVE_SELECT_CLASS } from "./reference-selects";
 
-/** react-hook-form rule: at least one country, and every chip must be a real country */
+/** react-hook-form rule: at least one country. The picker only offers official ones; the backend checks again. */
 export function validateCountries(value: string[]): true | string {
-  if (value.length === 0) return "Add at least one country.";
-  const unknown = value.filter((c) => !findCountry(c));
-  if (unknown.length > 0) {
-    return `Remove ${unknown.join(", ")} and pick ${unknown.length === 1 ? "a country" : "countries"} from the list.`;
-  }
-  return true;
+  return value.length > 0 || "Add at least one country.";
 }
 
-/** Spell every country exactly as in the list before sending it to the backend */
+/** Trimmed names, as sent to the backend (it answers with the official spelling). */
 export function canonicalCountries(value: string[]): string[] {
-  return value.map((c) => findCountry(c) ?? c);
+  return value.map((c) => c.trim());
 }
 
 export function CountryPicker({
@@ -36,80 +31,79 @@ export function CountryPicker({
   onChange: (countries: string[]) => void;
   invalid: boolean;
 }) {
-  const listId = useId();
+  const { data: countries = [], isPending, isError } = useCountries();
   const [draft, setDraft] = useState("");
-  const [hint, setHint] = useState<string | null>(null);
+
+  const isOfficial = (name: string) =>
+    countries.some((c) => c.name.toLowerCase() === name.toLowerCase());
+  const chosen = new Set(value.map((c) => c.toLowerCase()));
+  const options = countries.filter((c) => !chosen.has(c.name.toLowerCase()));
+  const full = value.length >= COUNTRIES_MAX;
 
   function add() {
-    const typed = draft.trim();
-    if (!typed) return;
-    const name = findCountry(typed);
-
-    if (!name) {
-      setHint(`"${typed}" isn't a country. Pick one from the list.`);
-      return;
-    }
-    if (value.some((c) => findCountry(c) === name)) {
-      setHint(`${name} is already in the list.`);
-      return;
-    }
-    if (value.length >= COUNTRIES_MAX) {
-      setHint(`You can add at most ${COUNTRIES_MAX} countries.`);
-      return;
-    }
-    onChange([...value, name]);
+    if (!draft || full) return;
+    onChange([...value, draft]);
     setDraft("");
-    setHint(null);
   }
 
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <Input
+        <select
           id={id}
-          list={listId}
+          className={NATIVE_SELECT_CLASS}
           value={draft}
-          placeholder="Start typing, e.g. Italy"
-          autoComplete="off"
           aria-invalid={invalid}
+          disabled={isPending || isError || full || options.length === 0}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter adds the country instead of submitting the form
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add();
-            }
-          }}
-        />
-        <Button type="button" variant="outline" onClick={add}>
+        >
+          <option value="">
+            {isPending
+              ? "Loading countries…"
+              : isError
+                ? "Could not load the country list"
+                : options.length === 0
+                  ? "All countries added"
+                  : "Choose a country"}
+          </option>
+          {options.map((c) => (
+            <option key={c.code} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <Button type="button" variant="outline" onClick={add} disabled={!draft || full}>
           Add
         </Button>
       </div>
-      <datalist id={listId}>
-        {COUNTRIES.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
 
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      {full && <p className="text-sm text-muted-foreground">You can add at most {COUNTRIES_MAX} countries.</p>}
 
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Selected countries">
-          {value.map((country) => (
-            <li key={country} className="flex items-center gap-1">
-              {/* Old free-text values that aren't countries are shown in red until removed */}
-              <Badge variant={findCountry(country) ? "secondary" : "destructive"}>{country}</Badge>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Remove ${country}`}
-                onClick={() => onChange(value.filter((c) => c !== country))}
-              >
-                Remove
-              </Button>
-            </li>
-          ))}
+          {value.map((country) => {
+            // Older free-text values that aren't official are shown in red until removed
+            const unknown = countries.length > 0 && !isOfficial(country);
+            return (
+              <li key={country} className="flex items-center gap-1">
+                <Badge
+                  variant={unknown ? "destructive" : "secondary"}
+                  title={unknown ? "Not in the official country list. Remove it." : undefined}
+                >
+                  {country}
+                </Badge>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${country}`}
+                  onClick={() => onChange(value.filter((c) => c !== country))}
+                >
+                  Remove
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

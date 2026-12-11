@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { formatDate } from "./format";
+import { formatMoney } from "./money";
 import type { Activity, CityGroup, DayView } from "./types";
 
 /** "Cairo · days 1–2 → Dubai · day 3 → London · day 4" */
@@ -37,6 +38,7 @@ export function ItineraryDays({ days }: { days: DayView[] }) {
                 Day {day.dayNumber} · {day.city}
               </CardTitle>
               <CardDescription>{formatDate(day.date, true)}</CardDescription>
+              {day.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{day.notes}</p>}
             </CardHeader>
             <CardContent>
               {day.activities.length === 0 ? (
@@ -57,7 +59,7 @@ export function ItineraryDays({ days }: { days: DayView[] }) {
 }
 
 function ActivityItem({ activity }: { activity: Activity }) {
-  const { title, description, startTime, endTime, images } = activity;
+  const { title, description, startTime, endTime, images, cost, currency } = activity;
   const time = startTime ? (endTime ? `${startTime}–${endTime}` : startTime) : null;
 
   return (
@@ -65,6 +67,9 @@ function ActivityItem({ activity }: { activity: Activity }) {
       <div className="flex flex-wrap items-baseline gap-x-2">
         {time && <span className="text-sm tabular-nums text-muted-foreground">{time}</span>}
         <span className="font-medium">{title}</span>
+        {cost != null && currency && (
+          <span className="text-sm tabular-nums text-muted-foreground">· {formatMoney(cost, currency)}</span>
+        )}
       </div>
       {description && <p className="text-sm text-muted-foreground">{description}</p>}
       {images.length > 0 && (

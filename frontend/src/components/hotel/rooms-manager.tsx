@@ -5,6 +5,9 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { apiFetch, applyApiErrors } from "@/lib/api";
+import { PaginationBar } from "@/components/common/pagination-bar";
+
+const ROOMS_PAGE_SIZE = 10;
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import {
@@ -290,6 +293,14 @@ export function RoomsManager({
   const [pendingRoomId, setPendingRoomId] = useState<
     string | null
   >(null);
+  // GEN-05: 10 rooms per page
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(rooms.length / ROOMS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRooms = rooms.slice(
+    (currentPage - 1) * ROOMS_PAGE_SIZE,
+    currentPage * ROOMS_PAGE_SIZE,
+  );
 
   const loadRooms = useCallback(async () => {
     setLoadError("");
@@ -509,7 +520,7 @@ export function RoomsManager({
               description="Create your first room above."
             />
           ) : (
-            rooms.map((room) => (
+            pageRooms.map((room) => (
               <div
                 key={room._id}
                 className="space-y-4 rounded-lg border border-border p-4"
@@ -650,6 +661,14 @@ export function RoomsManager({
                 )}
               </div>
             ))
+          )}
+
+          {!loading && rooms.length > 0 && (
+            <PaginationBar
+              page={currentPage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           )}
 
           {!loading && (

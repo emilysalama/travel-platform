@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiFetch } from "@/lib/api";
 import { applyApiErrors } from "@/lib/api/form";
 
-import { CurrencyOptions } from "./currency-options";
+import { CurrencySelect } from "./currency-options";
 import { formatDate } from "./format";
 import {
   AMOUNT_MESSAGE,
@@ -28,6 +28,7 @@ import {
   categoryLabel,
   formatMoney,
 } from "./money";
+import { CitySelect, NATIVE_SELECT_CLASS } from "./reference-selects";
 import type { BudgetEntry, DayView, TransportCost } from "./types";
 
 type Body = Record<string, string | number | null>;
@@ -290,16 +291,12 @@ function EntryForm({
 
         <Field data-invalid={!!errors.currency}>
           <FieldLabel htmlFor={`${uid}-currency`}>Currency</FieldLabel>
-          <Input
+          <CurrencySelect
             id={`${uid}-currency`}
-            list={`${uid}-currencies`}
-            maxLength={3}
-            autoComplete="off"
-            className="uppercase"
+            current={defaultValues.currency}
             aria-invalid={!!errors.currency}
             {...register("currency", { validate: (v) => CURRENCY_PATTERN.test(v.trim()) || CURRENCY_MESSAGE })}
           />
-          <CurrencyOptions id={`${uid}-currencies`} />
           <FieldError errors={[errors.currency]} />
         </Field>
       </div>
@@ -318,10 +315,18 @@ function EntryForm({
 
 // ---------- Transport costs between cities (ITN-16) ----------
 
-type TransportValues = { fromCity: string; toCity: string; mode: string; amount: string; currency: string };
+type TransportValues = {
+  dayId: string;
+  fromCity: string;
+  toCity: string;
+  mode: string;
+  amount: string;
+  currency: string;
+};
 
 function transportBody(values: TransportValues, { clear = false }: { clear?: boolean } = {}): Body {
   const body: Body = {
+    dayId: values.dayId,
     fromCity: values.fromCity.trim(),
     toCity: values.toCity.trim(),
     amount: Number(values.amount),
@@ -336,13 +341,16 @@ function transportBody(values: TransportValues, { clear = false }: { clear?: boo
 export function TransportCostsEditor({
   itineraryId,
   costs,
-  cities,
+  days,
+  countries,
   defaultCurrency,
 }: {
   itineraryId: string;
   costs: TransportCost[];
-  /** The itinerary's cities, suggested in the From/To fields */
-  cities: string[];
+  /** Each trip belongs to a day of the itinerary (ITN-16) */
+  days: DayView[];
+  /** The itinerary's countries; their cities are listed first */
+  countries: string[];
   defaultCurrency: string;
 }) {
   const router = useRouter();
@@ -352,17 +360,22 @@ export function TransportCostsEditor({
     <Card>
       <CardHeader>
         <CardTitle>Transport between cities</CardTitle>
-        <CardDescription>Trains, buses or flights from one city to the next.</CardDescription>
+        <CardDescription>
+          Trains, buses or flights from one city to the next, on the day you travel.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {costs.length === 0 && !adding && (
-          <p className="text-sm text-muted-foreground">No transport costs yet.</p>
+        {days.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Add a day first, then the trips between cities.</p>
+        ) : (
+          costs.length === 0 &&
+          !adding && <p className="text-sm text-muted-foreground">No transport costs yet.</p>
         )}
 
         {costs.length > 0 && (
           <ul className="space-y-3">
             {costs.map((cost) => (
-              <TransportRow key={cost._id} cost={cost} cities={cities} />
+              <TransportRow key={cost._id} cost={cost} days={days} countries={countries} />
             ))}
           </ul>
         )}
@@ -370,8 +383,16 @@ export function TransportCostsEditor({
         {adding ? (
           <TransportForm
             submitLabel="Add transport cost"
-            cities={cities}
-            defaultValues={{ fromCity: "", toCity: "", mode: "", amount: "", currency: defaultCurrency }}
+            days={days}
+            countries={countries}
+            defaultValues={{
+              dayId: "",
+              fromCity: "",
+              toCity: "",
+              mode: "",
+              amount: "",
+              currency: defaultCurrency,
+            }}
             onCancel={() => setAdding(false)}
             onSubmit={async (values) => {
               await apiFetch(`/itineraries/${itineraryId}/transport-costs`, {
@@ -384,16 +405,26 @@ export function TransportCostsEditor({
             }}
           />
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-            Add transport cost
-          </Button>
+          days.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+              Add transport cost
+            </Button>
+          )
         )}
       </CardContent>
     </Card>
   );
 }
 
-function TransportRow({ cost, cities }: { cost: TransportCost; cities: string[] }) {
+function TransportRow({
+  cost,
+  days,
+  countries,
+}: {
+  cost: TransportCost;
+  days: DayView[];
+  countries: string[];
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
 
@@ -402,8 +433,10 @@ function TransportRow({ cost, cities }: { cost: TransportCost; cities: string[] 
       <li>
         <TransportForm
           submitLabel="Save changes"
-          cities={cities}
+          days={days}
+          countries={countries}
           defaultValues={{
+            dayId: days.some((d) => d._id === cost.day) ? (cost.day as string) : "",
             fromCity: cost.fromCity,
             toCity: cost.toCity,
             mode: cost.mode ?? "",
@@ -425,9 +458,14 @@ function TransportRow({ cost, cities }: { cost: TransportCost; cities: string[] 
     );
   }
 
+  const day = days.find((d) => d._id === cost.day);
+
   return (
     <li className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">
+          {day ? `Day ${day.dayNumber} · ${formatDate(day.date)}` : "No day"}
+        </span>
         <span className="font-medium">
           {cost.fromCity} → {cost.toCity}
         </span>
@@ -461,13 +499,15 @@ function TransportRow({ cost, cities }: { cost: TransportCost; cities: string[] 
 
 function TransportForm({
   defaultValues,
-  cities,
+  days,
+  countries,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   defaultValues: TransportValues;
-  cities: string[];
+  days: DayView[];
+  countries: string[];
   submitLabel: string;
   onSubmit: (values: TransportValues) => Promise<void>;
   onCancel: () => void;
@@ -479,8 +519,19 @@ function TransportForm({
     handleSubmit,
     setError,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TransportValues>({ defaultValues });
+
+  /** Picking a day fills From/To with the previous day's city and this day's city, when still empty */
+  function prefillCities(dayId: string) {
+    const index = days.findIndex((d) => d._id === dayId);
+    if (index < 0) return;
+    const from = index > 0 ? days[index - 1].city : "";
+    const to = days[index].city;
+    if (!getValues("fromCity") && from && from !== to) setValue("fromCity", from);
+    if (!getValues("toCity") && from !== to) setValue("toCity", to);
+  }
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
@@ -494,35 +545,50 @@ function TransportForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <FormAlert message={formError} />
-      <datalist id={`${uid}-cities`}>
-        {cities.map((city) => (
-          <option key={city} value={city} />
-        ))}
-      </datalist>
-
       <div className="grid gap-4 sm:grid-cols-2">
+        <Field data-invalid={!!errors.dayId} className="sm:col-span-2">
+          <FieldLabel htmlFor={`${uid}-day`}>Day</FieldLabel>
+          <select
+            id={`${uid}-day`}
+            className={NATIVE_SELECT_CLASS}
+            aria-invalid={!!errors.dayId}
+            {...register("dayId", {
+              required: "Choose the day you travel.",
+              onChange: (e) => prefillCities(e.target.value),
+            })}
+          >
+            <option value="">Choose the day you travel</option>
+            {days.map((d) => (
+              <option key={d._id} value={d._id}>
+                Day {d.dayNumber} · {formatDate(d.date)} · {d.city}
+              </option>
+            ))}
+          </select>
+          <FieldError errors={[errors.dayId]} />
+        </Field>
+
         <Field data-invalid={!!errors.fromCity}>
           <FieldLabel htmlFor={`${uid}-from`}>From</FieldLabel>
-          <Input
+          <CitySelect
             id={`${uid}-from`}
-            list={`${uid}-cities`}
-            placeholder="e.g. Rome"
+            countries={countries}
+            current={defaultValues.fromCity}
             aria-invalid={!!errors.fromCity}
-            {...register("fromCity", { validate: (v) => v.trim() !== "" || "Enter the city you leave from." })}
+            {...register("fromCity", { validate: (v) => v.trim() !== "" || "Choose the city you leave from." })}
           />
           <FieldError errors={[errors.fromCity]} />
         </Field>
 
         <Field data-invalid={!!errors.toCity}>
           <FieldLabel htmlFor={`${uid}-to`}>To</FieldLabel>
-          <Input
+          <CitySelect
             id={`${uid}-to`}
-            list={`${uid}-cities`}
-            placeholder="e.g. Florence"
+            countries={countries}
+            current={defaultValues.toCity}
             aria-invalid={!!errors.toCity}
             {...register("toCity", {
               validate: (v) => {
-                if (v.trim() === "") return "Enter the city you travel to.";
+                if (v.trim() === "") return "Choose the city you travel to.";
                 return (
                   v.trim().toLowerCase() !== getValues("fromCity").trim().toLowerCase() ||
                   "From and To must be different cities."
@@ -561,16 +627,12 @@ function TransportForm({
 
           <Field data-invalid={!!errors.currency}>
             <FieldLabel htmlFor={`${uid}-currency`}>Currency</FieldLabel>
-            <Input
+            <CurrencySelect
               id={`${uid}-currency`}
-              list={`${uid}-currencies`}
-              maxLength={3}
-              autoComplete="off"
-              className="uppercase"
+              current={defaultValues.currency}
               aria-invalid={!!errors.currency}
               {...register("currency", { validate: (v) => CURRENCY_PATTERN.test(v.trim()) || CURRENCY_MESSAGE })}
             />
-            <CurrencyOptions id={`${uid}-currencies`} />
             <FieldError errors={[errors.currency]} />
           </Field>
         </div>

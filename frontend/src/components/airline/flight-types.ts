@@ -12,8 +12,17 @@ export type CancellationTier = Schemas["CancellationTierDto"];
 
 export type CreateFlightBody = Schemas["CreateFlightDto"];
 export type SetCabinsBody = Schemas["SetFlightCabinsDto"];
-export type SetBaggagePolicyBody = Schemas["SetFlightBaggagePolicyDto"];
-export type SetCancellationPolicyBody = Schemas["SetFlightCancellationPolicyDto"];
+/** PUT /api/airlines/:id/baggage-policy (FLT-08): airline-level, copied to its future Scheduled flights. */
+export type SetBaggagePolicyBody = { extraBagPrice: number; maxExtraBagsPerPassenger: number };
+/** PUT /api/airlines/:id/cancellation-policy (FLT-09): airline-level, copied to its future Scheduled flights. */
+export type SetCancellationPolicyBody = { cancellationPolicy: CancellationTier[] };
+
+/** GET /api/airlines/:id: public profile with the airline's policies. */
+export type AirlineWithPolicies = Schemas["PublicAirlineResponseDto"] & {
+  extraBagPrice: number;
+  maxExtraBagsPerPassenger: number;
+  cancellationPolicy: CancellationTier[];
+};
 export type UpdateScheduleBody = Schemas["UpdateScheduledFlightDto"];
 
 // GET /api/flights/:id/bookings. Written by hand where the generated types are too loose:

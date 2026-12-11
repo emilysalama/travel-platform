@@ -9,6 +9,8 @@ import {
 } from "react";
 
 import { apiFetch } from "@/lib/api";
+
+import { RoomStatusOverview } from "./room-status-overview";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { EmptyState } from "@/components/common/empty-state";
 import {
@@ -285,6 +287,9 @@ export function AvailabilityManager({
   const [deletingId, setDeletingId] =
     useState<string | null>(null);
 
+  // HTL-08: bumped after every reload so the room status overview refreshes too
+  const [statusVersion, setStatusVersion] = useState(0);
+
   const loadAvailability = useCallback(async () => {
     const query = new URLSearchParams({
       start: window.start,
@@ -303,6 +308,7 @@ export function AvailabilityManager({
 
     setRooms(result);
     setLoadError("");
+    setStatusVersion((v) => v + 1);
   }, [hotelId, window.start, window.end]);
 
   useEffect(() => {
@@ -487,7 +493,7 @@ export function AvailabilityManager({
       <Card>
         <CardHeader>
           <CardTitle>
-            View availability
+            Choose dates
           </CardTitle>
         </CardHeader>
 
@@ -571,6 +577,13 @@ export function AvailabilityManager({
           </div>
         </CardContent>
       </Card>
+
+      <RoomStatusOverview
+        hotelId={hotelId}
+        start={window.start}
+        end={window.end}
+        version={statusVersion}
+      />
 
       {loadError && (
         <ErrorState
@@ -680,13 +693,9 @@ export function AvailabilityManager({
                               key={range._id}
                               initialValues={{
                                 startDate:
-                                  dateOnly(
-                                    range.startDate,
-                                  ),
+                                  range.startDate.slice(0, 10),
                                 endDate:
-                                  dateOnly(
-                                    range.endDate,
-                                  ),
+                                  range.endDate.slice(0, 10),
                                 status:
                                   range.status,
                               }}
