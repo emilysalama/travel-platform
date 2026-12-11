@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { HotelSearchItem, StayQuery } from "./types";
 
 // TODO: replace with Abdelrahman's money formatter once it is merged
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+const money = (n: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EGP" }).format(n);
 
 export function HotelResults({ hotels, stay }: { hotels: HotelSearchItem[]; stay: StayQuery }) {
   const qs = new URLSearchParams({ ...stay }).toString();

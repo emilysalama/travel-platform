@@ -10,7 +10,7 @@ import { serverFetch } from "@/lib/api/server";
 import { ApiError } from "@/lib/api/shared";
 
 export const metadata: Metadata = {
-  title: "Refund Details",
+  title: "Refund details",
 };
 
 export default async function RefundDetailsPage({
@@ -30,7 +30,7 @@ export default async function RefundDetailsPage({
     }
     return (
       <PageContainer>
-        <PageHeader title="Refund Details" />
+        <PageHeader title="Refund details" />
         <ErrorState title="Could not load refund" error={err} />
       </PageContainer>
     );
@@ -44,7 +44,7 @@ export default async function RefundDetailsPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Refund Details"
+        title="Refund details"
         description="Track your Stripe refund status."
         actions={
           <Button asChild variant="outline">

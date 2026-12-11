@@ -1938,3 +1938,14 @@ Build the ACC-07 bonus (forgot password) on top of the GEN-01-B MailService: POS
 How the output was used:
 Added ForgotPasswordDto, ResetPasswordDto, AuthService.forgotPassword/resetPassword (only a SHA-256 hash of the token is stored on the user with its expiry; a newer request overwrites it; the reset matches and clears the token in one atomic update, logs out every session, clears a lockout and a forced change), the two controller endpoints (reset also clears this browser's cookies), user schema fields passwordResetTokenHash/passwordResetExpiresAt and password-reset.spec.ts. Frontend: /forgot-password and /reset-password (static, reset page noindex), forgot-password-form.tsx, reset-password-form.tsx, schemas, a "Forgot password?" link and a "password was reset" notice on the login form. Also set the backend's keepAliveTimeout to 65 s (headersTimeout 66 s) in main.ts: during testing the frontend /api proxy got ECONNRESET when it reused an idle connection the backend was closing after Node's default 5 s. I reviewed the code, ran the backend tests and frontend checks, and tested the flow with Ethereal emails.
 ================================================
+
+================================================
+Date: 2026-12-11
+Student: Emily Salama (Member 1)
+Tool: Claude
+Related Requirement: GEN-12, PAY-01, GEN-06
+Prompt:
+The evaluation pack says the platform currency is EGP and the seed list needs Luxor (LXR); the TA confirmed adding Luxor to the reference data. Switch the platform currency to EGP and fix the remaining polish items from testing (header on small phones, serif badges, en-GB dates, local flight times, sentence-case page titles).
+How the output was used:
+Platform currency is now EGP (backend PLATFORM_CURRENCY and schema defaults, frontend money formatters and fallbacks). Added Luxor (city), LXR (Luxor International Airport, Africa/Cairo) and Karnak Temple Complex to the reference CSVs. Polish: header wordmark never wraps and "Log in" is hidden under 400px, badges use the sans font, 404 page title, en-GB dates on /blog and refund status, flight local times shown as "27 Dec 2026, 01:28" (formatLocalStamp in airport-time.ts), room availability ranges as "16 Dec 2026", sentence-case page titles. I reviewed the changes, ran the backend tests and frontend checks, and tested the pages.
+================================================

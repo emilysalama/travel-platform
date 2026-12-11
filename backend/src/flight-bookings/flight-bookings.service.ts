@@ -268,7 +268,7 @@ export class FlightBookingsService {
       fareTotal,
       baggageTotal,
       totalAmount: fareTotal + baggageTotal,
-      currency: 'USD',
+      currency: 'EGP',
     };
   }
 

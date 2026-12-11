@@ -54,9 +54,9 @@ describe('reference data seeding helpers', () => {
     validateReferences(countries, cities, airports, attractions);
 
     expect(countries).toHaveLength(8);
-    expect(cities).toHaveLength(8);
-    expect(airports).toHaveLength(8);
-    expect(attractions).toHaveLength(8);
+    expect(cities).toHaveLength(9);
+    expect(airports).toHaveLength(9);
+    expect(attractions).toHaveLength(9);
     expect(new Set(countries.map((country) => country.currency))).toEqual(
       new Set(['EGP', 'AED', 'GBP', 'USD', 'EUR', 'JPY', 'SAR']),
     );

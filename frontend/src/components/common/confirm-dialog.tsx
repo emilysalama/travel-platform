@@ -3,7 +3,7 @@
 //   <ConfirmDialog
 //     trigger={<Button variant="destructive">Cancel booking</Button>}
 //     title="Cancel this booking?"
-//     description="You will be refunded 75% (USD 712.50)."
+//     description="You will be refunded 75% (EGP 712.50)."
 //     confirmLabel="Cancel booking"
 //     destructive
 //     onConfirm={() => apiFetch(`/flight-bookings/${id}/cancel`, { method: "POST", body: {} })}

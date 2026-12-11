@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/common/page";
 import { serverFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = {
-  title: "Audit Log",
+  title: "Audit log",
 };
 
 function single(val: string | string[] | undefined): string {
@@ -36,7 +36,7 @@ export default async function AdminAuditLogPage({
     return (
       <>
         <PageHeader
-          title="Audit Log"
+          title="Audit log"
           description="Track administrative actions across accounts, providers, and content moderation."
         />
         <ErrorState title="Could not load audit log" error={err} />
@@ -47,7 +47,7 @@ export default async function AdminAuditLogPage({
   return (
     <>
       <PageHeader
-        title="Audit Log"
+        title="Audit log"
         description="Track administrative actions across accounts, providers, and content moderation."
       />
       <AdminAuditLogView

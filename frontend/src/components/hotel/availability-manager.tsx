@@ -65,8 +65,12 @@ interface AvailabilityManagerProps {
   hotelId: string;
 }
 
+const RANGE_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// Range dates are UTC midnights: show them in UTC so the day never shifts ("16 Dec 2026").
 function dateOnly(value: string): string {
-  return value.slice(0, 10);
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value.slice(0, 10) : RANGE_DATE.format(date);
 }
 
 function getErrorMessage(error: unknown): string {

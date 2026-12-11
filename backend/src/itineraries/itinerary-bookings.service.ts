@@ -117,7 +117,7 @@ export class ItineraryBookingsService {
     let reference: string;
     let title: string;
     let amount: number;
-    let currency = 'USD';
+    let currency = 'EGP';
 
     if (dto.bookingType === 'flight') {
       const booking = await this.flightBookingModel
@@ -138,7 +138,7 @@ export class ItineraryBookingsService {
         ? `${firstSeg.airlineName} ${firstSeg.flightNumber} (${firstSeg.departureAirport} → ${firstSeg.arrivalAirport})`
         : `Flight ${booking.bookingReference}`;
       amount = Number(booking.totalAmount);
-      currency = (booking.currency || 'USD').toUpperCase();
+      currency = (booking.currency || 'EGP').toUpperCase();
     } else {
       const booking = await this.hotelBookingModel
         .findOne({
@@ -161,7 +161,7 @@ export class ItineraryBookingsService {
         ? `${hotel.name} (${booking.nights} ${booking.nights === 1 ? 'night' : 'nights'})`
         : `Hotel reservation (${booking.nights} ${booking.nights === 1 ? 'night' : 'nights'})`;
       amount = Number(booking.totalPrice);
-      currency = 'USD';
+      currency = 'EGP';
     }
 
     const created = await this.linkModel.create({

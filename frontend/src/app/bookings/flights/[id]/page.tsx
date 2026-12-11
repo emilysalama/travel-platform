@@ -38,7 +38,7 @@ import { ApiError } from "@/lib/api/shared";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Flight Booking Details",
+  title: "Flight booking details",
 };
 
 async function loadCancellationPreview(booking: FlightBookingResponse) {

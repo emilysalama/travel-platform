@@ -1,9 +1,9 @@
-export const PLATFORM_CURRENCY = "USD";
+export const PLATFORM_CURRENCY = "EGP";
 
 export function formatMoney(amount: number, currency = PLATFORM_CURRENCY): string {
   const safeCurrency = (currency || PLATFORM_CURRENCY).toUpperCase();
   try {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-GB", {
       style: "currency",
       currency: safeCurrency,
       minimumFractionDigits: 2,

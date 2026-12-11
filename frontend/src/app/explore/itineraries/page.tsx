@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { publicFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = {
-  title: "Explore Itineraries",
+  title: "Explore itineraries",
   description: "Search and browse public day-by-day travel itineraries shared by travelers.",
 };
 
@@ -45,7 +45,7 @@ export default async function ExploreItinerariesPage({
     return (
       <PageContainer>
         <PageHeader
-          title="Explore Itineraries"
+          title="Explore itineraries"
           description="Browse public trip plans and clone them into your own itinerary."
         />
         <PublicItinerariesFilters initialQ={q} initialCountry={country} />
@@ -57,7 +57,7 @@ export default async function ExploreItinerariesPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Explore Itineraries"
+        title="Explore itineraries"
         description="Browse public trip plans and clone them into your own itinerary."
       />
 
