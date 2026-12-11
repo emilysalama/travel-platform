@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { VerifyEmailClient } from "@/components/auth/verify-email-client";
 
-export const metadata: Metadata = { title: "Verify email" };
+export const metadata: Metadata = { title: "Verify email", robots: { index: false, follow: false } };
 
 export default function VerifyEmailPage() {
   return (
