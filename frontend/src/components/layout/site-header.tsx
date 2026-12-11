@@ -85,7 +85,7 @@ export function SiteHeader() {
           </SheetContent>
         </Sheet>
 
-        <Link href="/" className="flex items-center gap-2 font-heading text-lg font-semibold">
+        <Link href="/" className="flex shrink-0 items-center gap-2 font-heading text-lg font-semibold whitespace-nowrap">
           <PlaneTakeoffIcon className="size-5 text-primary" />
           <span>Travel Platform</span>
         </Link>
@@ -136,7 +136,7 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="max-[399px]:hidden">
                 <Link href={loginHref}>Log in</Link>
               </Button>
               <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />

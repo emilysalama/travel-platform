@@ -236,7 +236,7 @@ export function LinkedBookingsEditor({
           key: `hotel:${id}`,
           bookingType: "hotel" as const,
           bookingId: id,
-          label: `Hotel · ${name} (${b.reference ?? id.slice(-6)} · ${formatMoney(b.totalPrice, "USD")})`,
+          label: `Hotel · ${name} (${b.reference ?? id.slice(-6)} · ${formatMoney(b.totalPrice, "EGP")})`,
         };
       }),
   ];

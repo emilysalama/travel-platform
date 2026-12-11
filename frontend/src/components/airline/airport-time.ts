@@ -117,6 +117,17 @@ export function airportLocalToUtc(local: string, timeZone: string): string {
   return new Date(matches[0]).toISOString();
 }
 
+const STAMP = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/;
+const STAMP_DATE = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Backend local-time text "2026-12-27 01:28" -> "27 Dec 2026, 01:28" (already in the airport's zone). */
+export function formatLocalStamp(value: string): string {
+  const m = STAMP.exec(value);
+  if (!m) return value;
+  const [, y, mo, d, h, mi] = m;
+  return `${STAMP_DATE.format(new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))))}, ${h}:${mi}`;
+}
+
 /** Flight duration between two UTC instants, e.g. "5h 30m". */
 export function formatFlightDuration(departureUtc: UtcInput, arrivalUtc: UtcInput): string {
   const minutes = Math.max(0, Math.round((toDate(arrivalUtc).getTime() - toDate(departureUtc).getTime()) / 60_000));

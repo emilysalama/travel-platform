@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { serverFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = {
-  title: "Booking Confirmation",
+  title: "Booking confirmation",
 };
 
 function single(val: string | string[] | undefined): string | undefined {
@@ -37,7 +37,7 @@ export default async function CheckoutSuccessPage({
   if ((rawType !== "flight" && rawType !== "hotel") || !bookingId) {
     return (
       <PageContainer>
-        <PageHeader title="Booking Confirmation" />
+        <PageHeader title="Booking confirmation" />
         <ErrorState
           title="Missing booking details"
           error={new Error("Open your booking from My Bookings to see its confirmation.")}
@@ -75,7 +75,7 @@ export default async function CheckoutSuccessPage({
   } catch (err) {
     return (
       <PageContainer>
-        <PageHeader title="Booking Confirmation" />
+        <PageHeader title="Booking confirmation" />
         <ErrorState title="Could not load booking" error={err} />
       </PageContainer>
     );
@@ -90,7 +90,7 @@ export default async function CheckoutSuccessPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Booking Confirmation"
+        title="Booking confirmation"
         description={
           status === "Confirmed"
             ? "Your payment has been verified and your booking is confirmed."

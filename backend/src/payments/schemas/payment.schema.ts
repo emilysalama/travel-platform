@@ -22,7 +22,7 @@ export class Payment {
   @Prop({ required: true, min: 0 })
   amount: number;
 
-  @Prop({ required: true, default: 'USD', uppercase: true, trim: true })
+  @Prop({ required: true, default: 'EGP', uppercase: true, trim: true })
   currency: string;
 
   // e.g. 'requires_payment_method' | 'processing' | 'succeeded' | 'failed' | 'canceled'

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/common/page";
 import { serverFetch } from "@/lib/api/server";
 
 export const metadata: Metadata = {
-  title: "All Bookings",
+  title: "All bookings",
 };
 
 function single(val: string | string[] | undefined): string {
@@ -40,7 +40,7 @@ export default async function AdminBookingsPage({
     return (
       <>
         <PageHeader
-          title="All Bookings"
+          title="All bookings"
           description="Read-only inspection of all platform flight and hotel bookings."
         />
         <ErrorState title="Could not load bookings" error={err} />
@@ -51,7 +51,7 @@ export default async function AdminBookingsPage({
   return (
     <>
       <PageHeader
-        title="All Bookings"
+        title="All bookings"
         description="Read-only inspection of all platform flight and hotel bookings."
       />
       <AdminBookingsView

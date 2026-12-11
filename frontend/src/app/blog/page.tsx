@@ -33,7 +33,7 @@ type BlogPage = {
   meta: { page: number; total: number; totalPages: number };
 };
 
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 function first(value: SearchParams[string]) {
   return Array.isArray(value) ? value[0] : value;

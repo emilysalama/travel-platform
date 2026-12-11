@@ -1,5 +1,5 @@
-export const money = (n: number, currency = "USD") =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n);
+export const money = (n: number, currency = "EGP") =>
+  new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(n);
 
 // Whole nights between two YYYY-MM-DD dates
 export function nightsBetween(checkIn: string, checkOut: string): number {

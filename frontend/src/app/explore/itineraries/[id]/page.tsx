@@ -40,7 +40,7 @@ export async function generateMetadata({
       description: `Public travel itinerary covering ${itinerary.countries.join(", ")} by ${itinerary.author.name}.`,
     };
   } catch {
-    return { title: "Public Itinerary" };
+    return { title: "Public itinerary" };
   }
 }
 
@@ -62,7 +62,7 @@ export default async function PublicItineraryDetailPage({
     }
     return (
       <PageContainer>
-        <PageHeader title="Public Itinerary" />
+        <PageHeader title="Public itinerary" />
         <ErrorState title="Could not load itinerary" error={err} />
       </PageContainer>
     );
