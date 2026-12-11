@@ -96,6 +96,39 @@ describe('FlightsService.createFlight (FLT-03)', () => {
     expect(created._id).toBe('flight-1');
   });
 
+  it('copies the airline baggage and cancellation policies onto the new flight (FLT-08, FLT-09)', async () => {
+    airlineModel.findById.mockReturnValue(
+      query({
+        _id: airlineId,
+        name: 'Cairo Air',
+        extraBagPrice: 200,
+        maxExtraBagsPerPassenger: 2,
+        cancellationPolicy: [
+          { daysBeforeDeparture: 7, refundPercentage: 100 },
+          { daysBeforeDeparture: 3, refundPercentage: 50 },
+        ],
+      }),
+    );
+    await service.createFlight(dto, user);
+    expect(flightModel.create.mock.calls[0][0]).toMatchObject({
+      extraBagPrice: 200,
+      maxExtraBagsPerPassenger: 2,
+      cancellationPolicy: [
+        { daysBeforeDeparture: 7, refundPercentage: 100 },
+        { daysBeforeDeparture: 3, refundPercentage: 50 },
+      ],
+    });
+  });
+
+  it('starts a flight with no extra bags and no tiers when the airline has no policy yet', async () => {
+    await service.createFlight(dto, user);
+    expect(flightModel.create.mock.calls[0][0]).toMatchObject({
+      extraBagPrice: 0,
+      maxExtraBagsPerPassenger: 0,
+      cancellationPolicy: [],
+    });
+  });
+
   it('rejects identical airports', async () => {
     await expect(
       service.createFlight(

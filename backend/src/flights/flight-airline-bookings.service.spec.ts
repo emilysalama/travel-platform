@@ -88,7 +88,9 @@ describe('FlightAirlineBookingsService (FLT-29)', () => {
     });
     expect(bookingModel.find).toHaveBeenCalledWith({
       'segments.flightId': flightId,
-      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED] },
+      status: {
+        $in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.CANCELLED],
+      },
     });
   });
 

@@ -39,4 +39,17 @@ describe('AirlinesController authorization metadata', () => {
     )?.value as object;
     expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).toBe(true);
   });
+
+  it.each(['setBaggagePolicy', 'setCancellationPolicy'])(
+    'restricts %s to airline moderators',
+    (name) => {
+      const handler = Object.getOwnPropertyDescriptor(
+        AirlinesController.prototype,
+        name,
+      )?.value as object;
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        Role.AIRLINE_MODERATOR,
+      ]);
+    },
+  );
 });

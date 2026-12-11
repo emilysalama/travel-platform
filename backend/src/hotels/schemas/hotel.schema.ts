@@ -18,6 +18,13 @@ export class Hotel {
   @Prop({ required: true, trim: true })
   country!: string;
 
+  // GEN-12: official reference IDs of the city and country above.
+  @Prop({ trim: true, lowercase: true, index: true })
+  cityId?: string;
+
+  @Prop({ trim: true, uppercase: true })
+  countryCode?: string;
+
   @Prop({ default: '' })
   description!: string;
 

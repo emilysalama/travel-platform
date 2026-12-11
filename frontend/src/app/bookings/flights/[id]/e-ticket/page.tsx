@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -91,6 +92,13 @@ export default async function FlightETicketPage({
         description={`Booking reference ${ticket.bookingReference}`}
         actions={
           <>
+            <Button asChild className="print:hidden">
+              {/* FLT-23: the PDF file comes from the backend (attachment download). */}
+              <a href={`/api/flight-bookings/${id}/e-ticket/pdf`} download>
+                <Download className="mr-2 size-4" aria-hidden />
+                Download PDF
+              </a>
+            </Button>
             <ETicketPrintButton />
             <Button asChild variant="outline" className="print:hidden">
               <Link href={`/bookings/flights/${id}`}>
@@ -187,8 +195,8 @@ export default async function FlightETicketPage({
           </div>
 
           <p className="text-xs text-muted-foreground print:hidden">
-            Tip: use <strong>Print / Save as PDF</strong> to download or print this
-            e-ticket.
+            Use <strong>Download PDF</strong> for the ticket file, or{" "}
+            <strong>Print</strong> to print this page.
           </p>
         </CardContent>
       </Card>

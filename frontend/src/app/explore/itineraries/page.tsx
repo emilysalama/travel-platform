@@ -96,6 +96,7 @@ export default async function ExploreItinerariesPage({
                   title: item.title,
                   countries: item.countries,
                   startDate: item.startDate,
+                  dayCount: item.dayCount,
                   author: { id: item.author._id, name: item.author.name },
                   clonedFromTitle: item.clonedFrom?.title,
                 }}

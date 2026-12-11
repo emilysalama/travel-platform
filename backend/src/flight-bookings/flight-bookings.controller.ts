@@ -6,10 +6,12 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiOperation,
+  ApiProduces,
   ApiQuery,
   ApiResponse,
   ApiTags,
@@ -141,21 +143,40 @@ export class FlightBookingsController {
 
   @Get(':id/e-ticket')
   @ApiOperation({
-    summary: 'Download flight e-ticket',
+    summary: 'Get flight e-ticket data (FLT-23)',
     description:
-      'Retrieve confirmed booking e-ticket data / PDF representation (FLT-23).',
+      'E-ticket data of a Confirmed or Completed booking (FLT-23). The PDF file is at GET /api/flight-bookings/:id/e-ticket/pdf.',
   })
   @ApiResponse({
     status: 200,
     description: 'E-ticket data and ticket number',
   })
-  @ApiResponse({ status: 400, description: 'E-ticket only available for Confirmed bookings' })
+  @ApiResponse({ status: 400, description: 'E-ticket only available for Confirmed or Completed bookings' })
   @ApiResponse({ status: 404, description: 'Booking not found' })
   async getETicket(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
   ) {
     return this.flightBookingsService.getETicket(id, user);
+  }
+
+  @Get(':id/e-ticket/pdf')
+  @ApiOperation({
+    summary: 'Download the e-ticket as a PDF file (FLT-23)',
+    description:
+      'Confirmed or Completed bookings of the logged-in user. Flight times are in each airport\'s local time zone (GEN-06).',
+  })
+  @ApiProduces('application/pdf')
+  @ApiResponse({ status: 200, description: 'PDF file (attachment)' })
+  @ApiResponse({ status: 400, description: 'E-ticket only available for Confirmed or Completed bookings' })
+  @ApiResponse({ status: 404, description: 'Booking not found' })
+  async getETicketPdf(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    const { filename, pdf } = await this.flightBookingsService.getETicketPdf(id, user);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${filename}"`,
+      length: pdf.length,
+    });
   }
 
   @Get(':id/change-options')
