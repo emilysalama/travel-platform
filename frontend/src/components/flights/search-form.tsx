@@ -284,7 +284,7 @@ export function FlightSearchForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="min-price">Min price ($)</Label>
+              <Label htmlFor="min-price">Min price (EGP)</Label>
               <Input
                 id="min-price"
                 type="number"
@@ -296,7 +296,7 @@ export function FlightSearchForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="max-price">Max price ($)</Label>
+              <Label htmlFor="max-price">Max price (EGP)</Label>
               <Input
                 id="max-price"
                 type="number"

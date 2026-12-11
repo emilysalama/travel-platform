@@ -8,3 +8,5 @@ coverage/
 !.env.example
 .DS_Store
 .vscode/
+backend/eval-sheet*.md
+backend/eval-files/
