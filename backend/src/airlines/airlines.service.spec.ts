@@ -9,6 +9,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProviderType, Role } from '../common/enums';
 import type { AuthUser } from '../auth/auth-user.interface';
 import { ImageUploadContext } from '../uploads/uploads.constants';
+import { Types } from 'mongoose';
+import { FlightStatus } from '../common/enums';
+import { Flight } from '../flights/schemas/flight.schema';
 import { Airline } from './schemas/airline.schema';
 import { AirlinesService } from './airlines.service';
 import { UploadsService } from '../uploads/uploads.service';
@@ -19,6 +22,8 @@ type AirlineRecord = {
   code: string;
   logo?: string;
   isActive?: boolean;
+  extraBagPrice?: number;
+  maxExtraBagsPerPassenger?: number;
 };
 
 type TestQuery<T> = {
@@ -50,6 +55,12 @@ type AirlineModelMock = {
 describe('AirlinesService', () => {
   let service: AirlinesService;
   let airlineModel: AirlineModelMock;
+  let flightModel: {
+    updateMany: jest.Mock<
+      { exec: jest.Mock<Promise<unknown>, []> },
+      [Record<string, unknown>, Record<string, unknown>]
+    >;
+  };
   let uploadsService: {
     saveImages: jest.Mock<
       Promise<{ files: Array<{ filename: string; url: string }> }>,
@@ -81,6 +92,17 @@ describe('AirlinesService', () => {
       >(),
     };
 
+    flightModel = {
+      updateMany: jest
+        .fn<
+          { exec: jest.Mock<Promise<unknown>, []> },
+          [Record<string, unknown>, Record<string, unknown>]
+        >()
+        .mockReturnValue({
+          exec: jest.fn<Promise<unknown>, []>().mockResolvedValue({}),
+        }),
+    };
+
     uploadsService = {
       saveImages: jest
         .fn<
@@ -97,6 +119,7 @@ describe('AirlinesService', () => {
       providers: [
         AirlinesService,
         { provide: getModelToken(Airline.name), useValue: airlineModel },
+        { provide: getModelToken(Flight.name), useValue: flightModel },
         { provide: UploadsService, useValue: uploadsService },
       ],
     }).compile();
@@ -140,9 +163,14 @@ describe('AirlinesService', () => {
       name: 'Cairo Air',
       code: 'CA',
       logo: '/api/uploads/images/logo.png',
+      extraBagPrice: 0,
+      maxExtraBagsPerPassenger: 0,
+      cancellationPolicy: [],
     });
     expect(airlineModel.findById).toHaveBeenCalledWith(objectId);
-    expect(query.select).toHaveBeenCalledWith('name code logo');
+    expect(query.select).toHaveBeenCalledWith(
+      'name code logo extraBagPrice maxExtraBagsPerPassenger cancellationPolicy',
+    );
   });
 
   it('rejects an invalid ID and reports a missing airline', async () => {
@@ -237,5 +265,128 @@ describe('AirlinesService', () => {
     await expect(service.updateMyAirline(moderator, {})).rejects.toThrow(
       BadRequestException,
     );
+  });
+
+  describe('airline-level policies (FLT-08, FLT-09)', () => {
+    const airlineId = new Types.ObjectId().toString();
+    const owner: AuthUser = { ...moderator, providerId: airlineId };
+
+    it('saves the baggage policy on the airline and copies it to its future Scheduled flights', async () => {
+      airlineModel.findByIdAndUpdate.mockReturnValue(
+        createQuery<AirlineRecord | null>({
+          _id: airlineId,
+          name: 'Cairo Air',
+          code: 'CA',
+          extraBagPrice: 200,
+          maxExtraBagsPerPassenger: 2,
+        }),
+      );
+
+      const result = await service.setBaggagePolicy(
+        airlineId,
+        { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+        owner,
+      );
+
+      expect(result).toMatchObject({
+        id: airlineId,
+        extraBagPrice: 200,
+        maxExtraBagsPerPassenger: 2,
+        cancellationPolicy: [],
+      });
+      const [, update] = airlineModel.findByIdAndUpdate.mock.calls[0];
+      expect(update).toEqual({
+        $set: { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+      });
+      const [filter, flightUpdate] = flightModel.updateMany.mock.calls[0];
+      expect(String(filter.airlineId)).toBe(airlineId);
+      expect(filter.status).toBe(FlightStatus.SCHEDULED);
+      expect(filter.departureTimeUtc).toEqual({ $gt: expect.any(Date) });
+      expect(flightUpdate).toEqual({
+        $set: { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+      });
+    });
+
+    it('saves cancellation tiers highest threshold first and copies them to flights', async () => {
+      airlineModel.findByIdAndUpdate.mockReturnValue(
+        createQuery<AirlineRecord | null>({
+          _id: airlineId,
+          name: 'Cairo Air',
+          code: 'CA',
+        }),
+      );
+      const tiers = [
+        { daysBeforeDeparture: 1, refundPercentage: 20 },
+        { daysBeforeDeparture: 7, refundPercentage: 100 },
+        { daysBeforeDeparture: 3, refundPercentage: 50 },
+      ];
+
+      await service.setCancellationPolicy(
+        airlineId,
+        { cancellationPolicy: tiers },
+        owner,
+      );
+
+      const expected = {
+        $set: {
+          cancellationPolicy: [
+            { daysBeforeDeparture: 7, refundPercentage: 100 },
+            { daysBeforeDeparture: 3, refundPercentage: 50 },
+            { daysBeforeDeparture: 1, refundPercentage: 20 },
+          ],
+        },
+      };
+      expect(airlineModel.findByIdAndUpdate.mock.calls[0][1]).toEqual(expected);
+      expect(flightModel.updateMany.mock.calls[0][1]).toEqual(expected);
+    });
+
+    it('rejects duplicate thresholds before writing', async () => {
+      await expect(
+        service.setCancellationPolicy(
+          airlineId,
+          {
+            cancellationPolicy: [
+              { daysBeforeDeparture: 3, refundPercentage: 50 },
+              { daysBeforeDeparture: 3, refundPercentage: 20 },
+            ],
+          },
+          owner,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(airlineModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(flightModel.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects the moderator of another airline and invalid IDs', async () => {
+      await expect(
+        service.setBaggagePolicy(
+          new Types.ObjectId().toString(),
+          { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+          owner,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.setBaggagePolicy(
+          'invalid',
+          { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+          owner,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(airlineModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('reports a missing airline without touching flights', async () => {
+      airlineModel.findByIdAndUpdate.mockReturnValue(
+        createQuery<AirlineRecord | null>(null),
+      );
+      await expect(
+        service.setBaggagePolicy(
+          airlineId,
+          { extraBagPrice: 200, maxExtraBagsPerPassenger: 2 },
+          owner,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(flightModel.updateMany).not.toHaveBeenCalled();
+    });
   });
 });

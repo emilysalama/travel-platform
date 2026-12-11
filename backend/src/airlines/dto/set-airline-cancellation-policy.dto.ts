@@ -27,7 +27,7 @@ export class CancellationTierInputDto {
   refundPercentage: number;
 }
 
-export class SetFlightCancellationPolicyDto {
+export class SetAirlineCancellationPolicyDto {
   @ApiProperty({
     type: [CancellationTierInputDto],
     example: [

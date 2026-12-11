@@ -584,6 +584,10 @@ describe('FlightBookingsService', () => {
         }),
       });
 
+      mockModel.updateMany = jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
+      });
+
       await service.getUserBookings('507f1f77bcf86cd799439011', 'cancelled');
 
       expect(mockModel.find).toHaveBeenCalledWith(
@@ -591,6 +595,28 @@ describe('FlightBookingsService', () => {
           status: { $in: [BookingStatus.CANCELLED, BookingStatus.EXPIRED] },
         }),
       );
+    });
+
+    it('completes the user\'s finished trips first and groups by the outbound departure (GEN-11)', async () => {
+      mockModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+      });
+      mockModel.updateMany = jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+      });
+
+      await service.getUserBookings('507f1f77bcf86cd799439011', 'upcoming');
+
+      const [filter, update] = mockModel.updateMany.mock.calls[0];
+      expect(filter).toMatchObject({
+        status: BookingStatus.CONFIRMED,
+        segments: { $not: { $elemMatch: { arrivalTime: { $gt: expect.any(Date) } } } },
+      });
+      expect(String(filter.user)).toBe('507f1f77bcf86cd799439011');
+      expect(update).toEqual({ $set: { status: BookingStatus.COMPLETED } });
+      expect(mockModel.find.mock.calls[0][0]['segments.0.departureTime']).toEqual({
+        $gte: expect.any(Date),
+      });
     });
   });
 });

@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { paginate } from '../common/utils/paginate';
+import { ReferenceService } from '../reference/reference.service';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { Activity } from './schemas/activity.schema';
@@ -19,7 +20,17 @@ export class ItinerariesService {
     @InjectModel(Activity.name) private readonly activityModel: Model<Activity>,
     @InjectModel(BudgetEntry.name) private readonly budgetModel: Model<BudgetEntry>,
     @InjectModel(TransportCost.name) private readonly transportModel: Model<TransportCost>,
+    @Optional() private readonly reference?: ReferenceService,
   ) {}
+
+  /** ITN-01: countries come from the official list; stored with the official spelling. */
+  private async officialCountries(countries: string[]) {
+    if (!this.reference) return countries;
+    const official = await Promise.all(
+      countries.map((c) => this.reference!.requireCountry(c, 'countries')),
+    );
+    return official.map((c) => c.name);
+  }
 
   /**
    * Shared owner-only helper: reuse in days, activities, budgets, etc.
@@ -36,17 +47,38 @@ export class ItinerariesService {
   async create(userId: string, dto: CreateItineraryDto) {
     const itinerary = await this.itineraryModel.create({
       ...dto,
+      ...(dto.countries ? { countries: await this.officialCountries(dto.countries) } : {}),
       startDate: new Date(dto.startDate),
       owner: new Types.ObjectId(userId),
     });
     return toItineraryView(itinerary);
   }
 
+  /** ITN-03: my itineraries, most recently updated first, with their number of days. */
   async findMine(userId: string, page: number) {
     const result = await paginate(this.itineraryModel, { owner: new Types.ObjectId(userId) }, page, {
-      sort: { createdAt: -1 },
+      sort: { updatedAt: -1, _id: -1 },
     });
-    return { ...result, data: result.data.map(toItineraryView) };
+    const ids = result.data.map((i: any) => i._id);
+    const counts = await this.dayModel.aggregate<{ _id: Types.ObjectId; days: number }>([
+      { $match: { itinerary: { $in: ids } } },
+      { $group: { _id: '$itinerary', days: { $sum: 1 } } },
+    ]);
+    const daysOf = new Map(counts.map((c) => [String(c._id), c.days]));
+    return {
+      ...result,
+      data: result.data.map((i: any) => ({ ...toItineraryView(i), dayCount: daysOf.get(String(i._id)) ?? 0 })),
+    };
+  }
+
+  /**
+   * ITN-03: a change to a day, activity, budget entry or transport cost counts as
+   * an update of the itinerary, so "most recently updated first" stays true.
+   */
+  async touch(itineraryId: unknown) {
+    await this.itineraryModel
+      .updateOne({ _id: itineraryId }, { $set: { updatedAt: new Date() } }, { timestamps: false })
+      .exec();
   }
 
   async findOne(id: string, userId: string, isAdmin = false) {
@@ -65,7 +97,7 @@ export class ItinerariesService {
     if (startDate) itinerary.startDate = new Date(startDate);
 
     // New writes store `countries` only. A legacy single `country` is migrated on save.
-    itinerary.countries = countries ?? countriesOf(itinerary);
+    itinerary.countries = countries ? await this.officialCountries(countries) : countriesOf(itinerary);
     itinerary.set('country', undefined);
 
     await itinerary.save();

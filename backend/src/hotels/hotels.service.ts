@@ -17,6 +17,7 @@ import { HotelPolicy } from './schemas/hotel-policy.schema';
 import { UploadsService, assertCanAttachImages } from '../uploads/uploads.service';
 import { ImageUploadContext } from '../uploads/uploads.constants';
 import { BookingStatus } from '../common/enums';
+import { ReferenceService } from '../reference/reference.service';
 
 import { CreateHotelDto } from './dto/create-hotel.dto';
 import { UpdateHotelDto } from './dto/update-hotel.dto';
@@ -53,7 +54,32 @@ export class HotelsService {
     @Optional()
     @Inject(HOTEL_RESERVATION_READER)
     private readonly reservationReader?: HotelReservationReader,
+
+    @Optional()
+    private readonly reference?: ReferenceService,
   ) {}
+
+  /**
+   * HTL-01 / GEN-12: country and city come from the official lists (city within
+   * that country) and are stored with their official spelling.
+   */
+  private async officialLocation(
+    country: string | undefined,
+    city: string | undefined,
+    current?: { country?: string; city?: string },
+  ): Promise<{ country?: string; city?: string; cityId?: string; countryCode?: string }> {
+    if (!this.reference || (country === undefined && city === undefined)) return {};
+    const countryName = country ?? current?.country ?? '';
+    const cityName = city ?? current?.city ?? '';
+    const officialCountry = await this.reference.requireCountry(countryName, 'country');
+    const officialCity = await this.reference.requireCity(cityName, 'city', officialCountry.code);
+    return {
+      country: officialCountry.name,
+      city: officialCity.name,
+      cityId: officialCity.cityId,
+      countryCode: officialCountry.code,
+    };
+  }
 
   // ==========================================
   // SHARED HELPERS
@@ -222,8 +248,10 @@ export class HotelsService {
 
   async createHotel(dto: CreateHotelDto) {
     await this.validatePhotos(dto.photos);
+    const location = await this.officialLocation(dto.country, dto.city);
     const hotel = new this.hotelModel({
       ...dto,
+      ...location,
       isActive: true,
     });
 
@@ -236,11 +264,17 @@ export class HotelsService {
   ) {
     this.validateId(hotelId);
     await this.validatePhotos(dto.photos);
+    let location: Awaited<ReturnType<HotelsService['officialLocation']>> = {};
+    if (dto.country !== undefined || dto.city !== undefined) {
+      const current = await this.hotelModel.findById(hotelId).select('country city').lean().exec();
+      if (!current) throw new NotFoundException('Hotel not found');
+      location = await this.officialLocation(dto.country, dto.city, current);
+    }
 
     const updatedHotel = await this.hotelModel
       .findByIdAndUpdate(
         hotelId,
-        { $set: dto },
+        { $set: { ...dto, ...location } },
         {
           new: true,
           runValidators: true,
@@ -681,6 +715,103 @@ export class HotelsService {
   // ==========================================
   // VIEW HOTEL AVAILABILITY — HTL-08
   // ==========================================
+
+  /**
+   * HTL-08: each room's status for a date range (end exclusive), day by day,
+   * merged into periods: Available, Booked (with the reservation reference),
+   * Blocked, or Not available (no bookable range). Includes inactive rooms.
+   */
+  async getRoomStatus(hotelId: string, start: string, end: string) {
+    await this.getHotelById(hotelId);
+    const startDate = this.parseDate(start);
+    const endDate = this.parseDate(end);
+    this.validateDateRange(startDate, endDate);
+    const DAY = 24 * 60 * 60 * 1000;
+    const dayCount = Math.round((endDate.getTime() - startDate.getTime()) / DAY);
+    if (dayCount > 366) {
+      throw new BadRequestException('Choose a date range of at most 366 days');
+    }
+
+    const rooms = await this.roomModel
+      .find({ hotelId: new Types.ObjectId(hotelId) })
+      .sort({ name: 1 })
+      .lean()
+      .exec();
+    const [ranges, booked] = await Promise.all([
+      this.availabilityModel
+        .find({
+          roomId: { $in: rooms.map((r) => r._id) },
+          startDate: { $lt: endDate },
+          endDate: { $gt: startDate },
+        })
+        .lean()
+        .exec(),
+      this.getReservationReader().findBookedRooms(hotelId, startDate, endDate),
+    ]);
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+    return {
+      start,
+      end,
+      rooms: rooms.map((room) => {
+        const roomId = String(room._id);
+        const roomRanges = ranges.filter((r) => String(r.roomId) === roomId);
+        const roomBookings = booked.filter((b) => b.roomId === roomId);
+        type Period = {
+          from: string;
+          to: string;
+          status: 'Available' | 'Booked' | 'Blocked' | 'Not available';
+          reference?: string;
+          reservationStatus?: BookingStatus;
+        };
+        const periods: Period[] = [];
+        for (let i = 0; i < dayCount; i++) {
+          const day = new Date(startDate.getTime() + i * DAY);
+          const next = new Date(day.getTime() + DAY);
+          const covers = (from: Date, to: Date) =>
+            new Date(from) <= day && new Date(to) > day;
+          const booking = roomBookings.find((b) => covers(b.checkIn, b.checkOut));
+          const range = (status: string) =>
+            roomRanges.some((r) => r.status === status && covers(r.startDate, r.endDate));
+          const current: Period = booking
+            ? {
+                from: iso(day),
+                to: iso(next),
+                status: 'Booked',
+                ...(booking.reference ? { reference: booking.reference } : {}),
+                reservationStatus: booking.status,
+              }
+            : {
+                from: iso(day),
+                to: iso(next),
+                status: range('Blocked')
+                  ? 'Blocked'
+                  : range('Available')
+                    ? 'Available'
+                    : 'Not available',
+              };
+          const last = periods[periods.length - 1];
+          if (
+            last &&
+            last.status === current.status &&
+            last.reference === current.reference &&
+            last.reservationStatus === current.reservationStatus
+          ) {
+            last.to = current.to;
+          } else {
+            periods.push(current);
+          }
+        }
+        return {
+          roomId,
+          roomName: room.name,
+          type: room.type,
+          isActive: room.isActive,
+          periods,
+        };
+      }),
+    };
+  }
 
   async getHotelAvailability(
     hotelId: string,
