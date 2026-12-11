@@ -19,7 +19,9 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:admin": "ts-node src/scripts/seed-admin.ts",
-    "seed:reference": "ts-node src/scripts/seed-reference.ts"
+    "seed:reference": "ts-node src/scripts/seed-reference.ts",
+    "seed:eval": "ts-node src/scripts/seed-eval.ts",
+    "seed:eval:reapply": "ts-node src/scripts/seed-eval-reapply.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
