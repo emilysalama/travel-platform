@@ -7,7 +7,7 @@ import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { ROLE_HOME } from "@/lib/auth/routes";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata: Metadata = { title: "Change password" };
+export const metadata: Metadata = { title: "Change password", robots: { index: false, follow: false } };
 
 export default async function ChangePasswordPage() {
   const user = await requireUser();

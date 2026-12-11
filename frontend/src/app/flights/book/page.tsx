@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Book flight",
+  robots: { index: false, follow: false },
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
