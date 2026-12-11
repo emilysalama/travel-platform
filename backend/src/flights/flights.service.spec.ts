@@ -113,14 +113,21 @@ describe('FlightsService', () => {
         }),
       }));
 
+      const departureTimeUtc = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      departureTimeUtc.setUTCHours(10, 0, 0, 0);
+      const arrivalTimeUtc = new Date(
+        departureTimeUtc.getTime() + 5 * 60 * 60 * 1000,
+      );
+      const departureDate = departureTimeUtc.toISOString().slice(0, 10);
+
       const sampleFlight = {
         _id: '672fd3456789abcd12345678',
         flightNumber: 'MS 777',
         airlineName: 'EgyptAir',
         departureAirport: 'CAI',
         arrivalAirport: 'LHR',
-        departureTimeUtc: new Date('2026-12-01T10:00:00Z'),
-        arrivalTimeUtc: new Date('2026-12-01T15:00:00Z'),
+        departureTimeUtc,
+        arrivalTimeUtc,
         status: FlightStatus.SCHEDULED,
         cabins: [
           {
@@ -144,7 +151,7 @@ describe('FlightsService', () => {
       const query: SearchFlightsDto = {
         departureAirport: 'CAI',
         arrivalAirport: 'LHR',
-        departureDate: '2026-12-01',
+        departureDate,
         adults: 2,
         children: 0,
         infants: 0,

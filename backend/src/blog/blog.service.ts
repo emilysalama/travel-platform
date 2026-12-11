@@ -6,6 +6,7 @@ import { AccountStatus } from '../common/enums';
 import { UsersService } from '../users/users.service';
 import { publicUserName } from '../users/user-display';
 import { Itinerary } from '../itineraries/schemas/itinerary.schema';
+import { toItineraryView } from '../itineraries/utils/itinerary-view';
 import { PAGE_SIZE } from '../common/constants';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { buildPage, paginate } from '../common/utils/paginate';
@@ -29,6 +30,20 @@ export class BlogService {
     private readonly usersService: UsersService,
   ) {}
 
+  private async assertOwnedItinerary(authorId: Types.ObjectId, itineraryId: string): Promise<Types.ObjectId> {
+    if (!Types.ObjectId.isValid(itineraryId)) {
+      throw new BadRequestException('Invalid itineraryId');
+    }
+    const found = await this.itineraryModel
+      .findOne({ _id: new Types.ObjectId(itineraryId), owner: authorId })
+      .select('_id')
+      .lean();
+    if (!found) {
+      throw new NotFoundException('Itinerary not found');
+    }
+    return new Types.ObjectId(itineraryId);
+  }
+
   async createPost(authorId: Types.ObjectId, dto: CreateBlogPostDto): Promise<BlogPostDocument> {
     const title = dto.title.trim();
     const body = dto.body.trim();
@@ -37,11 +52,15 @@ export class BlogService {
     if (dto.images?.length) {
       this.assertUniqueImages(dto.images);
       assertCanAttachImages(ImageUploadContext.POST, 0, dto.images.length);
-      this.assertStoredImages(dto.images);
+      await this.assertStoredImages(dto.images);
     }
     if ((dto.tags?.length ?? 0) > 5 || dto.tags?.some((tag) => tag.length > 30)) {
       throw new BadRequestException('A post can have at most 5 tags, each 30 characters or fewer');
     }
+
+    const itineraryObjectId = dto.itineraryId
+      ? await this.assertOwnedItinerary(authorId, dto.itineraryId)
+      : undefined;
 
     return this.blogPostModel.create({
       author: authorId,
@@ -50,6 +69,7 @@ export class BlogService {
       status: dto.status ?? BlogPostStatus.DRAFT,
       tags: dto.tags?.map((tag) => tag.trim()) ?? [],
       images: dto.images ?? [],
+      ...(itineraryObjectId ? { itineraryId: itineraryObjectId } : {}),
     });
   }
 
@@ -196,10 +216,41 @@ export class BlogService {
       .exec();
 
     const { likes = [], ...publicPost } = post.toObject();
+
+    let attachedItinerary: {
+      id: string;
+      title: string;
+      countries: string[];
+      startDate: Date;
+      isPublic: boolean;
+    } | null = null;
+
+    if (publicPost.itineraryId) {
+      const it = await this.itineraryModel
+        .findById(publicPost.itineraryId)
+        .select('title countries country startDate isPublic isHidden owner')
+        .lean();
+      if (it && !it.isHidden) {
+        const isOwner = viewerId && String(it.owner) === String(viewerId);
+        if (it.isPublic || isOwner || isAdmin) {
+          const view = toItineraryView(it);
+          attachedItinerary = {
+            id: String(it._id),
+            title: view.title,
+            countries: view.countries,
+            startDate: view.startDate,
+            isPublic: Boolean(it.isPublic),
+          };
+        }
+      }
+    }
+
     return {
       ...publicPost,
       author: this.publicAuthor(post.author),
+      attachedItinerary,
       likeCount: likes.length,
+      liked: viewerId ? likes.some((id) => String(id) === String(viewerId)) : false,
       comments: comments.map((comment: any) => ({
         ...comment,
         author: this.publicAuthor(comment.author),
@@ -235,7 +286,7 @@ export class BlogService {
       { select: 'title createdAt tags images', sort: { createdAt: -1 } },
     );
     const deactivatedOwnerIds = await this.usersService.deactivatedUserIds();
-    const publicItineraries = await paginate(
+    const itineraryPage = await paginate(
       this.itineraryModel,
       {
         owner: { $eq: author._id, $nin: deactivatedOwnerIds },
@@ -243,8 +294,10 @@ export class BlogService {
         isHidden: { $ne: true },
       },
       query.page,
-      { select: 'title country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },
+      { select: 'title countries country startDate createdAt', sort: { startDate: 1, createdAt: -1 } },
     );
+    // ITN-01: always `countries`, also for itineraries saved with the legacy single `country`
+    const publicItineraries = { ...itineraryPage, data: itineraryPage.data.map(toItineraryView) };
 
     return {
       author: { id: author._id, name: author.name, joinedAt: author.createdAt },
@@ -369,6 +422,18 @@ export class BlogService {
     return { deleted: true };
   }
 
+  async getOwnPost(authorId: Types.ObjectId, id: string) {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Post not found');
+
+    const post = await this.blogPostModel
+      .findOne({ _id: id, author: authorId })
+      .select('title body status tags images')
+      .lean()
+      .exec();
+    if (!post) throw new NotFoundException('Post not found');
+    return post;
+  }
+
   async listOwnPosts(authorId: Types.ObjectId, query: PaginationQueryDto) {
     const page = await paginate(
       this.blogPostModel,
@@ -428,7 +493,7 @@ export class BlogService {
       if (newImages.length) {
         assertCanAttachImages(ImageUploadContext.POST, retainedCount, newImages.length);
       }
-      this.assertStoredImages(nextImages);
+      await this.assertStoredImages(nextImages);
     }
 
     const update: Record<string, unknown> = {};
@@ -452,6 +517,11 @@ export class BlogService {
     }
     if (dto.images !== undefined) {
       update.images = dto.images;
+    }
+    if (dto.itineraryId !== undefined) {
+      update.itineraryId = dto.itineraryId
+        ? await this.assertOwnedItinerary(authorId, dto.itineraryId)
+        : null;
     }
     if (Object.keys(update).length === 0) throw new BadRequestException('At least one field must be provided');
 
@@ -522,9 +592,9 @@ export class BlogService {
     return { _id: author._id, name: publicUserName(author) };
   }
 
-  private assertStoredImages(images: string[]): void {
+  private async assertStoredImages(images: string[]): Promise<void> {
     for (const imageUrl of images) {
-      this.uploadsService.getImage(this.getImageFilename(imageUrl));
+      await this.uploadsService.getImage(this.getImageFilename(imageUrl));
     }
   }
 

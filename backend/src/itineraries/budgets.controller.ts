@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -17,7 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { AuthUser } from '../auth/auth-user.interface';
-import { CurrentUser } from '../auth/decorators';
+import { CurrentUser, Public } from '../auth/decorators';
 import { BudgetsService } from './budgets.service';
 import { CreateBudgetEntryDto } from './dto/create-budget-entry.dto';
 import { CreateTransportCostDto } from './dto/create-transport-cost.dto';
@@ -44,15 +43,17 @@ export class BudgetsController {
 
   @Get('itineraries/:id/budgets/summary')
   @ApiOperation({
-    summary: 'Get the combined itinerary budget converted to a target currency (ITN-18)',
+    summary: 'Itinerary budget in a target currency, by category, by day and by city group (ITN-14, ITN-09, ITN-18)',
+    description:
+      'Returns total, byCategory {food, accommodation, local_transport, activities, intercity_transport, linked_bookings}, byDay [{dayId, dayNumber, date, city, total, byCategory}], cityGroups [{city, fromDay, toDay, dayCount, subtotal}], unassignedTotal, breakdown per original currency, exchangeRateDate and exchangeRatesFromCache. Activity costs count under activities; intercity transport under its travel day.',
   })
   @ApiQuery({
     name: 'currency',
-    required: true,
+    required: false,
     example: 'EGP',
-    description: 'Three-letter target currency code',
+    description: "Three-letter target currency code. Default: the user's preferred currency, else EGP (ITN-18)",
   })
-  @ApiResponse({ status: 400, description: 'Missing or unsupported currency' })
+  @ApiResponse({ status: 400, description: 'Unsupported currency' })
   @ApiResponse({ status: 502, description: 'Exchange rate provider returned an error' })
   @ApiResponse({ status: 503, description: 'Exchange rate provider is unavailable' })
   async summary(
@@ -60,13 +61,27 @@ export class BudgetsController {
     @Param('id', ParseObjectIdPipe) id: string,
     @Query('currency') currency?: string,
   ) {
-    if (!currency?.trim()) {
-      throw new BadRequestException(
-        'The currency query parameter is required',
-      );
-    }
 
     return this.service.getSummary(id, user.id, currency);
+  }
+
+  @Public()
+  @Get('itineraries/public/:id/budget-summary')
+  @ApiOperation({
+    summary:
+      'Read-only budget of a public itinerary in a target currency (ITN-21, ITN-14, ITN-18)',
+    description:
+      'Same shape as the owner summary (total, byCategory, byDay, cityGroups, breakdown, exchangeRateDate) without linked bookings. Private, hidden or deactivated-owner itineraries answer 404.',
+  })
+  @ApiQuery({ name: 'currency', required: false, example: 'EGP', description: 'Default EGP' })
+  @ApiResponse({ status: 400, description: 'Unsupported currency' })
+  @ApiResponse({ status: 404, description: 'Itinerary not found or not public' })
+  @ApiResponse({ status: 503, description: 'Exchange rate provider is unavailable and nothing is cached' })
+  publicSummary(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Query('currency') currency?: string,
+  ) {
+    return this.service.getPublicSummary(id, currency);
   }
 
   @Post('itineraries/:id/days/:dayId/budgets')

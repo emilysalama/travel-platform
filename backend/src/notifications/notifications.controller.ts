@@ -38,6 +38,14 @@ export class NotificationsController {
     return this.notificationsService.getUnreadCount(this.getRecipientId(user));
   }
 
+  @Patch('read-all')
+  @ApiOperation({ summary: 'Mark all my unread notifications as read (GEN-01)' })
+  @ApiOkResponse({ description: 'Number of notifications marked as read' })
+  @ApiUnauthorizedResponse({ description: 'Authentication is required' })
+  async markAllAsRead(@CurrentUser() user: AuthUser) {
+    return this.notificationsService.markAllAsRead(this.getRecipientId(user));
+  }
+
   @Patch(':id/read')
   @ApiOperation({ summary: 'Mark one of my notifications as read (GEN-01)' })
   @ApiParam({ name: 'id', description: 'Notification ObjectId' })

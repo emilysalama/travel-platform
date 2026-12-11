@@ -19,6 +19,8 @@ import { AuditModule } from './audit/audit.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ReportsModule } from './reports/reports.module';
 import { ReferenceModule } from './reference/reference.module';
+import { FavouritesModule } from './favourites/favourites.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -29,6 +31,7 @@ import { ReferenceModule } from './reference/reference.module';
         uri: config.getOrThrow<string>('MONGODB_URI'),
       }),
     }),
+    MailModule,
     AuthModule,
     UsersModule,
     AdminModule,
@@ -47,6 +50,7 @@ import { ReferenceModule } from './reference/reference.module';
     UploadsModule,
     ReportsModule,
     ReferenceModule,
+    FavouritesModule,
   ],
 })
 export class AppModule {}

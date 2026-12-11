@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AccountStatus } from '../common/enums';
@@ -13,6 +13,7 @@ import { ItineraryDay } from './schemas/itinerary-day.schema';
 import { Itinerary } from './schemas/itinerary.schema';
 import { TransportCost } from './schemas/transport-cost.schema';
 import { addDays, groupCities } from './utils/day-dates';
+import { countriesOf } from './utils/itinerary-view';
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -36,22 +37,61 @@ export class PublicItinerariesService {
       isHidden: { $ne: true },
       owner: { $nin: deactivated },
     };
+
+    if (query.minDays != null && query.maxDays != null && query.minDays > query.maxDays) {
+      throw new BadRequestException({
+        message: 'Minimum days cannot be more than maximum days',
+        errors: [{ field: 'minDays', message: 'Minimum days cannot be more than maximum days' }],
+      });
+    }
+
+    // Each condition also checks the legacy single `country`, so older itineraries still match (ITN-01).
+    const conditions: Record<string, any>[] = [];
     if (query.q) {
       const rx = new RegExp(escapeRegex(query.q), 'i');
-      filter.$or = [{ title: rx }, { country: rx }];
+      const inCity = await this.dayModel.distinct('itinerary', { city: rx });
+      conditions.push({
+        $or: [{ title: rx }, { countries: rx }, { country: rx }, { _id: { $in: inCity } }],
+      });
     }
-    if (query.country) filter.country = new RegExp(`^${escapeRegex(query.country)}$`, 'i');
+    if (query.country) {
+      const exact = new RegExp(`^${escapeRegex(query.country)}$`, 'i');
+      conditions.push({ $or: [{ countries: exact }, { country: exact }] });
+    }
+    if (query.city) {
+      const exact = new RegExp(`^${escapeRegex(query.city)}$`, 'i');
+      conditions.push({ _id: { $in: await this.dayModel.distinct('itinerary', { city: exact }) } });
+    }
+    // ITN-21: duration filter on the number of days.
+    if (query.minDays != null || query.maxDays != null) {
+      const count: Record<string, number> = {};
+      if (query.minDays != null) count.$gte = query.minDays;
+      if (query.maxDays != null) count.$lte = query.maxDays;
+      const matching = await this.dayModel.aggregate<{ _id: Types.ObjectId }>([
+        { $group: { _id: '$itinerary', days: { $sum: 1 } } },
+        { $match: { days: count } },
+        { $project: { _id: 1 } },
+      ]);
+      conditions.push({ _id: { $in: matching.map((m) => m._id) } });
+    }
+    if (conditions.length) filter.$and = conditions;
 
     const page = await paginate(this.itineraryModel, filter, query.page, {
       sort: { createdAt: -1 },
-      select: 'title country startDate owner clonedFrom createdAt',
+      select: 'title countries country startDate owner clonedFrom createdAt',
       populate: { path: 'owner', select: 'name status' },
     });
+    const dayCounts = await this.dayModel.aggregate<{ _id: Types.ObjectId; days: number }>([
+      { $match: { itinerary: { $in: page.data.map((i: any) => i._id) } } },
+      { $group: { _id: '$itinerary', days: { $sum: 1 } } },
+    ]);
+    const daysOf = new Map(dayCounts.map((c) => [String(c._id), c.days]));
     return {
       data: page.data.map((i: any) => ({
         _id: i._id,
         title: i.title,
-        country: i.country,
+        countries: countriesOf(i),
+        dayCount: daysOf.get(String(i._id)) ?? 0,
         startDate: i.startDate,
         clonedFrom: i.clonedFrom,
         createdAt: i.createdAt,
@@ -62,7 +102,7 @@ export class PublicItinerariesService {
   }
 
   /** Public, not hidden, owner not deactivated. Everything else is a 404. */
-  private async getPublicOrFail(id: string) {
+  async getPublicOrFail(id: string) {
     const itinerary = await this.itineraryModel.findById(id).lean();
     if (!itinerary || !itinerary.isPublic || itinerary.isHidden) {
       throw new NotFoundException('Itinerary not found');
@@ -84,6 +124,7 @@ export class PublicItinerariesService {
     const list = days.map((d) => ({
       _id: d._id,
       city: d.city,
+      notes: d.notes ?? '',
       dayNumber: d.order,
       date: addDays(itinerary.startDate, d.order - 1),
       activities: activities
@@ -94,12 +135,15 @@ export class PublicItinerariesService {
           description: a.description,
           startTime: a.startTime,
           endTime: a.endTime,
+          images: a.images ?? [],
+          cost: a.cost,
+          currency: a.currency,
         })),
     }));
     return {
       _id: itinerary._id,
       title: itinerary.title,
-      country: itinerary.country,
+      countries: countriesOf(itinerary),
       startDate: itinerary.startDate,
       createdAt: (itinerary as any).createdAt,
       clonedFrom: itinerary.clonedFrom,
@@ -115,7 +159,8 @@ export class PublicItinerariesService {
     const copy = await this.itineraryModel.create({
       owner: new Types.ObjectId(userId),
       title: itinerary.title,
-      country: itinerary.country,
+      // Copies the countries, also from a legacy single-country original (ITN-01)
+      countries: countriesOf(itinerary),
       startDate: itinerary.startDate,
       isPublic: false,
       // Snapshot, so attribution survives deletion of the original
@@ -139,7 +184,14 @@ export class PublicItinerariesService {
       days.forEach((d) => dayIdMap.set(String(d._id), new Types.ObjectId()));
 
       await this.dayModel.insertMany(
-        days.map((d) => ({ _id: dayIdMap.get(String(d._id)), itinerary: copy._id, order: d.order, city: d.city })),
+        days.map((d) => ({
+          _id: dayIdMap.get(String(d._id)),
+          itinerary: copy._id,
+          order: d.order,
+          city: d.city,
+          cityId: d.cityId,
+          notes: d.notes,
+        })),
       );
       await this.activityModel.insertMany(
         activities.map((a) => ({
@@ -150,6 +202,9 @@ export class PublicItinerariesService {
           startTime: a.startTime,
           endTime: a.endTime,
           order: a.order,
+          images: a.images ?? [],
+          cost: a.cost,
+          currency: a.currency,
         })),
       );
       await this.budgetModel.insertMany(
@@ -165,6 +220,7 @@ export class PublicItinerariesService {
       await this.transportModel.insertMany(
         transports.map((t) => ({
           itinerary: copy._id,
+          day: t.day ? dayIdMap.get(String(t.day)) : undefined,
           fromCity: t.fromCity,
           toCity: t.toCity,
           mode: t.mode,

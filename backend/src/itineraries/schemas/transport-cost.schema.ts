@@ -7,6 +7,10 @@ export class TransportCost {
   @Prop({ type: Types.ObjectId, ref: 'Itinerary', required: true, index: true })
   itinerary!: Types.ObjectId;
 
+  // ITN-16: the travel day this cost belongs to.
+  @Prop({ type: Types.ObjectId, ref: 'ItineraryDay', index: true })
+  day?: Types.ObjectId;
+
   @Prop({ required: true, trim: true, maxlength: CITY_MAX })
   fromCity!: string;
 

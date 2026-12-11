@@ -24,8 +24,8 @@ import { FlightStatus } from '../common/enums';
 import { FlightSortBy, SortOrder } from './enums/flight-sort.enum';
 import { localAirportTimeToUtc } from './utils/local-time';
 import { SetFlightCabinsDto } from './dto/set-flight-cabins.dto';
-import { SetFlightCancellationPolicyDto } from './dto/set-flight-cancellation-policy.dto';
-import { SetFlightBaggagePolicyDto } from './dto/set-flight-baggage-policy.dto';
+import { ListAirlineFlightsQueryDto } from './dto/list-airline-flights-query.dto';
+import { AirlineFlightListItemDto } from './dto/airline-flight-list-response.dto';
 
 function formatInTimeZone(date: Date, timeZone: string): string {
   try {
@@ -142,6 +142,13 @@ export class FlightsService {
         airlineId: airline._id,
         airlineName: airline.name,
         airlineLogo: airline.logo,
+        // FLT-08 / FLT-09: every flight carries its airline's current policies.
+        extraBagPrice: airline.extraBagPrice ?? 0,
+        maxExtraBagsPerPassenger: airline.maxExtraBagsPerPassenger ?? 0,
+        cancellationPolicy: (airline.cancellationPolicy ?? []).map((tier) => ({
+          daysBeforeDeparture: tier.daysBeforeDeparture,
+          refundPercentage: tier.refundPercentage,
+        })),
         departureAirport: departureAirport.iataCode,
         arrivalAirport: arrivalAirport.iataCode,
         departureTimeUtc,
@@ -226,116 +233,79 @@ export class FlightsService {
     return updated.toObject();
   }
 
-  /** FLT-09: set the cancellation refund tiers consumed by the booking flow. */
-  async setFlightCancellationPolicy(
-    flightId: string,
-    dto: SetFlightCancellationPolicyDto,
+  /**
+   * FLT-03 / FLT-30: the logged-in airline moderator's own flights, one status at a time.
+   * Scheduled flights come soonest departure first; Departed and Cancelled flights newest first.
+   * Airports are resolved like getFlightById, so each item carries local times (GEN-06).
+   */
+  async listAirlineFlights(
     user: AuthUser,
-  ) {
-    const asOf = new Date();
-    const flight = await this.getScheduledFlightForModerator(
-      flightId,
-      user,
-      asOf,
-    );
-    const tiers = dto.cancellationPolicy;
-    if (!Array.isArray(tiers)) {
-      throw new BadRequestException('cancellationPolicy must be an array');
-    }
-    if (
-      new Set(tiers.map((tier) => tier.daysBeforeDeparture)).size !==
-      tiers.length
-    ) {
-      throw new BadRequestException('Cancellation thresholds must be unique');
-    }
+    query: ListAirlineFlightsQueryDto,
+  ): Promise<Paginated<AirlineFlightListItemDto>> {
+    const airlineId = user.providerId;
+    assertModeratorOf(user, ProviderType.AIRLINE, airlineId);
 
-    const updated = await this.updateScheduledFlight(flight, {
-      cancellationPolicy: tiers.map((tier) => ({
-        daysBeforeDeparture: tier.daysBeforeDeparture,
-        refundPercentage: tier.refundPercentage,
-      })),
+    const status = query.status ?? FlightStatus.SCHEDULED;
+    const page = query.page ?? 1;
+    const filter = { airlineId: new Types.ObjectId(airlineId), status };
+    const direction = status === FlightStatus.SCHEDULED ? 1 : -1;
+
+    const [flights, total] = await Promise.all([
+      this.flightModel
+        .find(filter)
+        .select(
+          'flightNumber departureAirport arrivalAirport departureTimeUtc arrivalTimeUtc status cabins',
+        )
+        .sort({ departureTimeUtc: direction, _id: 1 })
+        .skip((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+        .lean()
+        .exec(),
+      this.flightModel.countDocuments(filter).exec(),
+    ]);
+
+    const codes = [
+      ...new Set(
+        flights.flatMap((flight) => [flight.departureAirport, flight.arrivalAirport]),
+      ),
+    ];
+    const airports = codes.length
+      ? await this.airportModel
+          .find({ iataCode: { $in: codes } })
+          .select('iataCode name timeZone')
+          .lean()
+          .exec()
+      : [];
+    const byCode = new Map(airports.map((airport) => [airport.iataCode, airport]));
+    // Same fallback as getFlightById when an airport is missing from the reference data.
+    const airportOf = (code: string) =>
+      byCode.get(code) ?? { iataCode: code, name: code, timeZone: 'UTC' };
+
+    const data = flights.map((flight): AirlineFlightListItemDto => {
+      const departure = airportOf(flight.departureAirport);
+      const arrival = airportOf(flight.arrivalAirport);
+      return {
+        id: flight._id.toString(),
+        flightNumber: flight.flightNumber,
+        departureAirport: flight.departureAirport,
+        departureAirportName: departure.name,
+        arrivalAirport: flight.arrivalAirport,
+        arrivalAirportName: arrival.name,
+        departureTimeUtc: flight.departureTimeUtc,
+        departureTimeLocal: formatInTimeZone(flight.departureTimeUtc, departure.timeZone),
+        arrivalTimeUtc: flight.arrivalTimeUtc,
+        arrivalTimeLocal: formatInTimeZone(flight.arrivalTimeUtc, arrival.timeZone),
+        duration: formatDuration(flight.departureTimeUtc, flight.arrivalTimeUtc),
+        status: flight.status,
+        cabins: (flight.cabins ?? []).map((cabin) => ({
+          cabinClass: cabin.cabinClass,
+          totalSeats: cabin.totalSeats,
+          availableSeats: cabin.availableSeats,
+        })),
+      };
     });
-    return updated.toObject();
-  }
 
-  private async getScheduledFlightForModerator(
-    flightId: string,
-    user: AuthUser,
-    asOf: Date,
-  ): Promise<FlightDocument> {
-    if (!Types.ObjectId.isValid(flightId)) {
-      throw new BadRequestException('Invalid flight ID');
-    }
-    const flight = await this.flightModel.findById(flightId).exec();
-    if (!flight) throw new NotFoundException('Flight not found');
-
-    assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
-    if (
-      flight.status !== FlightStatus.SCHEDULED ||
-      flight.departureTimeUtc <= asOf
-    ) {
-      throw new BadRequestException(
-        'Only future Scheduled flights are editable',
-      );
-    }
-    return flight;
-  }
-
-  private async updateScheduledFlight(
-    flight: FlightDocument,
-    changes: Record<string, unknown>,
-  ): Promise<FlightDocument> {
-    // Recheck departure time immediately before issuing the atomic write.
-    const updateTime = new Date();
-    const updated = await this.flightModel
-      .findOneAndUpdate(
-        {
-          _id: flight._id,
-          airlineId: flight.airlineId,
-          status: FlightStatus.SCHEDULED,
-          departureTimeUtc: { $gt: updateTime },
-        },
-        { $set: changes },
-        { new: true, runValidators: true },
-      )
-      .exec();
-    if (!updated) {
-      throw new BadRequestException(
-        'Only future Scheduled flights are editable',
-      );
-    }
-    return updated;
-  }
-
-  /** FLT-08: update the owning airline's extra-baggage policy. */
-  async updateFlightBaggagePolicy(
-    flightId: string,
-    dto: SetFlightBaggagePolicyDto,
-    user: AuthUser,
-  ) {
-    if (!Types.ObjectId.isValid(flightId)) {
-      throw new BadRequestException('Invalid flight ID');
-    }
-
-    const flight = await this.flightModel.findById(flightId).exec();
-    if (!flight) throw new NotFoundException('Flight not found');
-
-    assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
-    const updated = await this.flightModel
-      .findOneAndUpdate(
-        { _id: flight._id, airlineId: flight.airlineId },
-        {
-          $set: {
-            extraBagPrice: dto.extraBagPrice,
-            maxExtraBagsPerPassenger: dto.maxExtraBagsPerPassenger,
-          },
-        },
-        { new: true, runValidators: true },
-      )
-      .exec();
-    if (!updated) throw new NotFoundException('Flight not found');
-
-    return updated.toObject();
+    return buildPage(data, total, page);
   }
 
   private isDuplicateFlight(error: unknown): boolean {

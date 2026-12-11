@@ -217,15 +217,11 @@ export async function seedCollection(
   );
 }
 
-async function main(): Promise<void> {
-  config();
+const modelOf = <T>(name: string, schema: mongoose.Schema<T>) =>
+  (mongoose.models[name] as mongoose.Model<T> | undefined) ?? mongoose.model<T>(name, schema);
 
-  const uri = process.env.MONGODB_URI;
-
-  if (!uri || !/^mongodb(\+srv)?:\/\//.test(uri)) {
-    throw new Error('MONGODB_URI is missing or invalid in backend/.env.');
-  }
-
+/** Validates the CSVs and upserts them; needs an open mongoose connection (also used by seed:eval). */
+export async function seedReferenceData(): Promise<void> {
   const countriesCsv = parseCsv('countries.csv');
   const citiesCsv = parseCsv('cities.csv');
   const airportsCsv = parseCsv('airports.csv');
@@ -286,34 +282,42 @@ async function main(): Promise<void> {
     cityId: row.city_id,
   }));
 
+  const CountryModel = modelOf(Country.name, CountrySchema);
+  const CityModel = modelOf(City.name, CitySchema);
+  const AirportModel = modelOf(Airport.name, AirportSchema);
+  const AttractionModel = modelOf(Attraction.name, AttractionSchema);
+
+  // Seed parent records before dependent records.
+  await seedCollection(CountryModel, countries, 'code', 'countries.csv');
+
+  await seedCollection(CityModel, cities, 'cityId', 'cities.csv');
+
+  await seedCollection(AirportModel, airports, 'iataCode', 'airports.csv');
+
+  await seedCollection(
+    AttractionModel,
+    attractions,
+    'attractionId',
+    'attractions.csv',
+  );
+}
+
+async function main(): Promise<void> {
+  config();
+
+  const uri = process.env.MONGODB_URI;
+
+  if (!uri || !/^mongodb(\+srv)?:\/\//.test(uri)) {
+    throw new Error('MONGODB_URI is missing or invalid in backend/.env.');
+  }
+
   // Use the DNS servers verified in the connection test.
   setServers(['8.8.8.8', '8.8.4.4']);
 
   await mongoose.connect(uri);
 
   try {
-    const CountryModel = mongoose.model(Country.name, CountrySchema);
-    const CityModel = mongoose.model(City.name, CitySchema);
-    const AirportModel = mongoose.model(Airport.name, AirportSchema);
-    const AttractionModel = mongoose.model(
-      Attraction.name,
-      AttractionSchema,
-    );
-
-    // Seed parent records before dependent records.
-    await seedCollection(CountryModel, countries, 'code', 'countries.csv');
-
-    await seedCollection(CityModel, cities, 'cityId', 'cities.csv');
-
-    await seedCollection(AirportModel, airports, 'iataCode', 'airports.csv');
-
-    await seedCollection(
-      AttractionModel,
-      attractions,
-      'attractionId',
-      'attractions.csv',
-    );
-
+    await seedReferenceData();
     console.log('Reference data seeding completed successfully.');
   } finally {
     await mongoose.disconnect();

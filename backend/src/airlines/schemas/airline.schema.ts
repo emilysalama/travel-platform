@@ -1,6 +1,10 @@
 
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import {
+  CancellationTier,
+  CancellationTierSchema,
+} from '../../flights/schemas/flight.schema';
 
 export type AirlineDocument = HydratedDocument<Airline>;
 
@@ -19,6 +23,17 @@ export class Airline {
   // ACC-15: Admin-controlled airline activation status.
   @Prop({ type: Boolean, default: true })
   isActive!: boolean;
+
+  // FLT-08: airline-wide extra-baggage rule, copied to its Scheduled flights.
+  @Prop({ min: 0, default: 0 })
+  extraBagPrice!: number;
+
+  @Prop({ min: 0, default: 0 })
+  maxExtraBagsPerPassenger!: number;
+
+  // FLT-09: airline-wide cancellation tiers, copied to its Scheduled flights.
+  @Prop({ type: [CancellationTierSchema], default: [] })
+  cancellationPolicy!: CancellationTier[];
 }
 
 export const AirlineSchema = SchemaFactory.createForClass(Airline);

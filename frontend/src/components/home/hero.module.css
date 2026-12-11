@@ -1,0 +1,19 @@
+/* Slow crossfade between the hero photos: each one shows for 6s, 1.5s fades. */
+.slide {
+  opacity: 0;
+  animation: crossfade 24s linear infinite;
+  animation-fill-mode: backwards;
+}
+
+@keyframes crossfade {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  25% { opacity: 1; }
+  31% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+  .slide:first-child { opacity: 1; }
+}

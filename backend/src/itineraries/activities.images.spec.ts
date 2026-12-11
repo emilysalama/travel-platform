@@ -20,7 +20,10 @@ describe('ActivitiesService.removeImage (ITN-12)', () => {
       save: jest.fn(async () => activity),
     };
     activityModel = { findById: jest.fn().mockResolvedValue(activity) };
-    itineraries = { getOwnedOrFail: jest.fn().mockResolvedValue({ _id: 'itin-1' }) };
+    itineraries = {
+      getOwnedOrFail: jest.fn().mockResolvedValue({ _id: 'itin-1' }),
+      touch: jest.fn().mockResolvedValue(undefined),
+    };
     service = new ActivitiesService(activityModel, {} as any, itineraries, {} as any);
   });
 

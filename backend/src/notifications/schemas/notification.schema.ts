@@ -9,6 +9,7 @@ export enum NotificationType {
   REFUND = 'refund',
   FLIGHT_SCHEDULE_CHANGED = 'flight_schedule_changed',
   ACCOUNT_SUSPENDED = 'account_suspended',
+  ACCOUNT_REACTIVATED = 'account_reactivated',
   PROVIDER_SUSPENDED = 'provider_suspended',
   PROVIDER_REACTIVATED = 'provider_reactivated',
 }

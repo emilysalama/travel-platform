@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -29,7 +30,7 @@ import {
 import { assertModeratorOf } from '../auth/ownership';
 import type { AuthUser } from '../auth/auth-user.interface';
 
-import { ProviderType, Role } from '../common/enums';
+import { BookingStatus, ProviderType, Role } from '../common/enums';
 
 import { CreateHotelDto } from './dto/create-hotel.dto';
 import { UpdateHotelDto } from './dto/update-hotel.dto';
@@ -418,6 +419,30 @@ export class HotelsController {
   // ASSIGNED HOTEL MODERATOR
   // =====================================
 
+  @Roles(Role.HOTEL_MODERATOR, Role.ADMIN)
+  @Get(':id/room-status')
+  @ApiOperation({
+    summary: 'HTL-08: Room status per day range (Available, Booked with reference, Blocked)',
+    description:
+      'For each room of the hotel (inactive rooms included, isActive false), the requested range is split into periods with status Available, Booked (reference + reservationStatus; a Pending Payment hold has no reference yet), Blocked or Not available (no bookable range). end is exclusive; at most 366 days. The hotel’s moderator or an admin.',
+  })
+  @ApiParam({ name: 'id', description: 'MongoDB hotel ID' })
+  @ApiQuery({ name: 'start', description: 'Start date (YYYY-MM-DD)', example: '2026-12-16' })
+  @ApiQuery({ name: 'end', description: 'End date, exclusive (YYYY-MM-DD)', example: '2026-12-20' })
+  @ApiResponse({ status: 200, description: '{ start, end, rooms: [{ roomId, roomName, type, isActive, periods: [{ from, to, status, reference?, reservationStatus? }] }] }' })
+  @ApiResponse({ status: 400, description: 'Invalid date range' })
+  @ApiResponse({ status: 403, description: 'Not this hotel’s moderator' })
+  @ApiResponse({ status: 404, description: 'Hotel not found' })
+  async getRoomStatus(
+    @Param('id') hotelId: string,
+    @Query('start') start: string,
+    @Query('end') end: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    assertModeratorOf(user, ProviderType.HOTEL, hotelId, { allowAdmin: true });
+    return this.hotelsService.getRoomStatus(hotelId, start, end);
+  }
+
   @Roles(Role.HOTEL_MODERATOR)
   @Get(':id/availability')
   @ApiOperation({
@@ -701,6 +726,17 @@ export class HotelsController {
     name: 'id',
     description: 'MongoDB hotel ID',
   })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: 'Page number (10 reservations per page)',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: BookingStatus,
+    description: 'Only reservations with this status',
+  })
   @ApiResponse({
     status: 200,
     description: 'Hotel reservations retrieved successfully',
@@ -712,6 +748,8 @@ export class HotelsController {
   async getHotelReservations(
     @Param('id') hotelId: string,
     @CurrentUser() user: AuthUser,
+    @Query('page') page?: string,
+    @Query('status') status?: string,
   ) {
     assertModeratorOf(
       user,
@@ -720,8 +758,23 @@ export class HotelsController {
       { allowAdmin: true },
     );
 
+    const pageNumber = page === undefined || page === '' ? 1 : Number(page);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+      throw new BadRequestException('page must be a whole number of at least 1');
+    }
+    if (
+      status &&
+      !(Object.values(BookingStatus) as string[]).includes(status)
+    ) {
+      throw new BadRequestException(
+        `status must be one of: ${Object.values(BookingStatus).join(', ')}`,
+      );
+    }
+
     return this.hotelsService.getHotelReservations(
       hotelId,
+      pageNumber,
+      (status || undefined) as BookingStatus | undefined,
     );
   }
 }

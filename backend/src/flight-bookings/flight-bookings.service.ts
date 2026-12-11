@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   forwardRef,
   Inject,
   Injectable,
@@ -35,6 +36,11 @@ import { PaymentBookingType } from '../payments/enums/payment.enums';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/schemas/notification.schema';
 import { Airline, AirlineDocument } from '../airlines/schemas/airline.schema';
+import { User, UserDocument } from '../users/schemas/user.schema';
+import { assertEmailVerified } from '../auth/email-verification.util';
+import { finishedFlightBookingsFilter } from './flight-booking-lifecycle';
+import { Airport } from '../reference/schemas/airport.schema';
+import { buildPdf, type PdfLine } from '../common/utils/simple-pdf';
 
 @Injectable()
 export class FlightBookingsService {
@@ -52,6 +58,12 @@ export class FlightBookingsService {
     @Optional()
     @InjectModel(Airline.name)
     private readonly airlineModel?: Model<AirlineDocument>,
+    @Optional()
+    @InjectModel(User.name)
+    private readonly userModel?: Model<UserDocument>,
+    @Optional()
+    @InjectModel(Airport.name)
+    private readonly airportModel?: Model<Airport>,
   ) {}
 
   /**
@@ -262,7 +274,7 @@ export class FlightBookingsService {
       fareTotal,
       baggageTotal,
       totalAmount: fareTotal + baggageTotal,
-      currency: 'USD',
+      currency: 'EGP',
     };
   }
 
@@ -273,6 +285,7 @@ export class FlightBookingsService {
     dto: HoldFlightBookingDto,
     userId: string,
   ): Promise<FlightBookingResponseDto> {
+    await assertEmailVerified(this.userModel, userId);
     const holdTime = new Date();
     const summary = await this.createSummary(dto, holdTime);
     const totalSeats = summary.totalSeats;
@@ -382,14 +395,22 @@ export class FlightBookingsService {
     const filter: Record<string, any> = { user: new Types.ObjectId(userId) };
 
     const now = new Date();
+    // GEN-11: finished trips are Completed before they are listed.
+    await this.flightBookingModel
+      .updateMany(
+        { ...finishedFlightBookingsFilter(now), user: new Types.ObjectId(userId) },
+        { $set: { status: BookingStatus.COMPLETED } },
+      )
+      .exec();
+    // FLT-25: grouped by the outbound departure, so a round trip is in one group only.
     if (category === 'cancelled') {
-      filter.status = BookingStatus.CANCELLED;
+      filter.status = { $in: [BookingStatus.CANCELLED, BookingStatus.EXPIRED] };
     } else if (category === 'past') {
       filter.status = { $in: [BookingStatus.COMPLETED, BookingStatus.CONFIRMED] };
-      filter['segments.departureTime'] = { $lt: now };
+      filter['segments.0.departureTime'] = { $lt: now };
     } else if (category === 'upcoming') {
       filter.status = { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] };
-      filter['segments.departureTime'] = { $gte: now };
+      filter['segments.0.departureTime'] = { $gte: now };
     }
 
     const bookings = await this.flightBookingModel
@@ -531,8 +552,8 @@ export class FlightBookingsService {
    */
   async getETicket(id: string, user: AuthUser): Promise<Record<string, any>> {
     const booking = await this.getBookingById(id, user);
-    if (booking.status !== BookingStatus.CONFIRMED) {
-      throw new BadRequestException('E-ticket is only available for Confirmed bookings');
+    if (booking.status !== BookingStatus.CONFIRMED && booking.status !== BookingStatus.COMPLETED) {
+      throw new BadRequestException('E-ticket is only available for Confirmed or Completed bookings');
     }
 
     return {
@@ -542,6 +563,90 @@ export class FlightBookingsService {
       flights: booking.segments,
       issueDate: booking.paidAt || new Date(),
       status: booking.status,
+    };
+  }
+
+  /**
+   * FLT-23: the e-ticket as a downloadable PDF. Times are shown in each
+   * airport's local time zone (GEN-06).
+   */
+  async getETicketPdf(id: string, user: AuthUser): Promise<{ filename: string; pdf: Buffer }> {
+    const ticket = await this.getETicket(id, user);
+    const booking = await this.getBookingById(id, user);
+    const codes = [
+      ...new Set(
+        (booking.segments ?? []).flatMap((s: any) => [s.departureAirport, s.arrivalAirport]),
+      ),
+    ];
+    const airports = this.airportModel
+      ? await this.airportModel.find({ iataCode: { $in: codes } }).lean().exec()
+      : [];
+    const zoneOf = new Map(airports.map((a: any) => [a.iataCode, a.timeZone as string]));
+    const nameOf = new Map(airports.map((a: any) => [a.iataCode, a.name as string]));
+    const local = (date: Date | string, code: string) => {
+      const zone = zoneOf.get(code) ?? 'UTC';
+      try {
+        const text = new Intl.DateTimeFormat('en-GB', {
+          timeZone: zone,
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date(date));
+        return `${text} (${zone})`;
+      } catch {
+        return `${new Date(date).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+      }
+    };
+    const money = (amount: number) =>
+      `${Number(amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${booking.currency ?? ''}`.trim();
+
+    const lines: PdfLine[] = [
+      { text: 'Travel Platform', size: 10 },
+      { text: 'Electronic Ticket', size: 22, bold: true, gapBefore: 4, rule: true },
+      { text: `Ticket number: ${ticket.ticketNumber}`, bold: true, gapBefore: 10 },
+      { text: `Booking reference: ${ticket.bookingReference}` },
+      { text: `Status: ${ticket.status}` },
+      { text: `Issued: ${new Date(ticket.issueDate).toISOString().slice(0, 10)}` },
+      { text: 'Flights', size: 14, bold: true, gapBefore: 14, rule: true },
+    ];
+    (booking.segments ?? []).forEach((s: any, i: number) => {
+      lines.push(
+        {
+          text: `${i === 0 ? 'Outbound' : 'Return'}: ${s.flightNumber} - ${s.airlineName} - ${s.cabinClass}`,
+          bold: true,
+          gapBefore: 8,
+        },
+        {
+          text: `Departs ${s.departureAirport} ${nameOf.get(s.departureAirport) ?? ''}: ${local(s.departureTime, s.departureAirport)}`,
+        },
+        {
+          text: `Arrives ${s.arrivalAirport} ${nameOf.get(s.arrivalAirport) ?? ''}: ${local(s.arrivalTime, s.arrivalAirport)}`,
+        },
+      );
+    });
+    lines.push({ text: 'Passengers', size: 14, bold: true, gapBefore: 14, rule: true });
+    (booking.passengers ?? []).forEach((p: any) => {
+      const bags = p.extraBags ? `, ${p.extraBags} extra bag(s)` : '';
+      const seat = p.seatNumber ? `, seat ${p.seatNumber}` : '';
+      lines.push({ text: `${p.fullName} (${p.type}${seat}${bags})`, gapBefore: 2 });
+    });
+    lines.push(
+      { text: 'Payment', size: 14, bold: true, gapBefore: 14, rule: true },
+      { text: `Fare: ${money(booking.fareTotal)}`, gapBefore: 2 },
+      { text: `Baggage: ${money(booking.baggageTotal)}` },
+      { text: `Total paid: ${money(booking.totalAmount)}`, bold: true },
+      {
+        text: 'Times are local to each airport. Please carry a valid passport or ID.',
+        size: 9,
+        gapBefore: 20,
+      },
+    );
+    return {
+      filename: `e-ticket-${ticket.bookingReference}.pdf`,
+      pdf: buildPdf(lines, `E-ticket ${ticket.bookingReference}`),
     };
   }
 
@@ -560,6 +665,61 @@ export class FlightBookingsService {
   }
 
   /**
+   * FLT-28 (Optional): List occupied seats for a booking's flight
+   */
+  async getOccupiedSeats(id: string, user: AuthUser) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid booking ID');
+    }
+    const booking = await this.flightBookingModel.findById(id).lean().exec();
+    if (!booking) throw new NotFoundException('Booking not found');
+    assertOwnerOrAdmin(user, booking.user);
+
+    const outbound = booking.segments?.[0];
+    let totalSeats = 36;
+    const occupied = new Set<string>();
+
+    if (outbound?.flightId) {
+      const [flight, activeBookings] = await Promise.all([
+        this.flightModel.findById(outbound.flightId).lean().exec(),
+        this.flightBookingModel
+          .find({
+            status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
+            segments: {
+              $elemMatch: {
+                flightId: outbound.flightId,
+                cabinClass: outbound.cabinClass,
+              },
+            },
+          })
+          .select('passengers.seatNumber')
+          .lean()
+          .exec(),
+      ]);
+
+      const cabin = flight?.cabins?.find((c) => c.cabinClass === outbound.cabinClass);
+      if (cabin?.totalSeats) totalSeats = cabin.totalSeats;
+
+      for (const b of activeBookings) {
+        for (const p of b.passengers ?? []) {
+          if (p.seatNumber) occupied.add(p.seatNumber.toUpperCase());
+        }
+      }
+    }
+
+    const mySeats: Record<string, string> = {};
+    for (const p of booking.passengers ?? []) {
+      if (p.seatNumber) mySeats[p.passportNumber] = p.seatNumber.toUpperCase();
+    }
+
+    return {
+      totalSeats,
+      occupiedSeats: [...occupied],
+      mySeats,
+    };
+  }
+
+  /**
    * FLT-28 (Optional): Seat selection
    */
   async selectSeat(
@@ -567,9 +727,25 @@ export class FlightBookingsService {
     user: AuthUser,
     dto: SelectSeatDto,
   ): Promise<FlightBookingResponseDto> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid booking ID');
+    }
     const booking = await this.flightBookingModel.findById(id).exec();
     if (!booking) throw new NotFoundException('Booking not found');
     assertOwnerOrAdmin(user, booking.user);
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new BadRequestException('Seat selection is only available for Confirmed bookings');
+    }
+
+    const normalizedSeat = dto.seatNumber.trim().toUpperCase();
+    const seatMatch = /^([1-9]\d*)([A-F])$/.exec(normalizedSeat);
+    if (!seatMatch) {
+      throw new BadRequestException('Invalid seat number format (expected e.g. 1A–20F)');
+    }
+    const seatRow = Number.parseInt(seatMatch[1], 10);
+    const seatColIndex = seatMatch[2].charCodeAt(0) - 65;
+    const seatIndex = (seatRow - 1) * 6 + seatColIndex + 1;
 
     const passenger = booking.passengers.find(
       (p) => p.passportNumber.toUpperCase() === dto.passengerPassport.toUpperCase(),
@@ -577,8 +753,53 @@ export class FlightBookingsService {
     if (!passenger) {
       throw new NotFoundException(`Passenger with passport ${dto.passengerPassport} not found in booking`);
     }
+    if (passenger.type === PassengerType.INFANT) {
+      throw new BadRequestException('Infant passengers do not occupy a separate seat');
+    }
 
-    passenger.seatNumber = dto.seatNumber;
+    const outbound = booking.segments?.[0];
+    if (outbound?.flightId) {
+      const flight = await this.flightModel.findById(outbound.flightId).lean().exec();
+      const cabin = flight?.cabins?.find((c) => c.cabinClass === outbound.cabinClass);
+      const maxSeats = cabin?.totalSeats ?? 36;
+      if (seatIndex > maxSeats) {
+        throw new BadRequestException(
+          `Seat ${normalizedSeat} exceeds ${outbound.cabinClass} cabin capacity (${maxSeats} seats)`,
+        );
+      }
+    }
+
+    const takenInSameBooking = booking.passengers.some(
+      (p) =>
+        p.passportNumber.toUpperCase() !== passenger.passportNumber.toUpperCase() &&
+        p.seatNumber?.toUpperCase() === normalizedSeat,
+    );
+    if (takenInSameBooking) {
+      throw new ConflictException(`Seat ${normalizedSeat} is already assigned to another passenger in this booking`);
+    }
+
+    if (outbound?.flightId) {
+      const collision = await this.flightBookingModel
+        .findOne({
+          _id: { $ne: booking._id },
+          status: { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] },
+          segments: {
+            $elemMatch: {
+              flightId: outbound.flightId,
+              cabinClass: outbound.cabinClass,
+            },
+          },
+          'passengers.seatNumber': normalizedSeat,
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      if (collision) {
+        throw new ConflictException(`Seat ${normalizedSeat} is already taken in ${outbound.cabinClass} on this flight`);
+      }
+    }
+
+    passenger.seatNumber = normalizedSeat;
     const saved = await booking.save();
     return this.mapToResponse(saved);
   }

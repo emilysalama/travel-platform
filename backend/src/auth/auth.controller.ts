@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -29,8 +30,10 @@ import type { AuthUser } from './auth-user.interface';
 import { REFRESH_COOKIE } from '../common/constants';
 import { AllowPasswordChange, CurrentUser, Public } from './decorators';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -101,6 +104,35 @@ export class AuthController {
     clearAuthCookies(res);
   }
 
+  // ACC-07 (bonus): request a password reset link by email
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Request a password reset link by email (ACC-07). Same response whether or not the email exists',
+  })
+  @ApiOkResponse({ description: 'Generic message; a link valid for 30 minutes is emailed if the account exists' })
+  @ApiBadRequestResponse({ description: 'Invalid email' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto);
+  }
+
+  // ACC-07 (bonus): set a new password with the emailed token. Logs out every session,
+  // so this browser's cookies are cleared too.
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Reset the password with the emailed token (ACC-07). Single use; all sessions are logged out',
+  })
+  @ApiNoContentResponse({ description: 'Password reset' })
+  @ApiBadRequestResponse({ description: 'Weak password, or invalid, expired or already used token' })
+  async resetPassword(@Body() dto: ResetPasswordDto, @Res({ passthrough: true }) res: Response) {
+    await this.authService.resetPassword(dto);
+    clearAuthCookies(res);
+  }
+
   // ACC-08. Reachable while mustChangePassword is set (that is how the flag gets cleared).
   // The refresh cookie is sent here because its path is /api/auth.
   @AllowPasswordChange()
@@ -130,5 +162,27 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: 'Not logged in' })
   me(@CurrentUser() user: AuthUser) {
     return { user };
+  }
+
+  // ACC-02: Verify email address via link token
+  @Public()
+  @Get('verify-email')
+  @ApiOperation({ summary: 'Verify email address using the token sent on registration (ACC-02)' })
+  @ApiOkResponse({ description: 'Email verified' })
+  @ApiBadRequestResponse({ description: 'Missing, invalid or expired verification token' })
+  verifyEmail(@Query('token') token: string) {
+    return this.authService.verifyEmail(token);
+  }
+
+  // ACC-02: Resend verification email for an unverified signed-in user
+  @AllowPasswordChange()
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Resend email verification link for the current user (ACC-02)' })
+  @ApiOkResponse({ description: 'Verification email sent or user already verified' })
+  @ApiUnauthorizedResponse({ description: 'Not logged in' })
+  resendVerification(@CurrentUser() user: AuthUser) {
+    return this.authService.resendVerification(user.id);
   }
 }

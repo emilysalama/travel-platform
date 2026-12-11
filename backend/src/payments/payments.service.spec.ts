@@ -45,6 +45,7 @@ describe('PaymentsService', () => {
   });
 
   const paymentModel = {
+    find: jest.fn(),
     findById: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
@@ -102,6 +103,8 @@ describe('PaymentsService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     notificationsService.createForUser.mockResolvedValue({});
+    // FLT-27: no extra fare-difference payments unless a test adds them
+    paymentModel.find.mockReturnValue(makeQuery([]));
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

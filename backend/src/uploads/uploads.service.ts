@@ -1,8 +1,18 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { readFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import {
+  UploadedImage,
+  UploadedImageDocument,
+} from './schemas/uploaded-image.schema';
 import {
   ImageUploadContext,
   MAX_IMAGE_SIZE_BYTES,
@@ -32,7 +42,15 @@ export function assertCanAttachImages(
 
 @Injectable()
 export class UploadsService {
-  private get storageDirectory(): string {
+  private readonly logger = new Logger(UploadsService.name);
+
+  constructor(
+    @InjectModel(UploadedImage.name)
+    private readonly imageModel: Model<UploadedImageDocument>,
+  ) {}
+
+  /** Folder used before images moved to the database (still read as a fallback). */
+  private get legacyDirectory(): string {
     return resolve(process.env.UPLOADS_DIR?.trim() || resolve(process.cwd(), 'uploads'));
   }
 
@@ -48,12 +66,17 @@ export class UploadsService {
       return { file, mimeType, extension: mimeType === 'image/jpeg' ? 'jpg' : 'png' };
     });
 
-    await mkdir(this.storageDirectory, { recursive: true });
     const saved: StoredImage[] = [];
     try {
       for (const { file, mimeType, extension } of validated) {
         const filename = `${randomUUID()}.${extension}`;
-        await writeFile(resolve(this.storageDirectory, filename), file.buffer, { flag: 'wx' });
+        await this.imageModel.create({
+          filename,
+          mimeType,
+          size: file.size,
+          context,
+          data: file.buffer,
+        });
         saved.push({
           filename,
           url: `/api/uploads/images/${filename}`,
@@ -62,27 +85,84 @@ export class UploadsService {
         });
       }
     } catch (error) {
-      await Promise.all(
-        saved.map((image) => unlink(resolve(this.storageDirectory, image.filename)).catch(() => undefined)),
-      );
+      if (saved.length) {
+        await this.imageModel
+          .deleteMany({ filename: { $in: saved.map((image) => image.filename) } })
+          .exec()
+          .catch(() => undefined);
+      }
       throw error;
     }
 
     return { files: saved };
   }
 
-  getImage(filename: string): { path: string; mimeType: 'image/jpeg' | 'image/png' } {
+  /**
+   * Confirms that an uploaded image exists (used before attaching it to a post,
+   * activity or hotel). Throws NotFoundException otherwise.
+   */
+  async getImage(filename: string): Promise<{ filename: string; mimeType: 'image/jpeg' | 'image/png' }> {
     if (!this.isImageFilename(filename)) throw new NotFoundException('Image not found');
-    const path = resolve(this.storageDirectory, filename);
-    if (!existsSync(path)) throw new NotFoundException('Image not found');
-    return { path, mimeType: filename.endsWith('.png') ? 'image/png' : 'image/jpeg' };
+    const stored = await this.imageModel.exists({ filename }).exec();
+    if (!stored && !(await this.readLegacyFile(filename))) {
+      throw new NotFoundException('Image not found');
+    }
+    return { filename, mimeType: this.mimeTypeOf(filename) };
+  }
+
+  /** Image contents for GET /api/uploads/images/:filename. */
+  async readImage(filename: string): Promise<{ data: Buffer; mimeType: 'image/jpeg' | 'image/png' }> {
+    if (!this.isImageFilename(filename)) throw new NotFoundException('Image not found');
+
+    const stored = await this.imageModel.findOne({ filename }).lean().exec();
+    if (stored?.data) {
+      return { data: this.toBuffer(stored.data), mimeType: stored.mimeType };
+    }
+
+    // Image uploaded before the move to the database: serve it from this laptop's
+    // folder and copy it into the database so other laptops can show it too.
+    const legacy = await this.readLegacyFile(filename);
+    if (!legacy) throw new NotFoundException('Image not found');
+    const mimeType = this.mimeTypeOf(filename);
+    await this.imageModel
+      .updateOne(
+        { filename },
+        { $setOnInsert: { filename, mimeType, size: legacy.length, data: legacy } },
+        { upsert: true },
+      )
+      .exec()
+      .catch((error: Error) =>
+        this.logger.warn(`Could not copy ${filename} into the database: ${error.message}`),
+      );
+    return { data: legacy, mimeType };
   }
 
   async removeImage(filename: string): Promise<void> {
     if (!this.isImageFilename(filename)) throw new NotFoundException('Image not found');
-    await unlink(resolve(this.storageDirectory, filename)).catch((error: NodeJS.ErrnoException) => {
+    await this.imageModel.deleteOne({ filename }).exec();
+    await unlink(resolve(this.legacyDirectory, filename)).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
     });
+  }
+
+  private async readLegacyFile(filename: string): Promise<Buffer | null> {
+    try {
+      return await readFile(resolve(this.legacyDirectory, filename));
+    } catch {
+      return null;
+    }
+  }
+
+  private toBuffer(data: unknown): Buffer {
+    if (Buffer.isBuffer(data)) return data;
+    // .lean() returns a BSON Binary for Buffer fields
+    const binary = data as { buffer?: Uint8Array };
+    if (binary?.buffer instanceof Uint8Array) return Buffer.from(binary.buffer);
+    return Buffer.from(data as Uint8Array);
+  }
+
+  private mimeTypeOf(filename: string): 'image/jpeg' | 'image/png' {
+    return filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
   }
 
   private getImageMimeType(buffer: Buffer): 'image/jpeg' | 'image/png' | undefined {

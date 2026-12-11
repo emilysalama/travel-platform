@@ -1,5 +1,5 @@
 
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
@@ -10,6 +10,13 @@ import {
   Attraction,
   AttractionDocument,
 } from './schemas/attraction.schema';
+
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const exactName = (name: string) => new RegExp(`^${escapeRegex(name.trim())}$`, 'i');
+
+/** 400 with a field error in the shared error shape. */
+const fieldError = (field: string, message: string) =>
+  new BadRequestException({ message, errors: [{ field, message }] });
 
 @Injectable()
 export class ReferenceService {
@@ -69,12 +76,24 @@ export class ReferenceService {
       .exec();
   }
 
-  async getCities() {
-    return this.cityModel.find().sort({ name: 1 }).lean().exec();
+  /** GEN-12: seeded cities sorted by name, optionally only one country's (ISO alpha-2). */
+  async getCities(countryCode?: string) {
+    return this.cityModel
+      .find(countryCode ? { countryCode } : {})
+      .select('-_id cityId name countryCode')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
   }
 
+  /** GEN-12: seeded countries sorted by name, with their currency code. */
   async getCountries() {
-    return this.countryModel.find().sort({ name: 1 }).lean().exec();
+    return this.countryModel
+      .find()
+      .select('-_id code name currency')
+      .sort({ name: 1 })
+      .lean()
+      .exec();
   }
 
   async getCurrencies(): Promise<string[]> {
@@ -88,5 +107,42 @@ export class ReferenceService {
       .sort({ name: 1 })
       .lean()
       .exec();
+  }
+
+  /**
+   * GEN-12 / ITN-01 / HTL-01: an official country by name (case-insensitive).
+   * Returns the official spelling, or answers 400 on `field`.
+   */
+  async requireCountry(name: string, field = 'country') {
+    const country = await this.countryModel
+      .findOne({ name: exactName(name) })
+      .select('-_id code name currency')
+      .lean()
+      .exec();
+    if (!country) {
+      throw fieldError(field, `"${name.trim()}" is not in the official country list`);
+    }
+    return country;
+  }
+
+  /**
+   * GEN-12 / ITN-05 / HTL-01: an official city by name (case-insensitive),
+   * optionally within one country. Returns the official spelling, or 400 on `field`.
+   */
+  async requireCity(name: string, field = 'city', countryCode?: string) {
+    const city = await this.cityModel
+      .findOne({ name: exactName(name), ...(countryCode ? { countryCode } : {}) })
+      .select('-_id cityId name countryCode')
+      .lean()
+      .exec();
+    if (!city) {
+      throw fieldError(
+        field,
+        countryCode
+          ? `"${name.trim()}" is not an official city of the selected country`
+          : `"${name.trim()}" is not in the official city list`,
+      );
+    }
+    return city;
   }
 }

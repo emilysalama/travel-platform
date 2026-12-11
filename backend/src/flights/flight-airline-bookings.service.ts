@@ -135,7 +135,10 @@ export class FlightAirlineBookingsService {
       flight,
       filter: {
         'segments.flightId': flight._id,
-        status: { $in: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED] },
+        // FLT-29: Confirmed and Cancelled bookings (Completed once the flight has arrived).
+        status: {
+          $in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.CANCELLED],
+        },
       },
     };
   }

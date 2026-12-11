@@ -19,7 +19,9 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:admin": "ts-node src/scripts/seed-admin.ts",
-    "seed:reference": "ts-node src/scripts/seed-reference.ts"
+    "seed:reference": "ts-node src/scripts/seed-reference.ts",
+    "seed:eval": "ts-node src/scripts/seed-eval.ts",
+    "seed:eval:reapply": "ts-node src/scripts/seed-eval-reapply.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -36,6 +38,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "mongoose": "^8.24.8",
+    "nodemailer": "^10.6.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "stripe": "^23.1.0"
@@ -52,6 +55,7 @@
     "@types/jest": "^30.0.0",
     "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.0.0",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",

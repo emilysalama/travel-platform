@@ -63,7 +63,7 @@ export class FlightBooking {
   @Prop({ required: true, min: 0 })
   totalAmount: number;
 
-  @Prop({ required: true, default: 'USD', uppercase: true, trim: true })
+  @Prop({ required: true, default: 'EGP', uppercase: true, trim: true })
   currency: string;
 
   // 10-minute hold expiry for Pending Payment status (FLT-22)

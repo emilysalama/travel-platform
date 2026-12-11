@@ -60,6 +60,23 @@ export class User {
   @Prop({ type: Date })
   consentAcceptedAt?: Date;
 
+  // ACC-02: omitted/undefined counts as verified so existing accounts stay working
+  @Prop({ type: Boolean })
+  emailVerified?: boolean;
+
+  @Prop({ select: false })
+  emailVerificationTokenHash?: string;
+
+  @Prop({ type: Date, select: false })
+  emailVerificationExpiresAt?: Date;
+
+  // ACC-07: one reset link at a time (a newer request overwrites the hash); cleared when used
+  @Prop({ select: false })
+  passwordResetTokenHash?: string;
+
+  @Prop({ type: Date, select: false })
+  passwordResetExpiresAt?: Date;
+
   @Prop({ type: [RefreshTokenEntrySchema], default: [], select: false })
   refreshTokens: RefreshTokenEntry[];
 
