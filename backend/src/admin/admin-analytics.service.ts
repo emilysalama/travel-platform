@@ -129,7 +129,7 @@ export class AdminAnalyticsService {
         flightRevenue: Number(flightRevenue.toFixed(2)),
         hotelBookings: hotelBookings.length,
         hotelRevenue: Number(hotelRevenue.toFixed(2)),
-        currency: 'USD',
+        currency: 'EGP',
       },
       airlines,
       hotels,

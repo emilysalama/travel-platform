@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LuggageIcon, PlaneIcon } from "lucide-react";
 
+import { formatLocalStamp } from "@/components/airline/airport-time";
 import { EmptyState } from "@/components/common/empty-state";
 import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
@@ -109,11 +110,11 @@ export function FlightResults({
               <div className="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm sm:grid-cols-2">
                 <div>
                   <span className="text-muted-foreground">Departure (local): </span>
-                  <span className="font-medium">{flight.departureTimeLocal}</span>
+                  <span className="font-medium">{formatLocalStamp(flight.departureTimeLocal)}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Arrival (local): </span>
-                  <span className="font-medium">{flight.arrivalTimeLocal}</span>
+                  <span className="font-medium">{formatLocalStamp(flight.arrivalTimeLocal)}</span>
                 </div>
               </div>
 

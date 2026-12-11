@@ -44,7 +44,7 @@ import { formatMoneyLabel } from './utils/format-money';
 import { calculateRefund, CancellationTier } from './utils/refund-calculator';
 import { allocateRefund, roundMoney } from './utils/refund-allocation';
 
-export const PLATFORM_CURRENCY = 'USD';
+export const PLATFORM_CURRENCY = 'EGP';
 
 interface NormalizedBooking {
   id: string;

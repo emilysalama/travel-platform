@@ -31,7 +31,7 @@ export class ItineraryBookingLink {
   @Prop({ type: Number, required: true, min: 0 })
   amount: number;
 
-  @Prop({ type: String, required: true, uppercase: true, default: 'USD' })
+  @Prop({ type: String, required: true, uppercase: true, default: 'EGP' })
   currency: string;
 }
 

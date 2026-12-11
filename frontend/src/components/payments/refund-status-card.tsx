@@ -33,7 +33,7 @@ export function RefundStatusCard({ refund }: { refund: RefundDetailsResponse }) 
         )}
         <div className="flex justify-between">
           <span className="text-muted-foreground">Last updated</span>
-          <span>{new Date(refund.updatedAt).toLocaleString()}</span>
+          <span>{new Date(refund.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>
         </div>
         {refund.failureReason && (
           <p className="pt-2 text-destructive">Failure reason: {refund.failureReason}</p>

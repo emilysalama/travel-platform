@@ -1,6 +1,6 @@
-/** Formats an amount as money, e.g. 350 USD -> "$350.00". */
-export function formatMoneyLabel(amount: number, currency = 'USD'): string {
-  const code = (currency || 'USD').toUpperCase();
+/** Formats an amount as money, e.g. 350 EGP -> "EGP 350.00". */
+export function formatMoneyLabel(amount: number, currency = 'EGP'): string {
+  const code = (currency || 'EGP').toUpperCase();
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',

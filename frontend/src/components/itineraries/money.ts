@@ -27,7 +27,7 @@ export const AMOUNT_MESSAGE = "Enter an amount of 0 or more, with at most 2 deci
 export const CURRENCY_MESSAGE = "Enter a 3-letter currency code, e.g. EUR.";
 
 /** The currency used most often in the itinerary, as a sensible default. */
-export function mostUsedCurrency(items: { currency: string }[], fallback = "USD"): string {
+export function mostUsedCurrency(items: { currency: string }[], fallback = "EGP"): string {
   const counts = new Map<string, number>();
   for (const { currency } of items) counts.set(currency, (counts.get(currency) ?? 0) + 1);
   let best = fallback;

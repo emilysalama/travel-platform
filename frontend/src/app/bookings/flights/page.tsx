@@ -31,7 +31,7 @@ import { publicFetch, serverFetch } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "My Flight Bookings",
+  title: "My flight bookings",
 };
 
 const PAGE_SIZE = 10;

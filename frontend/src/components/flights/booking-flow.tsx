@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 
+import { formatLocalStamp } from "@/components/airline/airport-time";
 import { FormAlert } from "@/components/common/error-state";
 import { formatMoney } from "@/components/payments/money";
 import { Badge } from "@/components/ui/badge";
@@ -296,14 +297,14 @@ export function FlightBookingFlow({
           <CardTitle className="text-base">Selected Flight(s) · {cabinClass}</CardTitle>
           <CardDescription>
             {outboundFlight.airlineName} {outboundFlight.flightNumber}:{" "}
-            {outboundFlight.departureAirport} ({outboundFlight.departureTimeLocal}) →{" "}
-            {outboundFlight.arrivalAirport} ({outboundFlight.arrivalTimeLocal})
+            {outboundFlight.departureAirport} ({formatLocalStamp(outboundFlight.departureTimeLocal)}) →{" "}
+            {outboundFlight.arrivalAirport} ({formatLocalStamp(outboundFlight.arrivalTimeLocal)})
             {returnFlight && (
               <>
                 <br />
                 Return: {returnFlight.airlineName} {returnFlight.flightNumber}:{" "}
-                {returnFlight.departureAirport} ({returnFlight.departureTimeLocal}) →{" "}
-                {returnFlight.arrivalAirport} ({returnFlight.arrivalTimeLocal})
+                {returnFlight.departureAirport} ({formatLocalStamp(returnFlight.departureTimeLocal)}) →{" "}
+                {returnFlight.arrivalAirport} ({formatLocalStamp(returnFlight.arrivalTimeLocal)})
               </>
             )}
           </CardDescription>

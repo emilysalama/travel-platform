@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LuggageIcon, ShieldCheckIcon } from "lucide-react";
 
+import { formatLocalStamp } from "@/components/airline/airport-time";
 import { ErrorState } from "@/components/common/error-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
 import type { FlightResultItem } from "@/components/flights/types";
@@ -54,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: `Flight details, cabin pricing, baggage allowance, and cancellation policy for ${flight.airlineName} ${flight.flightNumber}.`,
     };
   } catch {
-    return { title: "Flight Details" };
+    return { title: "Flight details" };
   }
 }
 
@@ -131,7 +132,7 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
               {flight.departureAirport}
               {flight.departureAirportName ? ` — ${flight.departureAirportName}` : ""}
             </p>
-            <p className="mt-1 text-sm">{flight.departureTimeLocal}</p>
+            <p className="mt-1 text-sm">{formatLocalStamp(flight.departureTimeLocal)}</p>
           </div>
 
           <div className="rounded-lg border p-4">
@@ -142,7 +143,7 @@ export default async function FlightDetailsPage({ params, searchParams }: Props)
               {flight.arrivalAirport}
               {flight.arrivalAirportName ? ` — ${flight.arrivalAirportName}` : ""}
             </p>
-            <p className="mt-1 text-sm">{flight.arrivalTimeLocal}</p>
+            <p className="mt-1 text-sm">{formatLocalStamp(flight.arrivalTimeLocal)}</p>
           </div>
         </CardContent>
       </Card>
