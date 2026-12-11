@@ -13,6 +13,8 @@ import { apiFetch, applyApiErrors } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+
+import { HotelLocationFields } from "./hotel-location-fields";
 import { Label } from "@/components/ui/label";
 
 import {
@@ -69,6 +71,7 @@ export function HotelProfileForm({
 
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -267,53 +270,8 @@ export function HotelProfileForm({
                 )}
               </div>
 
-              {/* City */}
-              <div className="space-y-2">
-                <Label htmlFor="city">
-                  City
-                </Label>
-
-                <Input
-                  id="city"
-                  aria-invalid={!!errors.city}
-                  {...register("city", {
-                    required: "City is required",
-                    validate: (value) =>
-                      value.trim().length > 0 ||
-                      "City cannot be empty",
-                  })}
-                />
-
-                {errors.city && (
-                  <p className="text-sm text-destructive">
-                    {errors.city.message}
-                  </p>
-                )}
-              </div>
-
-              {/* Country */}
-              <div className="space-y-2">
-                <Label htmlFor="country">
-                  Country
-                </Label>
-
-                <Input
-                  id="country"
-                  aria-invalid={!!errors.country}
-                  {...register("country", {
-                    required: "Country is required",
-                    validate: (value) =>
-                      value.trim().length > 0 ||
-                      "Country cannot be empty",
-                  })}
-                />
-
-                {errors.country && (
-                  <p className="text-sm text-destructive">
-                    {errors.country.message}
-                  </p>
-                )}
-              </div>
+              {/* Country and city from the official lists (HTL-01, GEN-12) */}
+              <HotelLocationFields control={control} idPrefix="profile" />
 
               {/* Star classification */}
               <div className="space-y-2">

@@ -1,5 +1,5 @@
 // Per-flight manage page (M2 Halla): FLT-04 cabins, FLT-05 edit schedule, FLT-06 cancel,
-// FLT-08 baggage policy, FLT-09 cancellation tiers, FLT-29 bookings, FLT-30 status, GEN-06 local times.
+// FLT-08/09 the airline's policies as applied to this flight (edited on /dashboard/airline/policies), FLT-29 bookings, FLT-30 status, GEN-06 local times.
 // Dynamic SSR (PDF section 9): the /dashboard/airline layout checks the airline_moderator role, and
 // this server component loads the flight with the moderator's cookies on every request, so the
 // page always shows current seats and bookings. Only the forms and buttons are client components.
@@ -7,11 +7,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { formatAirportDateTime } from "@/components/airline/airport-time";
-import { BaggagePolicyForm } from "@/components/airline/baggage-policy-form";
 import { CabinsSetupForm } from "@/components/airline/cabins-setup-form";
 import { CabinsTable } from "@/components/airline/cabins-table";
 import { CancelFlightButton } from "@/components/airline/cancel-flight-button";
-import { CancellationTiersForm } from "@/components/airline/cancellation-tiers-form";
+import { describeTiers } from "@/components/airline/cancellation-tiers";
 import { EditScheduleForm } from "@/components/airline/edit-schedule-form";
 import { FlightBookings } from "@/components/airline/flight-bookings";
 import { FlightStatusBadge } from "@/components/airline/flight-status-badge";
@@ -135,23 +134,35 @@ export default async function ManageFlightPage({ params, searchParams }: Props) 
     readOnlyNote
   );
 
-  const policies = editable ? (
-    <div className="space-y-10">
-      <section className="space-y-4">
+  // FLT-08/09: policies belong to the airline; this tab shows what applies to this flight.
+  const policies = (
+    <div className="max-w-2xl space-y-6">
+      <Alert>
+        <AlertDescription>
+          Baggage and cancellation policies are set for the whole airline and applied to every upcoming
+          scheduled flight.{" "}
+          <Link href="/dashboard/airline/policies" className="font-medium text-primary underline underline-offset-4">
+            Edit airline policies
+          </Link>
+        </AlertDescription>
+      </Alert>
+      <section className="space-y-2">
         <h2 className="text-lg font-semibold">Extra baggage</h2>
-        <BaggagePolicyForm
-          flightId={flight.id}
-          extraBagPrice={flight.extraBagPrice}
-          maxExtraBagsPerPassenger={flight.maxExtraBagsPerPassenger}
-        />
+        <p className="text-sm text-muted-foreground">
+          {flight.extraBagPrice > 0
+            ? `${formatMoney(flight.extraBagPrice)} per extra bag, up to ${flight.maxExtraBagsPerPassenger} per passenger. Each extra bag has the free-baggage weight limit of the passenger's cabin.`
+            : "Extra bags are not offered on this flight."}
+        </p>
       </section>
-      <section className="space-y-4">
+      <section className="space-y-2">
         <h2 className="text-lg font-semibold">Cancellation refunds</h2>
-        <CancellationTiersForm flightId={flight.id} tiers={flight.cancellationPolicy} />
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          {describeTiers(flight.cancellationPolicy).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
       </section>
     </div>
-  ) : (
-    readOnlyNote
   );
 
   const tabs: FlightTab[] = [

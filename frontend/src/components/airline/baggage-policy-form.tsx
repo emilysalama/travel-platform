@@ -1,5 +1,6 @@
 "use client";
-// FLT-08 extra-baggage policy for one flight (Member 2, Halla): PATCH /api/flights/:id/baggage-policy.
+// FLT-08 extra-baggage policy of the airline (Member 2, Halla): PUT /api/airlines/:id/baggage-policy.
+// The backend copies it to every future Scheduled flight of the airline and to new flights.
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -23,13 +24,13 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 interface Props {
-  flightId: string;
+  airlineId: string;
   /** 0 means not set yet (the backend returns 0 for an unset policy). */
   extraBagPrice: number;
   maxExtraBagsPerPassenger: number;
 }
 
-export function BaggagePolicyForm({ flightId, extraBagPrice, maxExtraBagsPerPassenger }: Props) {
+export function BaggagePolicyForm({ airlineId, extraBagPrice, maxExtraBagsPerPassenger }: Props) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -50,8 +51,8 @@ export function BaggagePolicyForm({ flightId, extraBagPrice, maxExtraBagsPerPass
     setFormError(null);
     const body: SetBaggagePolicyBody = values;
     try {
-      await apiFetch(`/flights/${flightId}/baggage-policy`, { method: "PATCH", body });
-      toast.success("Baggage policy saved.");
+      await apiFetch(`/airlines/${airlineId}/baggage-policy`, { method: "PUT", body });
+      toast.success("Baggage policy saved and applied to your upcoming flights.");
       reset(values);
       router.refresh();
     } catch (error) {
@@ -77,7 +78,7 @@ export function BaggagePolicyForm({ flightId, extraBagPrice, maxExtraBagsPerPass
           {errors.maxExtraBagsPerPassenger ? (
             <FieldError errors={[errors.maxExtraBagsPerPassenger]} />
           ) : (
-            <FieldDescription>Use 0 if passengers cannot buy extra bags on this flight.</FieldDescription>
+            <FieldDescription>Use 0 if passengers cannot buy extra bags.</FieldDescription>
           )}
         </Field>
       </FieldGroup>

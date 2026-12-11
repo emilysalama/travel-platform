@@ -56,7 +56,8 @@ export const ADMIN_NAV: NavItem[] = [
 export const AIRLINE_NAV: NavItem[] = [
   { label: "Overview", href: "/dashboard/airline" },
   { label: "Airline profile", href: "/dashboard/airline/profile", description: "Name, code and logo" },
-  { label: "Flights", href: "/dashboard/airline/flights", description: "Cabins, policies, schedule, bookings, cancellation" },
+  { label: "Policies", href: "/dashboard/airline/policies", description: "Extra baggage and cancellation refunds" },
+  { label: "Flights", href: "/dashboard/airline/flights", description: "Cabins, schedule, bookings, cancellation" },
   { label: "New flight", href: "/dashboard/airline/flights/new", description: "Create a flight" },
 ];
 

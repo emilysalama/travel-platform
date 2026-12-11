@@ -43,11 +43,18 @@ export default async function EditItineraryPage({ params }: Props) {
     // Non-fatal if linked bookings endpoint is unavailable
   }
 
-  const allCosts = [...budgetEntries, ...transportCosts, ...linkedBookings];
+  const activityCosts = days
+    .flatMap((d) => d.activities)
+    .filter((a) => a.cost != null && a.currency)
+    .map((a) => ({ _id: a._id, amount: a.cost as number, currency: a.currency as string }));
+  const allCosts = [...budgetEntries, ...transportCosts, ...linkedBookings, ...activityCosts];
   const defaultCurrency = mostUsedCurrency(allCosts);
-  // Changes whenever a cost or linked booking is added, edited or deleted, so the total re-fetches
-  const budgetSignature = allCosts.map((c) => `${c._id}:${c.amount}:${c.currency}`).join("|");
-  const cities = [...new Set(days.map((d) => d.city))];
+  // Changes whenever a cost, day or linked booking changes, so the total re-fetches
+  const budgetSignature = [
+    ...allCosts.map((c) => `${c._id}:${c.amount}:${c.currency}`),
+    ...transportCosts.map((t) => `${t._id}:${t.day ?? ""}`),
+    ...days.map((d) => `${d._id}:${d.dayNumber}:${d.city}`),
+  ].join("|");
 
   return (
     <PageContainer>
@@ -73,12 +80,12 @@ export default async function EditItineraryPage({ params }: Props) {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Days</h2>
             <p className="text-sm text-muted-foreground">
-              Add one or several days in a city, change a day&apos;s city, reorder or delete days.
+              Add one or several days in a city, change a day&apos;s city or notes, reorder or delete days.
               Dates follow the start date ({formatDate(itinerary.startDate)}).
             </p>
           </div>
           {cityGroups.length > 0 && <CityRoute groups={cityGroups} />}
-          <DaysEditor itineraryId={id} days={days} />
+          <DaysEditor itineraryId={id} days={days} countries={itinerary.countries} />
         </section>
 
         <Separator />
@@ -87,11 +94,11 @@ export default async function EditItineraryPage({ params }: Props) {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Activities</h2>
             <p className="text-sm text-muted-foreground">
-              Plan what you&apos;ll do each day, with optional times, notes and up to{" "}
+              Plan what you&apos;ll do each day, with optional times, notes, a cost and up to{" "}
               {MAX_ACTIVITY_IMAGES} images per activity.
             </p>
           </div>
-          <ActivitiesEditor itineraryId={id} days={days} />
+          <ActivitiesEditor itineraryId={id} days={days} defaultCurrency={defaultCurrency} />
         </section>
 
         <Separator />
@@ -100,13 +107,12 @@ export default async function EditItineraryPage({ params }: Props) {
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">Budget</h2>
             <p className="text-sm text-muted-foreground">
-              Track costs per day and between cities, each in its own currency, and see the total in
-              the currency you choose.
+              Track costs per day and between cities, each in its own currency, and see the total by
+              category, day and city in the currency you choose.
             </p>
           </div>
           <BudgetSummaryCard
             itineraryId={id}
-            defaultCurrency={defaultCurrency}
             signature={budgetSignature}
             isEmpty={allCosts.length === 0}
           />
@@ -118,7 +124,8 @@ export default async function EditItineraryPage({ params }: Props) {
           <TransportCostsEditor
             itineraryId={id}
             costs={transportCosts}
-            cities={cities}
+            days={days}
+            countries={itinerary.countries}
             defaultCurrency={defaultCurrency}
           />
           <BudgetEntriesEditor

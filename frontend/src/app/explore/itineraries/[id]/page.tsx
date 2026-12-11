@@ -8,6 +8,7 @@ import { PageContainer, PageHeader } from "@/components/common/page";
 import { PublicItineraryActions } from "@/components/explore/public-itinerary-actions";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import type { PublicItineraryDetail } from "@/components/explore/types";
+import { BudgetSummaryCard } from "@/components/itineraries/budget-summary";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
 import type { DayView } from "@/components/itineraries/types";
@@ -71,6 +72,7 @@ export default async function PublicItineraryDetailPage({
   const normalizedDays: DayView[] = itinerary.days.map((day) => ({
     _id: day._id,
     city: day.city,
+    notes: day.notes ?? "",
     dayNumber: day.dayNumber,
     date: day.date,
     activities: day.activities.map((a, idx) => ({
@@ -82,6 +84,8 @@ export default async function PublicItineraryDetailPage({
       endTime: a.endTime ?? null,
       order: idx + 1,
       images: a.images ?? [],
+      cost: a.cost ?? null,
+      currency: a.currency ?? null,
     })),
   }));
 
@@ -151,7 +155,11 @@ export default async function PublicItineraryDetailPage({
           description="This public itinerary does not have any planned days yet."
         />
       ) : (
-        <ItineraryDays days={normalizedDays} />
+        <div className="space-y-6">
+          {/* ITN-21: read-only budget, fetched in the browser in the visitor's chosen currency */}
+          <BudgetSummaryCard itineraryId={itinerary._id} isPublic />
+          <ItineraryDays days={normalizedDays} />
+        </div>
       )}
     </PageContainer>
   );
