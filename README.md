@@ -1,65 +1,179 @@
 # Travel Planning and Booking Platform (GIU Software Project I, Winter 2026)
 
-NestJS + MongoDB Atlas backend (Milestone 1), evaluated through Swagger UI.
+A travel platform where travellers search and book flights and hotels, plan day-by-day itineraries with budgets, and write travel blog posts. Airline and hotel moderators manage their own inventory, and an administrator manages accounts, providers, reports and bookings.
+
+- **Backend** (`backend/`, Milestone 1): NestJS + MongoDB Atlas (Mongoose), Stripe test mode, Swagger UI at http://localhost:3000/api/docs.
+- **Frontend** (`frontend/`, Milestone 2): Next.js 16 (App Router) + TypeScript, Tailwind CSS + shadcn/ui, TanStack Query, react-hook-form + zod, light and dark mode. It runs on http://localhost:3001.
+- The browser only talks to the frontend: `next.config.ts` forwards every `/api/*` request to the backend (`BACKEND_URL`), so the auth cookies stay on one origin and the backend needs no CORS.
+- Platform currency: **EGP**. Prices, payments and refunds are in EGP; itinerary budgets can be shown in any supported currency.
 
 ## Setup
 
-1. Clone the repo and check out `develop`.
-2. `cd backend && npm ci` (always install from the committed lockfile).
-3. Copy `.env.example` to `backend/.env` and fill in the values (see Environment variables below). Get `MONGODB_URI` from the team leader privately.
-4. Seed the database (once; both scripts are safe to re-run): `npm run seed:reference`, then `npm run seed:admin`.
-5. `npm run start:dev`
-6. Run the unit tests with `npm test`.
+You need Node.js 20+, the MongoDB Atlas connection string (from the team leader, privately), Stripe test keys and the Stripe CLI.
 
-Swagger UI: http://localhost:3000/api/docs
+1. Clone the repo and check out `main` (stable) or `develop` (integration).
+2. Backend: `cd backend && npm ci`, copy the root `.env.example` to `backend/.env` and fill it in (see Environment variables).
+3. Seed the database once (all seed scripts are safe to re-run): `npm run seed:reference`, then `npm run seed:admin`. For the final evaluation database see [Evaluation seeding](#evaluation-seeding).
+4. `npm run start:dev` (port 3000). Unit tests: `npm test`.
+5. Frontend, in a second terminal: `cd frontend && npm ci`, copy `frontend/.env.example` to `frontend/.env.local` and set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, then `npm run dev` (port 3001). Production build: `npm run build && npm start`.
+6. Payments, in a third terminal (every laptop needs its own; put the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET` and restart the backend):
+
+       stripe listen --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.refund.updated --forward-to localhost:3000/api/payments/webhook
+
+   Test card: `4242 4242 4242 4242`, any future date, any CVC. Declined card: `4000 0000 0000 0002`.
 
 ## Environment variables
-Defined in `.env.example`. The real `backend/.env` is never committed.
+
+The real `backend/.env` and `frontend/.env.local` are never committed.
+
+**Backend** (`backend/.env`, template: root `.env.example`)
 
 | Variable | Needed for |
 |---|---|
 | `PORT` | Server port (default 3000) |
-| `MONGODB_URI` | Shared MongoDB Atlas connection string (required) |
+| `MONGODB_URI` | MongoDB Atlas connection string (required). The database name is the path segment after `.mongodb.net/` |
 | `JWT_ACCESS_SECRET` | Signs the access token cookie (required; use a long random string) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Account created by `npm run seed:admin` |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments (Stripe test mode) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrator created by `npm run seed:admin` (and by `seed:eval`) |
+| `EVAL_PASSWORD` | Only for `npm run seed:eval`: password of every seeded test account |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments and refunds (Stripe test mode; `whsec_...` from your own `stripe listen`) |
 | `FXRATES_API_KEY` | Exchange rates for itinerary budgets |
+| `FXRATES_API_URL` | Optional. Empty = `https://api.fxratesapi.com/latest`. A bad URL makes the rate call fail, so the budget uses the last rates cached in the database (ITN-18 fallback test) |
 | `COOKIE_SECURE` | Defaults to true. Set to `false` only if your browser rejects Secure cookies on http://localhost |
+| `FRONTEND_URL` | Links in emails (verify email, reset password). Default `http://localhost:3001` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional email delivery (GEN-01-B, ACC-02, ACC-07). Leave `SMTP_HOST` empty to turn emails off; for testing use a free https://ethereal.email inbox |
+| `REQUIRE_EMAIL_VERIFICATION` | Optional (ACC-02). `false` by default |
+| `UPLOADS_DIR` | Optional. Old disk uploads folder (default `backend/uploads`); new images are stored in MongoDB |
+
+**Frontend** (`frontend/.env.local`, template: `frontend/.env.example`)
+
+| Variable | Needed for |
+|---|---|
+| `BACKEND_URL` | Where `/api/*` is forwarded and where server components fetch from (default `http://localhost:3000`) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe Elements on the checkout page (`pk_test_...` of the same Stripe account as `STRIPE_SECRET_KEY`) |
 
 ## Seeded data
+
+- `npm run seed:reference` loads the official reference datasets (countries, cities, airports, attractions) from `backend/src/reference/data`. The CSVs are exactly the course's "Mock Data" sheet (Airports, Attractions, Cities, Countries tabs), plus Luxor (city `luxor`, airport `LXR`, Karnak Temple Complex), which the TA approved. Upserts, so it never creates duplicates. Other modules only accept these countries, cities and airports.
 - `npm run seed:admin` creates the administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (ACC-18). It is idempotent and never turns an existing non-admin account into an admin. `npm run seed:admin -- --reset-password` recovers a locked-out admin. Administrators cannot self-register.
-- `npm run seed:reference` loads the reference data (countries, cities, airports, attractions) from `backend/src/reference/data`. It can be run again without creating duplicates.
+- Uploaded images (post, activity, hotel photos, airline logos) are stored in MongoDB (`uploadedimages` collection), so every laptop on the same database sees the same images.
+
+## Evaluation seeding
+
+The final evaluation uses its own database (same cluster, database name `travel-platform-eval`) filled with the synthetic data of the CMS Seed List. D is the evaluation date.
+
+1. In `backend/.env`, point `MONGODB_URI` at the eval database (change the database name to `travel-platform-eval`) and set `EVAL_PASSWORD`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`, `STRIPE_SECRET_KEY` and `FXRATES_API_KEY`.
+2. `npm run seed:eval -- --date YYYY-MM-DD` (D). Run it again to reset everything. It:
+   - refuses to run unless the database name contains `eval`, and refuses a D before today (Cairo time);
+   - deletes every non-reference collection, then loads the reference data and the admin;
+   - creates every row of the Seed List through our Mongoose schemas (validated): users and moderators, airlines AL1/AL2/AL4 with logos and policies, flights F1-F11 (airport-local times), hotels H1/H2/H4 with rooms, availability and policies, flight and hotel bookings, reviews, itineraries I1-I7, blog posts, comments and likes, reports, audit log entries and notifications;
+   - pays every Confirmed booking with a real Stripe test PaymentIntent in EGP (`pm_card_visa`), makes real refunds for the cancelled bookings and cancels the PaymentIntents of the expired holds, so the Stripe dashboard matches the database;
+   - stores today's exchange rates (EGP and USD bases) in the `exchangerates` collection;
+   - writes `backend/eval-sheet.md` (accounts, references, IDs, F7 local and UTC times, the empty route, live-test data) and the upload test files in `backend/eval-files/` (valid JPG/PNG, a PDF, a 5.5 MB JPG, six images, logos). Both are gitignored.
+   - `--dry-run` builds and validates everything without touching the database or Stripe.
+3. Right before the slot, `npm run seed:eval:reapply` re-creates the time-limited rows: the U4 login lock (15 minutes), the HOLD-F5 pending hold (10 minutes), the S1 inactive session of U2 (log U2 in on that browser at least 15 minutes earlier) and the exchange-rate cache.
+4. FX fallback test (FXF): set `FXRATES_API_URL=https://invalid.example.invalid/latest`, restart the backend, and the budget summary uses the cached rates (`fromCache`). Remove the line afterwards.
+
+## Test accounts
+
+On the evaluation database every account below uses the password in `EVAL_PASSWORD` (handed to the evaluator with `backend/eval-sheet.md`); the administrator uses `ADMIN_EMAIL` / `ADMIN_PASSWORD`. No passwords are written in this repo.
+
+| Account | Role | Seed ID and use |
+|---|---|---|
+| `ADMIN_EMAIL` | admin | A1 |
+| `u1@example.com` | user | U1 main traveller (EGP); owns I1-I5, P1, P2, FB1, FB2, FB6, HB1, HB2, HB6 |
+| `u2@example.com` | user | U2 second traveller; owns P3, I3c, I7, FB3, FB5, FB7, HB3, HB4, HB5; S1 session |
+| `u3@example.com` | user | U3 suspended |
+| `u4@example.com` | user | U4 locked (5 failed logins) |
+| `u5@example.com` | user | U5 disposable (P15, I6, no upcoming bookings) |
+| `u6@example.com` | user | U6 for suspension (FB4, P16) |
+| `u7@example.com` | user | U7 for an admin password reset |
+| `m1@example.com`, `m2@example.com`, `m5@example.com` | airline_moderator | M1 Lotus Air (AL1), M2 Sahara Skies (AL2), M5 Oasis Jet (AL4) |
+| `m3@example.com`, `m4@example.com` | hotel_moderator | M3 Nile View Hotel (H1), M4 Garden City Inn (H2) |
+| `x01@example.com` ... `x11@example.com` | user | Review and blog authors |
+| `newmod@example.com`, `newmod2@example.com`, `newuser@example.com`, `newuser2@example.com` | (not seeded) | Free emails for live moderator creation and registration |
 
 ## Authentication and roles
 - Roles: guest (no login), `user`, `admin`, `airline_moderator`, `hotel_moderator`. Users register themselves, moderators are created by an admin, and the admin is seeded.
-- Log in with `POST /api/auth/login` in Swagger. The tokens are httpOnly cookies (`access_token`, `refresh_token`), so later requests from the same browser are authenticated automatically and no Authorize button is needed.
+- In the frontend, log in at `/login`. In Swagger, log in with `POST /api/auth/login`. The tokens are httpOnly cookies (`access_token`, `refresh_token`), so later requests from the same browser are authenticated automatically and no Authorize button is needed.
 - Cookies belong to the browser, not the tab. To test two accounts at the same time (for example an admin and a user), use two browsers or an incognito window.
-- The access cookie lasts 15 minutes. `POST /api/auth/refresh` renews it, and the session ends after 30 minutes of inactivity. If a request returns 401, log in again.
+- The access cookie lasts 15 minutes and is renewed automatically with `POST /api/auth/refresh`; the session ends after 30 minutes of inactivity.
 - Passwords need at least 8 characters with a letter and a digit. Five failed logins in a row lock the account for 15 minutes.
-- After an admin password reset or moderator creation the account has `mustChangePassword`: every endpoint except `/api/auth/me`, `/api/auth/change-password` and logout returns 403 "Password change required" until the password is changed.
-- Routes are protected by default. Guest routes carry `@Public()`, role-restricted routes carry `@Roles(...)`, and ownership checks use the helpers in `backend/src/auth/ownership.ts`.
+- After an admin password reset or moderator creation the account has `mustChangePassword`: every endpoint except `/api/auth/me`, `/api/auth/change-password` and logout returns 403 "Password change required" until the password is changed (the frontend sends the user to `/change-password`).
+- Backend: routes are protected by default. Guest routes carry `@Public()`, role-restricted routes carry `@Roles(...)`, and ownership checks use the helpers in `backend/src/auth/ownership.ts`.
+- Frontend: `src/proxy.ts` sends a request without a session cookie on a protected path to login (and back afterwards); each private section's `layout.tsx` checks the role with `requireUser()` and shows `/forbidden` for the wrong role. The backend still enforces every rule.
+
+## Rendering and SEO (PDF section 9)
+
+Every page title gets the suffix "| Travel Platform" (root layout template). Every private section (`/account`, `/admin`, `/bookings`, `/checkout`, `/dashboard/airline`, `/dashboard/hotel`, `/favourites`, `/itineraries`, `/notifications`) is `noindex, nofollow` through its layout, as are `/change-password`, `/flights/book`, `/hotels/[id]/book`, `/my-hotel-reviews`, `/blog/new`, `/blog/mine`, `/blog/[id]/edit`, `/reset-password`, `/verify-email` and `/forbidden`. "Client" means the interactive parts (forms, dialogs, Stripe Elements, filters) are client components inside a server-rendered page. Markers from `next build`: ○ Static, ● SSG/ISR, ƒ Dynamic.
+
+| Route | Rendering | Why | SEO metadata |
+|---|---|---|---|
+| `/` | Static (○) | Same content for everyone (hero, module links, destinations) | Default title and site description |
+| `/login`, `/register`, `/forgot-password` | Static (○) + client form | No per-request data | "Log in", "Create an account", "Forgot password" |
+| `/reset-password`, `/verify-email` | Static (○) + client component | The token is read in the browser from the URL | "Reset password", "Verify email"; noindex |
+| `/forbidden`, 404 | Static (○) | Fixed error pages | "Access denied" (noindex), "Page not found" |
+| `/change-password` | Dynamic SSR (ƒ) + client form | Reads the session | "Change password"; noindex |
+| `/account` | Dynamic SSR (ƒ) + client form | The signed-in user's profile | "Account"; noindex |
+| `/flights` | Dynamic SSR (ƒ) + client | Results, filters, sorting and pages come from the URL; seats change live | "Search flights" + description |
+| `/flights/[id]` | Dynamic SSR (ƒ) | Seat counts and status change in real time | `generateMetadata`: airline, flight number and route |
+| `/flights/book` | Dynamic SSR (ƒ) + client | User-only; live flight data, client passenger form and 10-minute hold | "Book flight"; noindex |
+| `/hotels` | Dynamic SSR (ƒ) + client | Results depend on destination, dates, guests, filters and page in the URL | "Find hotels" + description |
+| `/hotels/[id]` | Dynamic SSR (ƒ) + client | Free rooms depend on the dates in the URL; reviews, report, reply and favourite are client parts | `generateMetadata`: hotel name + description (160 chars) |
+| `/hotels/[id]/book` | Dynamic SSR (ƒ) + client | Checks the session and loads the chosen rooms | "Book your stay"; noindex |
+| `/checkout/[type]/[id]` | Dynamic SSR (ƒ) + client | Owner-only booking; policies, Stripe Elements, hold countdown | "Checkout"; noindex |
+| `/checkout/success`, `/checkout/refunds/[id]` | Dynamic SSR (ƒ) + client | Owner-only; polls while the webhook is processed | "Booking confirmation", "Refund details"; noindex |
+| `/bookings/flights`, `/bookings/flights/[id]`, `/bookings/flights/[id]/e-ticket` | Dynamic SSR (ƒ, `force-dynamic`) + client | Owner-only, live status; cancel with refund preview, seat selection, change flight, e-ticket print and PDF download | "My flight bookings", "Flight booking details", "E-Ticket"; noindex |
+| `/bookings/hotels`, `/bookings/hotels/[id]` | Dynamic SSR (ƒ, `force-dynamic`) + client | Owner-only, live status and cancel dialog | "My hotel reservations", "Hotel reservation"; noindex |
+| `/my-hotel-reviews`, `/my-hotel-reviews/[bookingId]` | Dynamic SSR (ƒ) + client form | The guest's own completed stays and reviews | "My hotel reviews", "Review hotel stay"; noindex |
+| `/favourites` | Dynamic SSR (ƒ, `force-dynamic`) | The user's saved hotels and itineraries | "My favourites"; noindex |
+| `/notifications` | Dynamic SSR (ƒ) + client | The user's notifications; mark as read; header bell polls | "Notifications"; noindex |
+| `/itineraries`, `/itineraries/new` | Dynamic SSR (ƒ) + client | Private per-user data | "My itineraries", "New itinerary"; noindex |
+| `/itineraries/[id]`, `/itineraries/[id]/edit` | Dynamic SSR (ƒ) + client editors | Owner-only, must be fresh after every edit; budget card converts currencies | "Itinerary", "Edit itinerary"; noindex |
+| `/itineraries/[id]/flights`, `/itineraries/[id]/hotels` | Dynamic SSR (ƒ, `force-dynamic`) + client | Owner-only itinerary context with live search | "Itinerary flights", "Itinerary hotels"; noindex |
+| `/explore/itineraries` | Dynamic SSR (ƒ) | Public search driven by the URL (keyword, country, city, days, page) | "Explore itineraries" + description |
+| `/explore/itineraries/[id]` | ISR (●), revalidate 60 s + client | Public shareable page; clone, report, favourite and budget currency are client parts | `generateMetadata`: itinerary title, countries and author |
+| `/blog` | Dynamic SSR (ƒ) | Search, tag filter and pagination come from the URL | "Travel blog" + description |
+| `/blog/[id]` | ISR (●), revalidate 60 s, refreshed on demand after edits and moderation + client | Public post; likes, comments and report are client parts | `generateMetadata`: post title + 160-character excerpt |
+| `/blog/authors/[id]`, `/blog/authors/[id]/page/[number]` | ISR (●), revalidate 60 s | Public author profile, posts and itineraries | `generateMetadata`: author name; archive pages noindex, follow |
+| `/blog/mine`, `/blog/new`, `/blog/[id]/edit` | Dynamic SSR (ƒ) + client editor | The author's own posts; form and image uploads | "My posts", "New blog post", "Edit blog post"; noindex |
+| `/dashboard/airline/**` (overview, profile, policies, flights, new flight, manage flight) | Dynamic SSR (ƒ) + client forms | Airline moderator only, own airline's live data | "Airline dashboard", "Airline profile", "Airline policies", "Flights", "New flight", "Manage flight"; noindex |
+| `/dashboard/hotel/**` (overview, profile, rooms, availability, policies, reservations) | Dynamic SSR (ƒ) + client forms | Hotel moderator only, own hotel's live data | "Hotel dashboard", "Hotel profile", "Hotel rooms", "Hotel room availability", "Hotel policies", "Hotel reservations"; noindex |
+| `/admin/**` (accounts, airlines/new, hotels/new, moderators/new, providers, bookings, reports, audit-log, analytics) | Dynamic SSR (ƒ) + client | Admin only, live data, filters in the URL | "Accounts", "New airline", "Create hotel", "New moderator", "Providers", "All bookings", "Reports", "Audit log", "Analytics"; noindex |
+
+## Milestone 2 evaluation updates
+
+Endpoints and behaviour added on 11/12 after checking every mandatory requirement against the evaluation pack:
+
+- Airline-level policies (FLT-08, FLT-09): `PUT /api/airlines/{id}/baggage-policy` and `PUT /api/airlines/{id}/cancellation-policy` (owning airline moderator). They apply to every future Scheduled flight of the airline and to new flights; the old per-flight policy endpoints were removed. Frontend: `/dashboard/airline/policies`.
+- Official reference data everywhere (GEN-12): itinerary countries, day cities, transport from/to and hotel country/city must come from `GET /api/countries` and `GET /api/cities`; `GET /api/currencies` lists the supported currencies.
+- Itineraries: day notes (`notes` on `POST`/`PATCH .../days`), activity `cost` + `currency` (ITN-10), transport costs need a `dayId` (ITN-16), my itineraries sorted by last update with a day count.
+- Budget summary (ITN-14, ITN-18): `GET /api/itineraries/{id}/budgets/summary?currency=` returns totals by category, by day, by city group and unassigned; without `currency` it uses the user's preferred currency. Rates are stored once per day in the `exchangerates` collection with their date; if the API fails the last stored rates are used and `exchangeRatesFromCache` is true.
+- Public itineraries (ITN-21): `GET /api/itineraries/public/search` also filters by `city`, `minDays` and `maxDays`; the public page shows day notes, images and costs; `GET /api/itineraries/public/{id}/budget-summary` gives its budget (default EGP).
+- Hotel room status (HTL-08): `GET /api/hotels/{id}/room-status` (booked with reference, pending payment, blocked, free), shown on `/dashboard/hotel/availability`.
+- Flight bookings become Completed after arrival (FLT-25, FLT-29), and `GET /api/flight-bookings/{id}/e-ticket/pdf` downloads the e-ticket as a PDF (Download PDF button on the e-ticket page).
 
 ## Branches and commits
 - Long-lived branches: `main` (stable milestones) and `develop` (integration).
 - Feature branches come from the latest `develop`: `feature/<REQ-ID>-description`, for example `feature/ACC-01-user-registration`. Also `fix/...`, `refactor/...`, `docs/...`.
 - Commit style: `feat(auth): implement registration`, `fix(hotels): prevent double booking`.
-- **PRs go to `develop`, never `main`.** Reference requirement IDs in the PR. The team leader reviews.
+- **PRs go to `develop`, never `main`.** Reference requirement IDs in the PR. The team leader reviews and merges; each milestone is released with a `develop` -> `main` PR.
 - Never commit `.env` or secrets.
+- Every member logs their AI use in `AI_PROMPTS.txt`.
 
 ## Module owners
 | Member | Area |
 |---|---|
-| M1 | Repo, skeleton, auth, users, guards, seeded admin |
-| M2 | Airlines, flight management, reference data seeding |
-| M3 | Flight search and booking |
-| M4 | Hotel management, moderator creation, provider deactivation |
-| M5 | Hotel search, booking, reviews |
-| M6 | Payments, policies, refunds, hold-expiry job |
-| M7 | Itineraries, budgets, exchange rates |
-| M8 | Blog, reports, audit log, notifications, uploads |
+| M1 Emily Salama (team lead) | Repo, skeleton, auth, users, guards, seeded admin, frontend shell, evaluation seed |
+| M2 Halla Mohamed Nabil | Airlines, flight management, reference data seeding |
+| M3 Ziad Islam | Flight search and booking |
+| M4 Mariam Ahmed | Hotel management, moderator creation, provider deactivation |
+| M5 Ahmed Sameh | Hotel search, booking, reviews |
+| M6 Abdelrahman Sherief | Payments, policies, refunds, hold-expiry job |
+| M7 Arwa Wahba | Itineraries, budgets, exchange rates |
+| M8 Sara Elkady | Blog, reports, audit log, notifications, uploads |
 
-## How to test my module
-_Each member adds a short section here (endpoints, order to call them in Swagger, test data)._
+## How to test each module
+Each member's section below lists the Swagger flow (`/api/docs`) and the frontend flow (`http://localhost:3001`). Rendering choices for every page are in the table above.
 
 ## Member 8: Blog post creation (BLG-01)
 
@@ -111,7 +225,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 - Log in through Swagger, then call `POST /api/uploads/images` with multipart fields `context` (`post`, `activity`, `hotel`, or `airline-logo`) and `images` file(s). Expect `201` with `files`, each containing `filename`, `url`, `mimeType`, and `size`.
 - Only JPG and PNG file contents are accepted, up to 5 MB each. Post, activity, and hotel contexts allow up to five images; `airline-logo` allows one. Invalid type, size, or count should return `400`.
 - Open a returned URL at `GET /api/uploads/images/:filename`; this retrieval route is public and should return `200` with image content. An unknown filename returns `404`.
-- Files are stored under `backend/uploads` by default. Set `UPLOADS_DIR` to use another server-side directory.
+- Images are stored in MongoDB (`uploadedimages` collection), so every laptop on the same database sees them. Images uploaded before that change are still served from `backend/uploads` (`UPLOADS_DIR`) and copied into the database the first time they are opened.
 - When attaching a stored image to an existing record, the owning module must call `assertCanAttachImages` with the current and incoming image counts. Remove unneeded files through `UploadsService.removeImage` after the owning module verifies access.
 - Airline logo upload is integrated through M2's airline moderator route. For a hotel, upload with `context=hotel`, then use the assigned moderator's `PATCH /api/hotels/:id` request with the full `photos` array; uploaded URLs are checked against stored files. Activity image attachment remains with M7. The shared upload service does not store uploader/provider ownership metadata.
 ## Member 8: Public author page (BLG-12)
@@ -154,27 +268,11 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 4. **Like and comment (BLG-05/06/07).** Like a post, reload to verify the viewer's state, and unlike it. Check a second account's independent state. Submit a comment, verify blank input and the 500-character limit, and edit and delete your own comment. Confirm the second account has no edit or delete controls for it.
 5. **Report content (GEN-09).** Report a test post and comment as a second account, then retry after a reload and check duplicate feedback (HTTP 409). As a guest, click Report, sign in, and check that the same dialog opens again. Use the public itinerary integration to create a test report as well.
 6. **Resolve reports last (GEN-10).** As an admin, open `/admin/reports`, inspect the target and reason, and verify pagination when enough reports exist. Dismiss one test report, hide another reported item, and delete a separate disposable item. Check that resolved reports leave the queue and that direct moderation works by content type and ID. Verify public and owner visibility after hiding and that a regular account cannot access the queue.
-7. **Follow-up checks (PR #140).** Once the follow-up is available, check that View content opens reported posts and itineraries, the author has no Report button on their own post, and Write a post returns guests to the editor after sign-in. After editing, hiding, or deleting a test post, reopen its public URL immediately and check that the update or removal is visible.
+7. **Follow-up checks (PR #140).** Check that View content opens reported posts and itineraries, the author has no Report button on their own post, and Write a post returns guests to the editor after sign-in. After editing, hiding, or deleting a test post, reopen its public URL immediately and check that the update or removal is visible.
 8. **Integration and theme checks (GEN-08/09/10/17).** With Arwa's editor, upload an activity image, attach it, and reload to confirm it persists. Check the blog and report flows in both light and dark mode. Record outcomes separately from these expected results.
 
-**Rendering and SEO (PDF section 9)**
+Rendering of the blog and report pages: see [Rendering and SEO](#rendering-and-seo-pdf-section-9).
 
-| Route | Rendering choice and reason | SEO metadata |
-| --- | --- | --- |
-| `/blog` | Dynamic SSR because search, filters, and pagination come from the current URL. | Travel blog title and search description. |
-| `/blog/[id]` | ISR with 60-second revalidation for public post content. Likes, comments, and reporting use client components. PR #140 adds on-demand refresh after post edits and moderation. | Post title and a body excerpt up to 160 characters. |
-| `/blog/authors/[id]` | ISR with 60-second revalidation for the public profile, posts, and itineraries. | Author name and an author-specific description. |
-| `/blog/authors/[id]/page/[number]` | ISR with 60-second revalidation for each public archive page. | Author name and description, with `noindex, follow`. |
-| `/blog/mine` | Dynamic SSR because the list belongs to the signed-in author. | My posts title. PR #140 adds `noindex`. |
-| `/blog/new` | Dynamic SSR for the sign-in check, with a client editor for form and upload interactions. | New blog post title. PR #140 adds `noindex`. |
-| `/blog/[id]/edit` | Dynamic SSR to load the owner's post, with a client editor for form and upload interactions. | Edit blog post title. PR #140 adds `noindex`. |
-| `/admin/reports` | Dynamic SSR for the current admin-only queue, with client controls for moderation. | Reports title. |
-| `/hotels` | Dynamic SSR because the search results come from the current URL query (destination, dates, guests, filters, sort and page). | Find hotels title and search description. |
-| `/hotels/[id]` | Dynamic SSR because the available rooms depend on the dates in the URL. Public, so guests can open it. | Hotel name as the title and a description of up to 160 characters, with a fallback title when the hotel cannot be loaded. |
-| `/hotels/[id]/book` | Dynamic SSR because it checks the session and loads the chosen rooms. A client form handles the guests and the hold. | Book your stay title with `noindex`. |
-| `/bookings/hotels` | Dynamic SSR (`force-dynamic`) because the list belongs to the signed-in user. | My hotel reservations title. |
-| `/bookings/hotels/[id]` | Dynamic SSR (`force-dynamic`) because it shows one private reservation and its cancel and refund state. A client component handles the cancel dialog. | Hotel reservation title. |
-| `/itineraries/[id]/hotels` | Dynamic SSR (`force-dynamic`) because it is a private itinerary page that reads the owner's stays. | Itinerary hotels title. |
 ### Member 1: Auth, Users and Admin accounts
 **Requirements:** ACC-01, ACC-04, ACC-05, ACC-06, ACC-07a, ACC-08, ACC-09, ACC-11, ACC-12, ACC-14, ACC-15 (moderator suspend/reactivate; deactivated providers hidden from search and booking), ACC-16, ACC-18, ACC-19
 
@@ -189,8 +287,8 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 8. **Suspend / reactivate (`PATCH /api/admin/accounts/{id}/suspend` and `/reactivate`)**: for users and moderators; suspending ends their sessions; admin accounts cannot be suspended.
 9. **Reset password (`POST /api/admin/users/{id}/reset-password`)**: the admin sends a temporary password or lets the system generate one (returned once); the account must change it at the next login.
 10. All `/api/admin/*` routes return 403 for a non-admin.
-11. **Guest access**: with no cookie, every route returns 401 except the public ones: register, login, logout, the Stripe webhook, airports, airline profiles, uploaded images, flight and hotel search and details, hotel rooms, policies and reviews, public itineraries, and blog posts and author pages.
-12. **Moderator ownership (ACC-11)**: a moderator of a different airline gets 403 on `PATCH /api/flights/{id}/cabins`, `/cancellation-policy`, `/baggage-policy`, `/schedule`, `/cancel` and on `GET /api/flights/{id}/bookings` and `/bookings/export`, and the flight is unchanged; the owning moderator gets 200. Hotel moderator routes behave the same way for another hotel.
+11. **Guest access**: with no cookie, every route returns 401 except the public ones: register, login, logout, forgot and reset password, email verification, the Stripe webhook, the reference lists (airports, countries, cities, currencies), airline profiles, uploaded images, flight and hotel search and details, hotel rooms, policies and reviews, public itineraries, and blog posts and author pages.
+12. **Moderator ownership (ACC-11)**: a moderator of a different airline gets 403 on `PATCH /api/flights/{id}/cabins`, `/schedule`, `/cancel`, on `PUT /api/airlines/{id}/baggage-policy` and `/cancellation-policy`, and on `GET /api/flights/{id}/bookings` and `/bookings/export`, and the flight is unchanged; the owning moderator gets 200. Hotel moderator routes behave the same way for another hotel.
 13. **Provider deactivation (ACC-15)**: as admin, `PATCH /api/admin/providers/{airline|hotel}/{id}/deactivate`. The airline's flights or the hotel disappear from `GET /api/flights/search` and `GET /api/hotels/search`; `POST /api/flight-bookings/hold` returns 400 "This airline is currently deactivated and cannot be booked" and `POST /api/hotel-bookings` returns 404 "Hotel not found or not available for booking". Existing Confirmed bookings stay valid. `/reactivate` makes the provider searchable again.
 
 ### Member 3: Flight Search and Booking (Ziad Islam)
@@ -232,26 +330,16 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Review server-computed summary (`FLT-21`), then click **Hold seats & proceed to payment** to create a 10-minute hold (`FLT-22`) and redirect to `/checkout/flight/[id]`.
 4. **My Flight Bookings (`/bookings/flights` & `/bookings/flights/[id]`)** (Registered User):
    - Switch between **Upcoming**, **Past**, and **Cancelled** tabs (`FLT-25`).
-   - Open a confirmed booking to view/print its e-ticket as a PDF (`/bookings/flights/[id]/e-ticket`, `FLT-23`) or cancel with refund preview confirmation (`FLT-26`). Booking and e-ticket flight times are shown in each airport's local time zone (`GEN-06`).
+   - Open a confirmed booking to view its e-ticket (`/bookings/flights/[id]/e-ticket`, `FLT-23`), print it or download it as a PDF (**Download PDF**, `GET /api/flight-bookings/{id}/e-ticket/pdf`) or cancel with refund preview confirmation (`FLT-26`). Booking and e-ticket flight times are shown in each airport's local time zone (`GEN-06`).
 5. **Itinerary Flight Search (`/itineraries/[id]/flights`)** (Registered User):
    - Search one-way or round-trip flights from a chosen origin airport to the itinerary's first city with dates defaulted to the itinerary start/end dates, and view city-to-city legs (`ITN-26`).
 
-**Rendering and SEO (PDF section 9)**
-
-| Route | Rendering | Reason | SEO metadata |
-| --- | --- | --- | --- |
-| `/flights` | Dynamic SSR + Client Components | Search results, filters, sorting, pagination, and seat availability depend on the current URL query params and live inventory; search form and round-trip selection are client components. | Static `metadata` ("Search Flights" title and search description). |
-| `/flights/[id]` | Dynamic SSR | Cabin seat counts and flight status change in real time. | Dynamic `generateMetadata` (airline, flight number, route, and flight details description). |
-| `/flights/book` | Dynamic SSR + Client Component | Protected user route (`requireUser`) that loads live flight data on the server, with a client form (`FlightBookingFlow`) for passenger validation, summary, and 10-minute seat hold. | Static `metadata` ("Book Flight" title). |
-| `/bookings/flights` | Dynamic SSR | Authenticated user-specific booking list grouped into Upcoming, Past, and Cancelled tabs with live status. | Static `metadata` ("My Flight Bookings" title). |
-| `/bookings/flights/[id]` | Dynamic SSR + Client Component | Owner-only booking details with live `HoldCountdown` and `RefundPreviewDialog` cancellation controls. | Static `metadata` ("Flight Booking Details" title). |
-| `/bookings/flights/[id]/e-ticket` | Dynamic SSR + Client Component | Owner-only confirmed e-ticket showing airport local times with a client print/PDF button. | Static `metadata` ("E-Ticket" title). |
-| `/itineraries/[id]/flights` | Dynamic SSR + Client Component | Owner-only itinerary context (dates and city legs) loaded on the server, with a client search component (`ItineraryFlights`) reusing `FlightResults`. | Static `metadata` ("Itinerary Flights" title). |
+Rendering of the flight pages: see [Rendering and SEO](#rendering-and-seo-pdf-section-9).
 
 ### Member 2: Reference data seeding (GEN-12)
 
 - The existing `npm.cmd run seed:reference` script reads CSVs from `backend/src/reference/data`, validates required columns and references, and uses upserts.
-- The supplied project CSVs contain placeholder datasets. Official full country, city, airport and attraction datasets are not currently verified; do not run the seed against the shared database or claim full coverage until official inputs are approved.
+- The CSVs are the official course datasets (the "Mock Data" sheet: Airports, Attractions, Cities, Countries), plus Luxor/LXR approved by the TA. See [Seeded data](#seeded-data).
 - Test parser and validation behavior with `npm.cmd test -- --runInBand --runTestsByPath src/scripts/seed-reference.spec.ts`; never run the seed command for unit testing.
 ### Member 2: Flight bookings and passenger export (FLT-29)
 
@@ -303,11 +391,12 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
 5. **Manage a flight (`/dashboard/airline/flights/[id]`)** (Airline Moderator, own airline only):
    - **Cabins** (`FLT-04`): add Economy and Business with seats, price, free bags and max kg per bag. A duplicate class, 0 seats or a 0 price is rejected.
    - **Edit schedule** (`FLT-05`): change the times and save. Seats cannot go below booked + held; once the flight has a booking the airports are locked.
-   - **Policies**: baggage (`FLT-08`) price per extra bag (> 0) and max extra bags (≥ 0); cancellation tiers (`FLT-09`) e.g. 30 days → 100%, 7 days → 50%. A duplicate threshold or a refund over 100% is rejected.
+   - **Policies** tab: read-only view of the airline's policies with an **Edit airline policies** link.
    - **Bookings** (`FLT-29`): book the flight as a registered user (Member 3 search → checkout), then see the reference, passengers, cabin, seats, status and seats left per cabin. **Export CSV** downloads the passenger list.
    - **Cancel flight** (`FLT-06`): a confirm dialog opens; Cancel keeps the flight. Confirm marks it Cancelled: it moves to the Cancelled filter with no Edit button, disappears from flight search, and its Confirmed bookings are cancelled with a 100% refund.
-6. **Ownership** (`ACC-11`): log in as the second airline's moderator and open the first airline's flight URL: you are sent to `/forbidden`.
-7. **Reference data in other modules** (`GEN-12`): the currency dropdown on `/account`, country suggestions on `/itineraries/new` and the airport pickers in flight search all load the seeded data.
+6. **Airline policies (`/dashboard/airline/policies`)** (`FLT-08`, `FLT-09`): baggage (price per extra bag > 0, max extra bags ≥ 0) and cancellation tiers (e.g. 7 days → 100%, 3 days → 50%, 1 day → 20%) are set once for the airline and copied to all its future Scheduled flights and to new flights. A duplicate threshold or a refund over 100% is rejected.
+7. **Ownership** (`ACC-11`): log in as the second airline's moderator and open the first airline's flight URL: you are sent to `/forbidden`.
+8. **Reference data in other modules** (`GEN-12`): the currency dropdown on `/account`, country suggestions on `/itineraries/new` and the airport pickers in flight search all load the seeded data.
 
 ### Member 4: Hotel Management and Provider Administration (Mariam Ahmed)
 
@@ -366,7 +455,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Repeating the request returns 409.
 
 8. **Verify Audit Logs and Notifications (ACC-15)**
-   - After deactivation/reactivation, call `GET /api/audit` while logged in as Admin.
+   - After deactivation/reactivation, call `GET /api/admin/audit-logs` while logged in as Admin.
    - Verify `provider_deactivated` or `provider_reactivated`, the correct provider ID, and administrator.
    - Log in as an affected moderator and call `GET /api/notifications`.
    - Confirm that an in-app provider status notification appears.
@@ -387,7 +476,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
       npm run build
       npx jest --runInBand
       ```
-    - Latest local results: 66 Admin tests passed, 441 backend tests passed across 45 suites, and build successful.
+    - Latest results (11/12, whole team): 648 backend tests pass across 81 suites, and the build succeeds.
 
 **Frontend Test Flow (`http://localhost:3001`):**
 
@@ -416,7 +505,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Refresh and confirm that the changes persist.
 
 5. **Room Management (`/dashboard/hotel/rooms`) — HTL-03**
-   - Create a room with a name, type, beds, occupancy, and price.
+   - Create a room with a name, type, beds, occupancy, and price. The rooms list shows 10 rooms per page.
    - Verify required fields and invalid numeric inputs.
    - Edit a room and confirm the updated details.
    - Deactivate and reactivate a room using the confirmation dialogs.
@@ -429,6 +518,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Test invalid dates and overlapping availability records.
    - Edit and delete a range.
    - Verify overlapping reservations are displayed.
+   - The **Room status** overview (`HTL-08`) shows each room as booked (with the booking reference), pending payment, blocked or free for the chosen dates.
    - Check keyboard accessibility of the date and status fields.
 
 7. **Hotel Policies (`/dashboard/hotel/policies`) — HTL-09/10**
@@ -444,7 +534,7 @@ _Each member adds a short section here (endpoints, order to call them in Swagger
    - Verify reservation totals use the shared currency formatter.
    - Check the empty state when there are no reservations.
    - Verify access is restricted to the assigned hotel.
-   - Note: the current backend controller does not forward the `page` parameter, so only the first page can be displayed.
+   - Reservations are paginated (10 per page) and can be filtered by status.
 
 9. **Public Hotel Reviews (`/hotels/[id]`) — HTL-24**
    - Open a public hotel details page.
@@ -479,23 +569,7 @@ Run from the `frontend` directory:
 
 Latest local results: TypeScript passed, production build passed, and ESLint reported zero errors with one unrelated Flights warning.
 
-**Rendering and SEO (PDF section 9):**
-| Route | Rendering (SSR/ISR/SSG/CSR) | Reason | SEO metadata |
-| --- | --- | --- | --- |
-| `/admin/hotels/new` | SSR | Admin authorization is checked on the server; hotel creation uses an interactive form. | Private admin page; no indexing recommended. |
-| `/admin/moderators/new` | SSR | Admin authorization is checked on the server; moderator creation uses an interactive form. | Private admin page; no indexing recommended. |
-| `/dashboard/hotel` | SSR | Dashboard information depends on the authenticated hotel moderator and assigned hotel. | Private dashboard; no indexing recommended. |
-| `/dashboard/hotel/profile` | SSR + CSR | The server loads the assigned hotel; client components handle profile editing and photo management. | Private management page; no indexing recommended. |
-| `/dashboard/hotel/rooms` | SSR + CSR | The server enforces moderator access; client components handle room creation, editing, activation, and deletion. | Private management page; no indexing recommended. |
-| `/dashboard/hotel/availability` | SSR + CSR | The server checks hotel moderator access; client components manage availability dates and status changes. | Private management page; no indexing recommended. |
-| `/dashboard/hotel/policies` | SSR + CSR | Hotel policies are loaded for the assigned moderator; client forms handle policy updates. | Hotel policies title; `noindex`. |
-| `/dashboard/hotel/reservations` | SSR | Reservation data is fetched on the server for the authenticated moderator's assigned hotel. | Hotel reservations title; `noindex`. |
-| `/my-hotel-reviews` | SSR | The server loads reservations belonging to the authenticated guest. | My hotel reviews title; `noindex`. |
-| `/my-hotel-reviews/[bookingId]` | SSR + CSR | The server validates reservation ownership and eligibility; the client form handles review creation, editing, and deletion. | Review hotel stay title; `noindex`. |
-| `/hotels/[id]` — Reviews section | SSR + CSR | The server loads public reviews and pagination data; the shared ReportButton handles client-side report submissions. | Hotel-specific title and description generated on the server. |
-
-
-The indexing recommendations for admin and dashboard routes should be checked against their current metadata declarations before being treated as implemented.
+Rendering of the hotel pages: see [Rendering and SEO](#rendering-and-seo-pdf-section-9).
 
 ### Member 5: Hotel Search, Booking and Reviews (Ahmed)
 **Requirements:** HTL-11, HTL-12, HTL-15, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, HTL-24
@@ -536,7 +610,7 @@ Start `backend` (`:3000`) and `frontend` (`:3001`). Steps 3 to 7 need a logged-i
 **Swagger Test Flow (`/api/docs`):**
 1. **Policies (`PAY-02`):** Create a booking hold (`POST /api/flight-bookings/hold` or `POST /api/hotel-bookings`), then call `GET /api/bookings/{type}/{id}/policies` (`type` = `flight` or `hotel`). Calling `POST /api/payments` before acceptance returns `400`.
 2. **Accept Policies (`PAY-02`):** Call `POST /api/bookings/{type}/{id}/accept-policies` with `{ "accepted": true }` (records `acceptedAt`).
-3. **Create / Retry Payment (`PAY-01`, `PAY-04`):** Call `POST /api/payments` with `{ "bookingType": "flight" | "hotel", "bookingId": "<id>" }` to create a Stripe `PaymentIntent` in `USD` (no raw card data or `clientSecret` persisted). Use `POST /api/payments/{id}/retry` to retry before hold expiry, and `GET /api/payments/{id}` to inspect status.
+3. **Create / Retry Payment (`PAY-01`, `PAY-04`):** Call `POST /api/payments` with `{ "bookingType": "flight" | "hotel", "bookingId": "<id>" }` to create a Stripe `PaymentIntent` in `EGP` (no raw card data or `clientSecret` persisted). Use `POST /api/payments/{id}/retry` to retry before hold expiry, and `GET /api/payments/{id}` to inspect status.
 4. **Confirm via Stripe CLI & Webhook (`PAY-01`, `GEN-01`):** Run `stripe payment_intents confirm <pi_...> --payment-method=pm_card_visa`, verify `stripe listen` logs `200` on `POST /api/payments/webhook`, `GET /api/payments/{id}` becomes `succeeded`, the booking becomes `Confirmed`, and `GET /api/notifications` shows `booking_confirmed`.
 5. **Refunds (`PAY-03`):** Cancel a `Confirmed` flight booking via `POST /api/flight-bookings/{id}/cancel`, then check `GET /api/refunds/{id}` (`Pending` / `Refunded` / `Failed`) and `GET /api/notifications` (`refund`).
 6. **Hold Expiry Job (`FLT-22`, `HTL-18`):** Unpaid `Pending Payment` holds expire after 10 minutes via `HoldExpiryService` (restoring flight seats and cancelling unpaid Stripe PaymentIntents).
@@ -548,8 +622,8 @@ Start `backend` (`:3000`) and `frontend` (`:3001`). Steps 3 to 7 need a logged-i
 Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (matching your `STRIPE_SECRET_KEY` Stripe test/sandbox account), keep `stripe listen` running as shown above, and start both `backend` (`:3000`) and `frontend` (`:3001`).
 
 1. **Checkout, Provider Policies & Stripe Payment (`/checkout/[type]/[id]`, `/checkout/success`)** (`PAY-01`, `PAY-02`, `PAY-04`, `GEN-06`):
-   - Log in as a traveler (`user`), hold a flight via `/flights` → `/flights/book` (e.g., `CAI → LHR` on `2026-12-10`, `TW 102`) or a hotel reservation, and land on `/checkout/flight/[id]` (or `/checkout/hotel/[id]`).
-   - Verify the `Pending Payment` badge, live 10-minute `HoldCountdown`, USD summary, and airport local departure/arrival times (`GEN-06`).
+   - Log in as a traveler (`user`), hold a flight via `/flights` → `/flights/book` (e.g., `CAI → LXR`, Lotus Air `LT101` on the evaluation database) or a hotel reservation, and land on `/checkout/flight/[id]` (or `/checkout/hotel/[id]`).
+   - Verify the `Pending Payment` badge, live 10-minute `HoldCountdown`, EGP summary, and airport local departure/arrival times (`GEN-06`).
    - Confirm the Stripe payment form stays locked until the **Provider Policies** checkbox is ticked and **Accept Policies & Continue to Payment** is clicked (`PAY-02`).
    - Test a declined card (`4000 0000 0000 0002`) to verify the error alert and **Retry payment**, then pay with `4242 4242 4242 4242` (`12/30`, `123`). Confirm webhook verification lands on `/checkout/success` with `Confirmed` status and booking reference (`PAY-01`, `PAY-04`).
 2. **Refund Details (`/checkout/refunds/[id]`)** (`PAY-03`):
@@ -565,8 +639,8 @@ Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (m
 6. **Admin: Providers (`/admin/providers`)** (`ACC-15`, `GEN-03`, `GEN-04`, `GEN-05`):
    - Open **Admin → Providers**, filter/search discovered airlines and hotels (or enter a provider ID), and click **Deactivate** / **Reactivate** with `ConfirmDialog` confirmation. Verify status updates and a corresponding entry appears in `/admin/audit-log`. *(Remember to reactivate test providers after testing.)*
 7. **Public Itineraries (`/explore/itineraries`, `/explore/itineraries/[id]`)** (`ITN-21`, `GEN-09`, `ACC-10`):
-   - Browse `/explore/itineraries` as a guest or signed-in user, search by keyword and exact country, and open a public itinerary (`/explore/itineraries/[id]`, ISR with `revalidate = 60`).
-   - Verify city route, days, activities, and SEO page title.
+   - Browse `/explore/itineraries` as a guest or signed-in user, search by keyword, country, city and number of days, and open a public itinerary (`/explore/itineraries/[id]`, ISR with `revalidate = 60`).
+   - Verify city route, days with notes, activities with images and costs, the budget (with a **Show in** currency dropdown), and the SEO page title.
    - As a guest, clicking **Clone itinerary** or **Report** redirects to `/login` (`ACC-10`). As a signed-in traveler, **Clone itinerary** creates an independent **Private** copy under `/itineraries/[newId]` with original-author attribution, and **Report** submits an itinerary report (`GEN-09`).
 
 ### Member 7: Itineraries, Budgets and Travel Context (Arwa Wahba)
@@ -585,7 +659,8 @@ Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (m
 
 **Budgets and exchange rates (ITN-14, ITN-16, ITN-18)**
 - `POST /api/itineraries/{id}/days/{dayId}/budgets` adds a budget entry to a day; `PATCH` and `DELETE /api/budgets/{id}` edit and remove it. `POST /api/itineraries/{id}/transport-costs` adds an intercity transport cost; `PATCH` and `DELETE /api/transport-costs/{id}` edit and remove it.
-- `GET /api/itineraries/{id}/budgets` lists all entries in their original currencies. `GET /api/itineraries/{id}/budgets/summary` converts everything to one target currency using live rates (needs `FXRATES_API_KEY` in `backend/.env`).
+- `GET /api/itineraries/{id}/budgets` lists all entries in their original currencies. `GET /api/itineraries/{id}/budgets/summary?currency=` converts everything (entries, activity costs, transport, linked bookings) to one currency and breaks it down by category, day and city. Without `currency` it uses the user's preferred currency. Rates come from FXRatesAPI (`FXRATES_API_KEY`), are stored once per day in the database with their date, and are reused (`exchangeRatesFromCache: true`) if the API fails.
+- Days have optional `notes`, activities an optional `cost` + `currency`, and every transport cost belongs to a day (`dayId`). Countries and cities must come from the official reference lists.
 
 **Public itineraries (ITN-20, ITN-21)**
 - `GET /api/itineraries/public/search` searches public itineraries by text or country, and `GET /api/itineraries/public/{id}` shows one with its days and activities. Both work without login; hidden (moderated) itineraries return `404`.
@@ -594,7 +669,7 @@ Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (m
 **Hotels and flights context (ITN-25, ITN-26)**
 - `GET /api/itineraries/{id}/flights` returns one leg for every change of city between consecutive days, with the flights on the travel day from the existing flight search (`FlightsService.searchFlights`). City names are matched to the seeded cities and airports; a city without an airport returns an empty list with a note. Optional: `adults`, `children`, `infants`, `cabinClass`.
 - `GET /api/itineraries/{id}/hotels` groups consecutive days in the same city into a stay (check-in on the first day, check-out the day after the last) and runs the existing hotel search (`HotelSearchService.search`) for each. Stays without hotels or with past dates return an empty list with a note. Optional: `guests`, `rooms`.
-- Both are owner-only. To see results, use seeded cities (Cairo, Dubai, London, New York, Paris, Tokyo, Riyadh, Frankfurt) and future dates that have flights and hotels.
+- Both are owner-only. To see results, use official cities with airports (for example Cairo, Luxor, Dubai, London) and future dates that have flights and hotels.
 
 **Swagger test flow**
 1. Log in, create an itinerary with a future start date, and add days for Cairo, Cairo, Dubai, London.
@@ -609,7 +684,7 @@ Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...` in `frontend/.env.local` (m
 
 **Frontend Test Flow (`http://localhost:3001`):**
 
-Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a second terminal (`cd frontend` → `npm run dev`). Log in at `/login` with `barwa.test1@example.com` / `Test@12345` (second user: `m7-user2@example.com` / `Test@12345`). All itinerary pages need login; logged-out users are sent to `/login`.
+Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a second terminal (`cd frontend` → `npm run dev`). Log in at `/login` as a traveller (on the evaluation database `u1@example.com`, second user `u2@example.com`; see [Test accounts](#test-accounts)). All itinerary pages need login; logged-out users are sent to `/login`.
 
 1. **My itineraries (`/itineraries`)** (Registered User, Dynamic SSR) (`ITN-03`):
    - Paginated list using the shared `ItineraryCard` (title, countries, start date, number of days, public/private).
@@ -619,25 +694,24 @@ Start the backend (`cd backend` → `npm run start:dev`) and the frontend in a s
    - Submitting empty shows errors on title, countries and start date; the same country cannot be added twice.
    - Add one or more countries (e.g. Egypt, Italy), pick a start date and public/private, then submit. You land on the editor of the new itinerary.
 3. **Itinerary page (`/itineraries/[id]`)** (Registered User, owner only):
-   - Shows the city route (e.g. "Cairo · days 1–2 → Dubai · day 3"), each day with its date, city and activities with images.
+   - Shows the city route (e.g. "Cairo · days 1–2 → Luxor · day 3"), each day with its date, city, notes and activities with images and costs, and the budget card.
    - **Search flights** opens `/itineraries/[id]/flights` (`ITN-26`, see Member 3); **Edit** opens the editor.
 4. **Editor: Days (`/itineraries/[id]/edit`)** (`ITN-05`, `ITN-07`, `ITN-08`):
-   - Add days with cities (Cairo, Cairo, Dubai, London): dates follow the start date and the city route updates.
+   - Add days with cities picked from the official list (Cairo, Cairo, Luxor, Luxor): dates follow the start date and the city route updates. Each day has optional notes.
    - Add a day at a position (e.g. 2): it is inserted and later days shift. Change a day's city and Save; **Up**/**Down** reorder; **Delete** asks for confirmation.
 5. **Editor: Activities and images** (`ITN-10`, `ITN-12`):
-   - Add an activity with a title and optional start/end time and description; an end time before the start time is rejected.
+   - Add an activity with a title and optional start/end time, description and cost (with a currency); an end time before the start time is rejected.
    - Edit the activity and clear its times or description, then refresh the page: they stay cleared.
    - Upload up to 5 JPG/PNG images per activity (the uploader blocks more), then remove one.
 6. **Editor: Budget entries per day** (`ITN-14`):
-   - Submitting empty shows errors on category and amount; amount `12.345` and currency `EU` are rejected.
-   - Currency `XYZ` shows the backend error "Unsupported currency code".
-   - Add Food / "Dinner" / 25.50 / EUR: the row appears and the total updates. Edit it and clear the description (stays cleared after refresh). Delete asks for confirmation.
+   - Submitting empty shows errors on category and amount; an amount like `12.345` is rejected. Currencies are picked from the supported list.
+   - Add Food / "Dinner" / 500 / EGP: the row appears and the total updates. Edit it and clear the description (stays cleared after refresh). Delete asks for confirmation.
 7. **Editor: Transport between cities** (`ITN-16`):
-   - From `Rome` To `rome` shows "From and To must be different cities".
-   - Add Rome → Florence, mode `train`, 30 EUR; edit it and clear the mode; delete with confirmation.
+   - Pick the Day first: From/To are prefilled with the previous day's and this day's city when they differ. The same city twice shows "From and To must be different cities".
+   - Add Cairo → Luxor, mode `train`, 1,000 EGP; edit it and clear the mode; delete with confirmation.
 8. **Editor: Total budget** (`ITN-18`):
-   - With entries in EUR and USD, the card shows the total, daily and transport subtotals, and each conversion with its rate and the rates' date. It refreshes after every add, edit or delete.
-   - Type `EGP` and click **Convert**: everything is shown in EGP. `AB` shows a field error; `XYZ` shows "Unsupported currency code".
+   - The card shows the total and the breakdown by category, by city (subtotals), by day and unassigned, with each conversion rate (e.g. "1 USD = … EGP") and the date of the rates. It refreshes after every add, edit or delete.
+   - Change **Show in** to another currency: everything is converted. If the rate API is down, a note says the last stored rates were used.
 9. **Editor: Visibility** (`ITN-20`):
    - The Visibility card at the top of the editor shows Private by default.
    - Turn the switch on: toast "Itinerary is now public", and after a refresh it stays on. The itinerary page and the list show the **Public** badge.
@@ -657,6 +731,8 @@ npm run lint
 
 
 ## Bonus features
+
+All 11 bonus features are merged and were tested end to end: ACC-02, ACC-07, GEN-01-B, FLT-27, FLT-28, HTL-26, ITN-27, ITN-28, BLG-13, BON-01, BON-02.
 
 ### ITN-28: Print / Export Itinerary as PDF (Ziad Islam)
 - **What it does:** Adds a **Print / Save as PDF** button on `/itineraries/[id]` with scoped print styles that hide the site header, footer, and action buttons and keep each day card intact across page breaks.
@@ -701,6 +777,12 @@ npm run lint
 - **What it does:** Feature-flagged behind `REQUIRE_EMAIL_VERIFICATION=true` (defaults to `false`). When enabled, newly registered users receive a 24-hour verification link (`/verify-email?token=...`) via `MailService` (SHA-256 token hash stored on `User`), and unverified users (`emailVerified === false`) receive `403 Forbidden` when trying to hold flights (`POST /api/flight-bookings/hold`) or reserve hotels (`POST /api/hotel-bookings`). Existing accounts without `emailVerified` count as verified so all existing test accounts keep working. Adds `GET /api/auth/verify-email?token=...`, `POST /api/auth/resend-verification`, and the `/verify-email` frontend page.
 - **How to test:** Set `REQUIRE_EMAIL_VERIFICATION=true` and SMTP (Ethereal) in `backend/.env`. Register a new user, sign in, try to hold a flight or hotel (blocked with 403), open the verification link from the Ethereal email (`/verify-email?token=...`), confirm the success banner, and retry booking (now allowed). Existing seeded accounts continue booking normally without re-verifying.
 - **Unit tests:** `npm --prefix backend test -- src/auth/auth.verification.spec.ts`
+
+### ACC-07: Forgot Password / Reset by Email (Emily Salama)
+- **What it does:** `POST /api/auth/forgot-password` `{ email }` always answers with the same message (no account enumeration). For an existing, non-deactivated account it emails a single-use link `FRONTEND_URL/reset-password?token=...`, valid for 30 minutes; only a hash of the token is stored, and a newer request cancels older links. `POST /api/auth/reset-password` `{ token, newPassword }` sets the password, logs out every session and clears a login lock and `mustChangePassword`. Frontend: **Forgot password?** on `/login`, `/forgot-password` (with **Send another link**) and `/reset-password`.
+- **How to test:** Set the `SMTP_*` variables (Ethereal) in `backend/.env` (without `SMTP_HOST` no email is sent). Request a link, open it from the Ethereal inbox, set a new password and log in with it; the old password and a second use of the same link fail. An unknown email shows the same message and sends nothing.
+- **Unit tests:** `npm --prefix backend test -- src/auth/password-reset.spec.ts`
+- **Also in this change:** the backend keeps idle connections open for 65 s (`keepAliveTimeout`, `headersTimeout` 66 s in `main.ts`), longer than the Next.js `/api` proxy, which fixes random "Something went wrong on our side" errors (ECONNRESET) on POST requests after a pause.
 
 ### FLT-27: Change Flight Date / Flight (Ziad Islam)
 - **What it does:** Adds a purely additive `FlightChangeService` (`GET /api/flight-bookings/:id/change-options` and `PATCH /api/flight-bookings/:id/change-flight`) without altering existing hold, checkout, refund, or webhook logic. Allows switching a Confirmed future booking to another Scheduled flight on the same route with sufficient seats in the same cabin: positive fare differences collect payment via Stripe Elements before atomically swapping seats; lower fares atomically swap seats and issue a Stripe partial refund on the original `paymentId`; equal fares swap seats with no extra charge. Adds a **Change Flight** panel on `/bookings/flights/[id]`.
