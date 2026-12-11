@@ -419,6 +419,30 @@ export class HotelsController {
   // ASSIGNED HOTEL MODERATOR
   // =====================================
 
+  @Roles(Role.HOTEL_MODERATOR, Role.ADMIN)
+  @Get(':id/room-status')
+  @ApiOperation({
+    summary: 'HTL-08: Room status per day range (Available, Booked with reference, Blocked)',
+    description:
+      'For each room of the hotel (inactive rooms included, isActive false), the requested range is split into periods with status Available, Booked (reference + reservationStatus; a Pending Payment hold has no reference yet), Blocked or Not available (no bookable range). end is exclusive; at most 366 days. The hotel’s moderator or an admin.',
+  })
+  @ApiParam({ name: 'id', description: 'MongoDB hotel ID' })
+  @ApiQuery({ name: 'start', description: 'Start date (YYYY-MM-DD)', example: '2026-12-16' })
+  @ApiQuery({ name: 'end', description: 'End date, exclusive (YYYY-MM-DD)', example: '2026-12-20' })
+  @ApiResponse({ status: 200, description: '{ start, end, rooms: [{ roomId, roomName, type, isActive, periods: [{ from, to, status, reference?, reservationStatus? }] }] }' })
+  @ApiResponse({ status: 400, description: 'Invalid date range' })
+  @ApiResponse({ status: 403, description: 'Not this hotel’s moderator' })
+  @ApiResponse({ status: 404, description: 'Hotel not found' })
+  async getRoomStatus(
+    @Param('id') hotelId: string,
+    @Query('start') start: string,
+    @Query('end') end: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    assertModeratorOf(user, ProviderType.HOTEL, hotelId, { allowAdmin: true });
+    return this.hotelsService.getRoomStatus(hotelId, start, end);
+  }
+
   @Roles(Role.HOTEL_MODERATOR)
   @Get(':id/availability')
   @ApiOperation({

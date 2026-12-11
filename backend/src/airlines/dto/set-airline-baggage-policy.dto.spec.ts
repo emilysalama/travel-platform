@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
-import { SetFlightBaggagePolicyDto } from './set-flight-baggage-policy.dto';
+import { SetAirlineBaggagePolicyDto } from './set-airline-baggage-policy.dto';
 
 function messages(errors: ValidationError[]): string[] {
   return errors.flatMap((error) => [
@@ -9,9 +9,9 @@ function messages(errors: ValidationError[]): string[] {
   ]);
 }
 
-describe('SetFlightBaggagePolicyDto validation (FLT-08)', () => {
+describe('SetAirlineBaggagePolicyDto validation (FLT-08)', () => {
   it('accepts a positive price and a nonnegative whole-number maximum', async () => {
-    const dto = plainToInstance(SetFlightBaggagePolicyDto, {
+    const dto = plainToInstance(SetAirlineBaggagePolicyDto, {
       extraBagPrice: 50,
       maxExtraBagsPerPassenger: 0,
     });
@@ -20,7 +20,7 @@ describe('SetFlightBaggagePolicyDto validation (FLT-08)', () => {
   });
 
   it('rejects nonpositive prices and negative or fractional maxima', async () => {
-    const dto = plainToInstance(SetFlightBaggagePolicyDto, {
+    const dto = plainToInstance(SetAirlineBaggagePolicyDto, {
       extraBagPrice: 0,
       maxExtraBagsPerPassenger: 1.5,
     });
@@ -33,7 +33,7 @@ describe('SetFlightBaggagePolicyDto validation (FLT-08)', () => {
       ]),
     );
 
-    const negative = plainToInstance(SetFlightBaggagePolicyDto, {
+    const negative = plainToInstance(SetAirlineBaggagePolicyDto, {
       extraBagPrice: -1,
       maxExtraBagsPerPassenger: -1,
     });

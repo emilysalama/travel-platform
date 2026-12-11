@@ -1,11 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
 import { CITY_MAX, MAX_AMOUNT, TRANSPORT_MODE_MAX } from '../itinerary.constants';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class CreateTransportCostDto {
+  @ApiProperty({ example: '65a1b2c3d4e5f67890123456', description: 'Day of this itinerary the trip happens on (ITN-16)' })
+  @IsMongoId({ message: 'Choose the day of this trip' })
+  dayId!: string;
+
   @ApiProperty({ example: 'Rome' })
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(CITY_MAX)
   fromCity!: string;

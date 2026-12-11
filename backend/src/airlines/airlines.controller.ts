@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -34,6 +35,8 @@ import { UpdateAirlineDto } from './dto/update-airline.dto';
 import { AirlinesService } from './airlines.service';
 import { PublicAirlineResponseDto } from './dto/public-airline-response.dto';
 import { MAX_IMAGE_SIZE_BYTES } from '../uploads/uploads.constants';
+import { SetAirlineBaggagePolicyDto } from './dto/set-airline-baggage-policy.dto';
+import { SetAirlineCancellationPolicyDto } from './dto/set-airline-cancellation-policy.dto';
 
 @ApiTags('Airlines')
 @Controller('airlines')
@@ -122,5 +125,51 @@ export class AirlinesController {
   ) {
     if (!file) throw new BadRequestException('An image is required');
     return this.airlinesService.uploadMyAirlineLogo(user, file);
+  }
+
+  @Put(':id/baggage-policy')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({
+    summary: 'Set the airline extra-baggage policy (FLT-08)',
+    description:
+      'Price per extra bag (> 0) and maximum extra bags per passenger (>= 0). Each extra bag has the cabin free-baggage weight limit. Applied to all future Scheduled flights of the airline and to flights created later.',
+  })
+  @ApiParam({ name: 'id', description: 'Airline ObjectId' })
+  @ApiBody({ type: SetAirlineBaggagePolicyDto })
+  @ApiOkResponse({ description: 'Airline with its policies', type: PublicAirlineResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid airline ID or baggage policy' })
+  @ApiNotFoundResponse({ description: 'Airline not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only this airline’s moderator may set its policies' })
+  setBaggagePolicy(
+    @Param('id') id: string,
+    @Body() dto: SetAirlineBaggagePolicyDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.airlinesService.setBaggagePolicy(id, dto, user);
+  }
+
+  @Put(':id/cancellation-policy')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiCookieAuth(ACCESS_COOKIE)
+  @ApiOperation({
+    summary: 'Set the airline cancellation tiers (FLT-09)',
+    description:
+      'Each tier has a unique whole-number days-before-departure threshold and a refund percentage (0-100). A cancellation uses the tier with the highest threshold not above the days remaining; no tier means 0%. Applied to all future Scheduled flights of the airline and to flights created later.',
+  })
+  @ApiParam({ name: 'id', description: 'Airline ObjectId' })
+  @ApiBody({ type: SetAirlineCancellationPolicyDto })
+  @ApiOkResponse({ description: 'Airline with its policies', type: PublicAirlineResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid airline ID or duplicate/invalid tiers' })
+  @ApiNotFoundResponse({ description: 'Airline not found' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only this airline’s moderator may set its policies' })
+  setCancellationPolicy(
+    @Param('id') id: string,
+    @Body() dto: SetAirlineCancellationPolicyDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.airlinesService.setCancellationPolicy(id, dto, user);
   }
 }

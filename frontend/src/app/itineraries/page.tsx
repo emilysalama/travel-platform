@@ -73,6 +73,7 @@ async function ItineraryList({ page }: { page: number }) {
               title: item.title,
                countries: item.countries,
               startDate: item.startDate,
+              dayCount: item.dayCount,
               isPublic: item.isPublic,
               clonedFromTitle: item.clonedFrom?.title,
             }}

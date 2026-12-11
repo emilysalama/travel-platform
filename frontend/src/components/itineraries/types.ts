@@ -13,6 +13,8 @@ export type ItinerarySummary = {
   countries: string[];
   startDate: string;
   isPublic: boolean;
+  /** Number of days (ITN-03). */
+  dayCount?: number;
   clonedFrom: {
     itineraryId: string;
     ownerId: string;

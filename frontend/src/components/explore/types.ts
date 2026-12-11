@@ -5,6 +5,8 @@ export interface PublicItinerarySearchItem {
   title: string;
   countries: string[];
   startDate: string;
+  /** Number of days (ITN-21 duration). */
+  dayCount?: number;
   clonedFrom?: {
     itineraryId?: string;
     ownerId?: string;

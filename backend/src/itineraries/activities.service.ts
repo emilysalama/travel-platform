@@ -7,6 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { UploadsService, assertCanAttachImages } from '../uploads/uploads.service';
 import { ImageUploadContext } from '../uploads/uploads.constants';
+import { ReferenceService } from '../reference/reference.service';
 import { AttachActivityImagesDto } from './dto/attach-activity-images.dto';
 import { CreateActivityDto } from './dto/create-activity.dto';
 import { UpdateActivityDto } from './dto/update-activity.dto';
@@ -23,12 +24,40 @@ export class ActivitiesService {
     private readonly dayModel: Model<ItineraryDay>,
     private readonly itineraries: ItinerariesService,
     private readonly uploadsService: UploadsService,
+    private readonly reference: ReferenceService,
   ) {}
 
   private checkTimes(start?: string, end?: string) {
     if (start && end && start >= end) {
       throw new BadRequestException('endTime must be after startTime');
     }
+  }
+
+  /**
+   * ITN-10: the effective cost after a create/update. A cost needs a supported
+   * currency; null clears both. Returns the fields to store.
+   */
+  private async resolveCost(
+    dto: { cost?: number | null; currency?: string },
+    current?: { cost?: number; currency?: string },
+  ): Promise<{ cost?: number; currency?: string }> {
+    if (dto.cost === null) return { cost: undefined, currency: undefined };
+    const cost = dto.cost ?? current?.cost;
+    if (cost === undefined) {
+      if (dto.currency !== undefined) {
+        throw new BadRequestException('Set a cost to give it a currency');
+      }
+      return {};
+    }
+    const currency = (dto.currency ?? current?.currency)?.toUpperCase();
+    if (!currency) {
+      throw new BadRequestException('currency is required when cost is set');
+    }
+    const supported = await this.reference.getCurrencies();
+    if (!supported.includes(currency)) {
+      throw new BadRequestException(`Unsupported currency code: ${currency}`);
+    }
+    return { cost, currency };
   }
 
   async create(
@@ -52,17 +81,22 @@ export class ActivitiesService {
     }
 
     this.checkTimes(dto.startTime, dto.endTime);
+    const { cost, currency } = await this.resolveCost(dto);
+    const { cost: _cost, currency: _currency, ...fields } = dto;
 
     const count = await this.activityModel.countDocuments({
       day: day._id,
     });
 
-    return this.activityModel.create({
-      ...dto,
+    const result = await this.activityModel.create({
+      ...fields,
+      ...(cost !== undefined ? { cost, currency } : {}),
       itinerary: itinerary._id,
       day: day._id,
       order: count + 1,
     });
+    await this.itineraries.touch(itinerary._id);
+    return result;
   }
 
   /** Ownership goes through the parent itinerary. 404 if missing or not yours. */
@@ -93,9 +127,18 @@ export class ActivitiesService {
       dto.endTime ?? activity.endTime,
     );
 
-    Object.assign(activity, dto);
+    const priced = await this.resolveCost(dto, activity);
+    const { cost: _cost, currency: _currency, ...fields } = dto;
 
-    return activity.save();
+    Object.assign(activity, fields);
+    if (dto.cost !== undefined || dto.currency !== undefined) {
+      activity.cost = priced.cost;
+      activity.currency = priced.currency;
+    }
+
+    const result = await activity.save();
+    await this.itineraries.touch(activity.itinerary);
+    return result;
   }
 
   async attachImages(
@@ -137,7 +180,9 @@ export class ActivitiesService {
 
     activity.images = [...currentImages, ...dto.imageUrls];
 
-    return activity.save();
+    const result = await activity.save();
+    await this.itineraries.touch(activity.itinerary);
+    return result;
   }
 
   async removeImage(activityId: string, userId: string, imageId: string) {
@@ -157,7 +202,9 @@ export class ActivitiesService {
 
     activity.images = remaining;
 
-    return activity.save();
+    const result = await activity.save();
+    await this.itineraries.touch(activity.itinerary);
+    return result;
   }
 
   async remove(activityId: string, userId: string) {
@@ -175,6 +222,7 @@ export class ActivitiesService {
       },
     );
 
+    await this.itineraries.touch(activity.itinerary);
     return { deleted: true };
   }
 }

@@ -38,6 +38,9 @@ import { NotificationType } from '../notifications/schemas/notification.schema';
 import { Airline, AirlineDocument } from '../airlines/schemas/airline.schema';
 import { User, UserDocument } from '../users/schemas/user.schema';
 import { assertEmailVerified } from '../auth/email-verification.util';
+import { finishedFlightBookingsFilter } from './flight-booking-lifecycle';
+import { Airport } from '../reference/schemas/airport.schema';
+import { buildPdf, type PdfLine } from '../common/utils/simple-pdf';
 
 @Injectable()
 export class FlightBookingsService {
@@ -58,6 +61,9 @@ export class FlightBookingsService {
     @Optional()
     @InjectModel(User.name)
     private readonly userModel?: Model<UserDocument>,
+    @Optional()
+    @InjectModel(Airport.name)
+    private readonly airportModel?: Model<Airport>,
   ) {}
 
   /**
@@ -389,14 +395,22 @@ export class FlightBookingsService {
     const filter: Record<string, any> = { user: new Types.ObjectId(userId) };
 
     const now = new Date();
+    // GEN-11: finished trips are Completed before they are listed.
+    await this.flightBookingModel
+      .updateMany(
+        { ...finishedFlightBookingsFilter(now), user: new Types.ObjectId(userId) },
+        { $set: { status: BookingStatus.COMPLETED } },
+      )
+      .exec();
+    // FLT-25: grouped by the outbound departure, so a round trip is in one group only.
     if (category === 'cancelled') {
       filter.status = { $in: [BookingStatus.CANCELLED, BookingStatus.EXPIRED] };
     } else if (category === 'past') {
       filter.status = { $in: [BookingStatus.COMPLETED, BookingStatus.CONFIRMED] };
-      filter['segments.departureTime'] = { $lt: now };
+      filter['segments.0.departureTime'] = { $lt: now };
     } else if (category === 'upcoming') {
       filter.status = { $in: [BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT] };
-      filter['segments.departureTime'] = { $gte: now };
+      filter['segments.0.departureTime'] = { $gte: now };
     }
 
     const bookings = await this.flightBookingModel
@@ -538,8 +552,8 @@ export class FlightBookingsService {
    */
   async getETicket(id: string, user: AuthUser): Promise<Record<string, any>> {
     const booking = await this.getBookingById(id, user);
-    if (booking.status !== BookingStatus.CONFIRMED) {
-      throw new BadRequestException('E-ticket is only available for Confirmed bookings');
+    if (booking.status !== BookingStatus.CONFIRMED && booking.status !== BookingStatus.COMPLETED) {
+      throw new BadRequestException('E-ticket is only available for Confirmed or Completed bookings');
     }
 
     return {
@@ -549,6 +563,90 @@ export class FlightBookingsService {
       flights: booking.segments,
       issueDate: booking.paidAt || new Date(),
       status: booking.status,
+    };
+  }
+
+  /**
+   * FLT-23: the e-ticket as a downloadable PDF. Times are shown in each
+   * airport's local time zone (GEN-06).
+   */
+  async getETicketPdf(id: string, user: AuthUser): Promise<{ filename: string; pdf: Buffer }> {
+    const ticket = await this.getETicket(id, user);
+    const booking = await this.getBookingById(id, user);
+    const codes = [
+      ...new Set(
+        (booking.segments ?? []).flatMap((s: any) => [s.departureAirport, s.arrivalAirport]),
+      ),
+    ];
+    const airports = this.airportModel
+      ? await this.airportModel.find({ iataCode: { $in: codes } }).lean().exec()
+      : [];
+    const zoneOf = new Map(airports.map((a: any) => [a.iataCode, a.timeZone as string]));
+    const nameOf = new Map(airports.map((a: any) => [a.iataCode, a.name as string]));
+    const local = (date: Date | string, code: string) => {
+      const zone = zoneOf.get(code) ?? 'UTC';
+      try {
+        const text = new Intl.DateTimeFormat('en-GB', {
+          timeZone: zone,
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date(date));
+        return `${text} (${zone})`;
+      } catch {
+        return `${new Date(date).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+      }
+    };
+    const money = (amount: number) =>
+      `${Number(amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${booking.currency ?? ''}`.trim();
+
+    const lines: PdfLine[] = [
+      { text: 'Travel Platform', size: 10 },
+      { text: 'Electronic Ticket', size: 22, bold: true, gapBefore: 4, rule: true },
+      { text: `Ticket number: ${ticket.ticketNumber}`, bold: true, gapBefore: 10 },
+      { text: `Booking reference: ${ticket.bookingReference}` },
+      { text: `Status: ${ticket.status}` },
+      { text: `Issued: ${new Date(ticket.issueDate).toISOString().slice(0, 10)}` },
+      { text: 'Flights', size: 14, bold: true, gapBefore: 14, rule: true },
+    ];
+    (booking.segments ?? []).forEach((s: any, i: number) => {
+      lines.push(
+        {
+          text: `${i === 0 ? 'Outbound' : 'Return'}: ${s.flightNumber} - ${s.airlineName} - ${s.cabinClass}`,
+          bold: true,
+          gapBefore: 8,
+        },
+        {
+          text: `Departs ${s.departureAirport} ${nameOf.get(s.departureAirport) ?? ''}: ${local(s.departureTime, s.departureAirport)}`,
+        },
+        {
+          text: `Arrives ${s.arrivalAirport} ${nameOf.get(s.arrivalAirport) ?? ''}: ${local(s.arrivalTime, s.arrivalAirport)}`,
+        },
+      );
+    });
+    lines.push({ text: 'Passengers', size: 14, bold: true, gapBefore: 14, rule: true });
+    (booking.passengers ?? []).forEach((p: any) => {
+      const bags = p.extraBags ? `, ${p.extraBags} extra bag(s)` : '';
+      const seat = p.seatNumber ? `, seat ${p.seatNumber}` : '';
+      lines.push({ text: `${p.fullName} (${p.type}${seat}${bags})`, gapBefore: 2 });
+    });
+    lines.push(
+      { text: 'Payment', size: 14, bold: true, gapBefore: 14, rule: true },
+      { text: `Fare: ${money(booking.fareTotal)}`, gapBefore: 2 },
+      { text: `Baggage: ${money(booking.baggageTotal)}` },
+      { text: `Total paid: ${money(booking.totalAmount)}`, bold: true },
+      {
+        text: 'Times are local to each airport. Please carry a valid passport or ID.',
+        size: 9,
+        gapBefore: 20,
+      },
+    );
+    return {
+      filename: `e-ticket-${ticket.bookingReference}.pdf`,
+      pdf: buildPdf(lines, `E-ticket ${ticket.bookingReference}`),
     };
   }
 

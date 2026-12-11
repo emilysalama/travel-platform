@@ -37,14 +37,14 @@ export class ItinerariesController {
   // Public routes: must stay ABOVE ':id'
   @Public()
   @Get('public/search')
-  @ApiOperation({ summary: 'Search public itineraries by text or country (ITN-20)' })
+  @ApiOperation({ summary: 'Search public itineraries by keyword (title, country, city), country, city and number of days (ITN-20, ITN-21)' })
   searchPublic(@Query() query: PublicSearchQueryDto) {
     return this.publicService.search(query);
   }
 
   @Public()
   @Get('public/:id')
-  @ApiOperation({ summary: 'View a public itinerary with days and activities (ITN-21)' })
+  @ApiOperation({ summary: 'View a public itinerary with days (notes), activities (images, cost) and author (ITN-21)' })
   @ApiResponse({ status: 404, description: 'Not found, private, hidden, or its owner is deactivated' })
   findPublic(@Param('id', ParseObjectIdPipe) id: string) {
     return this.publicService.findPublic(id);

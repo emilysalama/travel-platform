@@ -10,6 +10,7 @@ import {
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { Model } from 'mongoose';
 
+import { ReferenceService } from '../reference/reference.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { ActivitiesService } from './activities.service';
 import { AttachActivityImagesDto } from './dto/attach-activity-images.dto';
@@ -34,6 +35,7 @@ describe('ActivitiesService - ITN-12 activity images', () => {
 
   let itineraries: {
     getOwnedOrFail: JestMock;
+    touch: JestMock;
   };
 
   let uploadsService: {
@@ -63,6 +65,7 @@ describe('ActivitiesService - ITN-12 activity images', () => {
 
     itineraries = {
       getOwnedOrFail: jest.fn().mockImplementation(async () => ({})),
+      touch: jest.fn().mockImplementation(async () => undefined),
     };
 
     uploadsService = {
@@ -77,6 +80,7 @@ describe('ActivitiesService - ITN-12 activity images', () => {
       {} as Model<ItineraryDay>,
       itineraries as unknown as ItinerariesService,
       uploadsService as unknown as UploadsService,
+      {} as ReferenceService,
     );
   });
 

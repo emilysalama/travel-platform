@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsNumber, IsPositive, Min } from 'class-validator';
 
-export class SetFlightBaggagePolicyDto {
+export class SetAirlineBaggagePolicyDto {
   @ApiProperty({
     example: 50,
     minimum: 0,

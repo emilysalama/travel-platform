@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UploadsModule } from '../uploads/uploads.module';
+import { ReferenceModule } from '../reference/reference.module';
 
 import { HotelsService } from './hotels.service';
 import { HotelSearchController } from '../hotel-bookings/search/hotel-search.controller';
@@ -70,6 +71,7 @@ import {
 
     HotelBookingsModule,
     UploadsModule,
+    ReferenceModule,
   ],
 
   controllers: [

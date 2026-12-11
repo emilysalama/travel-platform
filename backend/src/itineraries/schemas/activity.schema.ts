@@ -31,6 +31,13 @@ export class Activity {
 
   @Prop({ type: [String], default: [] })
   images!: string[];
+
+  // ITN-10: optional cost, counted under Activities in the budget (ITN-14).
+  @Prop({ min: 0 })
+  cost?: number;
+
+  @Prop({ uppercase: true, trim: true, minlength: 3, maxlength: 3 })
+  currency?: string;
 }
 
 export type ActivityDocument = HydratedDocument<Activity>;
