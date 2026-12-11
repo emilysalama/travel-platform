@@ -11,10 +11,10 @@ export function categoryLabel(value: string): string {
   return BUDGET_CATEGORIES.find((c) => c.value === value)?.label ?? value;
 }
 
-/** "EUR 25.50" style amount; falls back to plain text for an unknown currency code. */
+/** "EUR 25.50" style amount (always the code, so EGP and USD look alike); plain text for an unknown code. */
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount);
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }
@@ -24,7 +24,7 @@ export function formatMoney(amount: number, currency: string): string {
 export const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
 export const CURRENCY_PATTERN = /^[A-Za-z]{3}$/;
 export const AMOUNT_MESSAGE = "Enter an amount of 0 or more, with at most 2 decimals.";
-export const CURRENCY_MESSAGE = "Enter a 3-letter currency code, e.g. EUR.";
+export const CURRENCY_MESSAGE = "Choose a currency.";
 
 /** The currency used most often in the itinerary, as a sensible default. */
 export function mostUsedCurrency(items: { currency: string }[], fallback = "EGP"): string {

@@ -1,5 +1,6 @@
 "use client";
-// Editor for an itinerary's days: add (one or several), change city, reorder, delete (ITN-05, 07, 08).
+// Editor for an itinerary's days: add (one or several), change city and notes, reorder, delete (ITN-05, 07, 08).
+// Cities come from the official list (GEN-12).
 // After every change the server page is refreshed, so dates and city groups always come from the backend.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,18 +13,32 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { applyApiErrors } from "@/lib/api/form";
 
 import { formatDate } from "./format";
 import { DAYS_AT_ONCE_MAX } from "./limits";
+import { CitySelect } from "./reference-selects";
 import type { DayView } from "./types";
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-export function DaysEditor({ itineraryId, days }: { itineraryId: string; days: DayView[] }) {
+/** Backend limit for a day's notes (ITN-05). */
+const DAY_NOTES_MAX = 1000;
+
+export function DaysEditor({
+  itineraryId,
+  days,
+  countries,
+}: {
+  itineraryId: string;
+  days: DayView[];
+  /** The itinerary's countries; their cities are listed first */
+  countries: string[];
+}) {
   const router = useRouter();
   const [moving, setMoving] = useState(false);
 
@@ -49,7 +64,7 @@ export function DaysEditor({ itineraryId, days }: { itineraryId: string; days: D
 
   return (
     <div className="space-y-6">
-      <AddDayForm itineraryId={itineraryId} dayCount={days.length} />
+      <AddDayForm itineraryId={itineraryId} dayCount={days.length} countries={countries} />
 
       {days.length === 0 ? (
         <p className="text-sm text-muted-foreground">No days yet. Add the first one above.</p>
@@ -60,6 +75,7 @@ export function DaysEditor({ itineraryId, days }: { itineraryId: string; days: D
               key={day._id}
               itineraryId={itineraryId}
               day={day}
+              countries={countries}
               canMoveUp={index > 0}
               canMoveDown={index < days.length - 1}
               moving={moving}
@@ -72,9 +88,17 @@ export function DaysEditor({ itineraryId, days }: { itineraryId: string; days: D
   );
 }
 
-type AddDayValues = { city: string; count: string; position: string };
+type AddDayValues = { city: string; count: string; position: string; notes: string };
 
-function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: number }) {
+function AddDayForm({
+  itineraryId,
+  dayCount,
+  countries,
+}: {
+  itineraryId: string;
+  dayCount: number;
+  countries: string[];
+}) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -84,7 +108,7 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<AddDayValues>({ defaultValues: { city: "", count: "1", position: "" } });
+  } = useForm<AddDayValues>({ defaultValues: { city: "", count: "1", position: "", notes: "" } });
 
   const maxPosition = dayCount + 1;
 
@@ -93,6 +117,7 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
     const city = values.city.trim();
     const count = Number(values.count);
     const start = values.position === "" ? null : Number(values.position);
+    const notes = values.notes.trim();
     let added = 0;
 
     try {
@@ -101,7 +126,11 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
         setProgress(count > 1 ? `Adding ${i + 1} of ${count}…` : "Adding…");
         await apiFetch(`/itineraries/${itineraryId}/days`, {
           method: "POST",
-          body: start === null ? { city } : { city, position: start + i },
+          body: {
+            city,
+            ...(start === null ? {} : { position: start + i }),
+            ...(notes ? { notes } : {}),
+          },
         });
         added++;
       }
@@ -128,12 +157,12 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
       <div className="grid gap-4 sm:grid-cols-[1fr_8rem_10rem_auto] sm:items-start">
         <Field data-invalid={!!errors.city}>
           <FieldLabel htmlFor="day-city">City</FieldLabel>
-          <Input
+          <CitySelect
             id="day-city"
-            placeholder="e.g. Prague"
+            countries={countries}
             aria-invalid={!!errors.city}
             {...register("city", {
-              validate: (v) => v.trim() !== "" || "Enter a city.",
+              validate: (v) => v.trim() !== "" || "Choose a city.",
             })}
           />
           <FieldError errors={[errors.city]} />
@@ -185,6 +214,21 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
           {isSubmitting ? (progress ?? "Adding…") : "Add day"}
         </Button>
       </div>
+
+      <Field data-invalid={!!errors.notes}>
+        <FieldLabel htmlFor="day-notes">Notes (optional)</FieldLabel>
+        <Textarea
+          id="day-notes"
+          rows={2}
+          placeholder="e.g. Arrive early, check in at 14:00"
+          aria-invalid={!!errors.notes}
+          {...register("notes", {
+            maxLength: { value: DAY_NOTES_MAX, message: `At most ${DAY_NOTES_MAX} characters.` },
+          })}
+        />
+        <FieldDescription>Added to every new day.</FieldDescription>
+        <FieldError errors={[errors.notes]} />
+      </Field>
     </form>
   );
 }
@@ -192,6 +236,7 @@ function AddDayForm({ itineraryId, dayCount }: { itineraryId: string; dayCount: 
 function DayRow({
   itineraryId,
   day,
+  countries,
   canMoveUp,
   canMoveDown,
   moving,
@@ -199,30 +244,39 @@ function DayRow({
 }: {
   itineraryId: string;
   day: DayView;
+  countries: string[];
   canMoveUp: boolean;
   canMoveDown: boolean;
   moving: boolean;
   onMove: (direction: -1 | 1) => void;
 }) {
   const router = useRouter();
+  const savedNotes = day.notes ?? "";
   const [city, setCity] = useState(day.city);
+  const [notes, setNotes] = useState(savedNotes);
   const [saving, setSaving] = useState(false);
 
-  const trimmed = city.trim();
-  const changed = trimmed !== "" && trimmed !== day.city;
+  const cityChanged = city !== "" && city !== day.city;
+  const notesChanged = notes.trim() !== savedNotes.trim();
+  const tooLong = notes.length > DAY_NOTES_MAX;
+  const changed = (cityChanged || notesChanged) && !tooLong;
   const activityCount = day.activities.length;
 
-  async function saveCity() {
+  async function save() {
     setSaving(true);
     try {
       await apiFetch(`/itineraries/${itineraryId}/days/${day._id}`, {
         method: "PATCH",
-        body: { city: trimmed },
+        // An empty string clears the notes
+        body: {
+          ...(cityChanged ? { city } : {}),
+          ...(notesChanged ? { notes: notes.trim() } : {}),
+        },
       });
-      toast.success(`Day ${day.dayNumber} is now ${trimmed}`);
+      toast.success(cityChanged ? `Day ${day.dayNumber} is now ${city}` : `Notes for day ${day.dayNumber} saved`);
       router.refresh();
     } catch (error) {
-      toast.error(errorMessage(error, "Could not change the city."));
+      toast.error(errorMessage(error, "Could not save the day."));
     } finally {
       setSaving(false);
     }
@@ -231,27 +285,42 @@ function DayRow({
   return (
     <li>
       <Card>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div className="sm:w-40">
             <p className="font-medium">Day {day.dayNumber}</p>
             <p className="text-sm text-muted-foreground">{formatDate(day.date, true)}</p>
           </div>
 
           <form
-            className="flex flex-1 gap-2"
+            className="flex flex-1 flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (changed) void saveCity();
+              if (changed) void save();
             }}
           >
-            <Input
+            <CitySelect
               aria-label={`City for day ${day.dayNumber}`}
+              countries={countries}
+              current={day.city}
               value={city}
               onChange={(e) => setCity(e.target.value)}
             />
-            <Button type="submit" variant="outline" disabled={!changed || saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
+            <Textarea
+              aria-label={`Notes for day ${day.dayNumber}`}
+              aria-invalid={tooLong}
+              rows={2}
+              placeholder="Notes (optional)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            {tooLong && (
+              <p className="text-sm text-destructive">At most {DAY_NOTES_MAX} characters.</p>
+            )}
+            <div>
+              <Button type="submit" variant="outline" size="sm" disabled={!changed || saving}>
+                {saving ? "Saving…" : "Save"}
+              </Button>
+            </div>
           </form>
 
           <div className="flex gap-2">

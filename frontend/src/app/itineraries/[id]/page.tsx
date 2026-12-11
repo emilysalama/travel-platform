@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer, PageHeader } from "@/components/common/page";
+import { BudgetSummaryCard } from "@/components/itineraries/budget-summary";
 import { formatDate } from "@/components/itineraries/format";
 import { CityRoute, ItineraryDays } from "@/components/itineraries/itinerary-days";
 import { LinkedBookingsList } from "@/components/itineraries/linked-bookings";
@@ -101,6 +102,8 @@ export default async function ItineraryPage({ params }: Props) {
         <div className="space-y-6">
           <CityRoute groups={cityGroups} />
           <LinkedBookingsList links={linkedBookings} days={days} />
+          {/* ITN-14 / ITN-18: budget by category, day and city in the chosen currency */}
+          <BudgetSummaryCard itineraryId={id} />
           <ItineraryDays days={days} />
         </div>
       )}

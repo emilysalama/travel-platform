@@ -1,6 +1,7 @@
 "use client";
-// FLT-09 cancellation refund tiers for one flight (Member 2, Halla):
-// PATCH /api/flights/:id/cancellation-policy { cancellationPolicy: [{ daysBeforeDeparture, refundPercentage }] }.
+// FLT-09 cancellation refund tiers of the airline (Member 2, Halla):
+// PUT /api/airlines/:id/cancellation-policy { cancellationPolicy: [{ daysBeforeDeparture, refundPercentage }] }.
+// The backend copies them to every future Scheduled flight of the airline and to new flights.
 // Rule used when a passenger cancels: the tier with the highest threshold that is <= the days left
 // before departure; no matching tier means a 0% refund.
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { apiFetch, applyApiErrors } from "@/lib/api";
+import { describeTiers } from "./cancellation-tiers";
 import type { CancellationTier, SetCancellationPolicyBody } from "./flight-types";
 
 const schema = z.object({
@@ -43,22 +45,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-function describeTiers(tiers: CancellationTier[]): string[] {
-  const valid = tiers
-    .filter((t) => Number.isInteger(t.daysBeforeDeparture) && Number.isFinite(t.refundPercentage))
-    .sort((a, b) => b.daysBeforeDeparture - a.daysBeforeDeparture);
-  if (valid.length === 0) return ["No tiers: cancelling never gives a refund."];
-  const lines = valid.map((t, i) => {
-    const upper = i === 0 ? null : valid[i - 1].daysBeforeDeparture;
-    const range = upper === null ? `${t.daysBeforeDeparture} or more days` : `${t.daysBeforeDeparture}–${upper - 1} days`;
-    return `${range} before departure: ${t.refundPercentage}% refund`;
-  });
-  const lowest = valid[valid.length - 1].daysBeforeDeparture;
-  if (lowest > 0) lines.push(`Less than ${lowest} ${lowest === 1 ? "day" : "days"} before departure: no refund`);
-  return lines;
-}
-
-export function CancellationTiersForm({ flightId, tiers }: { flightId: string; tiers: CancellationTier[] }) {
+export function CancellationTiersForm({ airlineId, tiers }: { airlineId: string; tiers: CancellationTier[] }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -76,8 +63,8 @@ export function CancellationTiersForm({ flightId, tiers }: { flightId: string; t
     setFormError(null);
     const body: SetCancellationPolicyBody = values;
     try {
-      await apiFetch(`/flights/${flightId}/cancellation-policy`, { method: "PATCH", body });
-      toast.success("Cancellation policy saved.");
+      await apiFetch(`/airlines/${airlineId}/cancellation-policy`, { method: "PUT", body });
+      toast.success("Cancellation policy saved and applied to your upcoming flights.");
       reset(values);
       router.refresh();
     } catch (error) {

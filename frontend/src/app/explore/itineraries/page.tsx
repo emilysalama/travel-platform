@@ -28,8 +28,19 @@ export default async function ExploreItinerariesPage({
   const sp = await searchParams;
   const q = single(sp.q).trim();
   const country = single(sp.country).trim();
+  const city = single(sp.city).trim();
+  // Only whole numbers 1-60 are sent; anything else in the URL is ignored
+  const days = (v: string) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1 && n <= 60 ? String(n) : "";
+  };
+  const minDays = days(single(sp.minDays).trim());
+  const maxDays = days(single(sp.maxDays).trim());
   const page = Math.max(1, Number.parseInt(single(sp.page) || "1", 10) || 1);
-  const hasFilters = Boolean(q || country);
+  const filters = { q, country, city, minDays, maxDays };
+  const hasFilters = Object.values(filters).some(Boolean);
+  // Remount the filter form when the URL changes, so it shows the applied filters
+  const filtersKey = JSON.stringify(filters);
 
   let result: PublicItinerarySearchResponse;
   try {
@@ -37,6 +48,9 @@ export default async function ExploreItinerariesPage({
       query: {
         q: q || undefined,
         country: country || undefined,
+        city: city || undefined,
+        minDays: minDays || undefined,
+        maxDays: maxDays || undefined,
         page,
       },
       revalidate: 0,
@@ -48,7 +62,7 @@ export default async function ExploreItinerariesPage({
           title="Explore itineraries"
           description="Browse public trip plans and clone them into your own itinerary."
         />
-        <PublicItinerariesFilters initialQ={q} initialCountry={country} />
+        <PublicItinerariesFilters key={filtersKey} initial={filters} />
         <ErrorState title="Could not load public itineraries" error={err} />
       </PageContainer>
     );
@@ -61,7 +75,7 @@ export default async function ExploreItinerariesPage({
         description="Browse public trip plans and clone them into your own itinerary."
       />
 
-      <PublicItinerariesFilters initialQ={q} initialCountry={country} />
+      <PublicItinerariesFilters key={filtersKey} initial={filters} />
 
       {result.data.length === 0 ? (
         <EmptyState
@@ -69,7 +83,7 @@ export default async function ExploreItinerariesPage({
           title="No public itineraries found"
           description={
             hasFilters
-              ? "Try another keyword or clear the country filter."
+              ? "Try another keyword or clear some filters."
               : "No public itineraries have been shared yet."
           }
           action={
@@ -83,7 +97,7 @@ export default async function ExploreItinerariesPage({
       ) : (
         <div className="space-y-6">
           <p className="text-sm text-muted-foreground">
-            Showing {result.data.length} of {result.meta.total} public itinerary(s)
+            {result.meta.total} public {result.meta.total === 1 ? "itinerary" : "itineraries"} found
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">

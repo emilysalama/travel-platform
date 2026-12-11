@@ -1,5 +1,5 @@
 "use client";
-// Editor for each day's activities (ITN-10) and their images (ITN-12).
+// Editor for each day's activities (ITN-10, with an optional cost) and their images (ITN-12).
 // After each change the server page is refreshed, so the list always matches the backend.
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -17,15 +17,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { applyApiErrors } from "@/lib/api/form";
 
+import { CurrencySelect } from "./currency-options";
 import { formatDate } from "./format";
+import { AMOUNT_MESSAGE, AMOUNT_PATTERN, CURRENCY_MESSAGE, CURRENCY_PATTERN, formatMoney } from "./money";
 import type { Activity, DayView } from "./types";
 
 /** Backend limit per activity (ITN-12). */
 export const MAX_ACTIVITY_IMAGES = 5;
 
-type ActivityValues = { title: string; startTime: string; endTime: string; description: string };
-
-const emptyValues: ActivityValues = { title: "", startTime: "", endTime: "", description: "" };
+type ActivityValues = {
+  title: string;
+  startTime: string;
+  endTime: string;
+  description: string;
+  cost: string;
+  currency: string;
+};
 
 /**
  * Request body. Empty optional fields are left out when creating (POST).
@@ -33,7 +40,7 @@ const emptyValues: ActivityValues = { title: "", startTime: "", endTime: "", des
  * leaving them out would keep the old values on the backend.
  */
 function toBody(values: ActivityValues, { clear = false }: { clear?: boolean } = {}) {
-  const body: Record<string, string | null> = { title: values.title.trim() };
+  const body: Record<string, string | number | null> = { title: values.title.trim() };
   const optional = {
     startTime: values.startTime,
     endTime: values.endTime,
@@ -43,10 +50,27 @@ function toBody(values: ActivityValues, { clear = false }: { clear?: boolean } =
     if (value) body[key] = value;
     else if (clear) body[key] = null;
   }
+  // Cost and currency go together; an empty cost removes it (ITN-10)
+  const cost = values.cost.trim();
+  if (cost) {
+    body.cost = Number(cost);
+    body.currency = values.currency.trim().toUpperCase();
+  } else if (clear) {
+    body.cost = null;
+  }
   return body;
 }
 
-export function ActivitiesEditor({ itineraryId, days }: { itineraryId: string; days: DayView[] }) {
+export function ActivitiesEditor({
+  itineraryId,
+  days,
+  defaultCurrency,
+}: {
+  itineraryId: string;
+  days: DayView[];
+  /** Suggested currency for a new cost */
+  defaultCurrency: string;
+}) {
   if (days.length === 0) {
     return <p className="text-sm text-muted-foreground">Add a day first, then plan its activities.</p>;
   }
@@ -55,14 +79,22 @@ export function ActivitiesEditor({ itineraryId, days }: { itineraryId: string; d
     <ol className="space-y-4">
       {days.map((day) => (
         <li key={day._id}>
-          <DayActivities itineraryId={itineraryId} day={day} />
+          <DayActivities itineraryId={itineraryId} day={day} defaultCurrency={defaultCurrency} />
         </li>
       ))}
     </ol>
   );
 }
 
-function DayActivities({ itineraryId, day }: { itineraryId: string; day: DayView }) {
+function DayActivities({
+  itineraryId,
+  day,
+  defaultCurrency,
+}: {
+  itineraryId: string;
+  day: DayView;
+  defaultCurrency: string;
+}) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
 
@@ -73,6 +105,7 @@ function DayActivities({ itineraryId, day }: { itineraryId: string; day: DayView
           Day {day.dayNumber} · {day.city}
         </CardTitle>
         <CardDescription>{formatDate(day.date, true)}</CardDescription>
+        {day.notes && <p className="whitespace-pre-line text-sm text-muted-foreground">{day.notes}</p>}
       </CardHeader>
       <CardContent className="space-y-6">
         {day.activities.length === 0 && !adding && (
@@ -82,7 +115,7 @@ function DayActivities({ itineraryId, day }: { itineraryId: string; day: DayView
         {day.activities.length > 0 && (
           <ul className="space-y-6">
             {day.activities.map((activity) => (
-              <ActivityRow key={activity._id} activity={activity} />
+              <ActivityRow key={activity._id} activity={activity} defaultCurrency={defaultCurrency} />
             ))}
           </ul>
         )}
@@ -90,7 +123,14 @@ function DayActivities({ itineraryId, day }: { itineraryId: string; day: DayView
         {adding ? (
           <ActivityForm
             submitLabel="Add activity"
-            defaultValues={emptyValues}
+            defaultValues={{
+              title: "",
+              startTime: "",
+              endTime: "",
+              description: "",
+              cost: "",
+              currency: defaultCurrency,
+            }}
             onCancel={() => setAdding(false)}
             onSubmit={async (values) => {
               await apiFetch(`/itineraries/${itineraryId}/days/${day._id}/activities`, {
@@ -112,7 +152,7 @@ function DayActivities({ itineraryId, day }: { itineraryId: string; day: DayView
   );
 }
 
-function ActivityRow({ activity }: { activity: Activity }) {
+function ActivityRow({ activity, defaultCurrency }: { activity: Activity; defaultCurrency: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const time = activity.startTime
@@ -131,6 +171,8 @@ function ActivityRow({ activity }: { activity: Activity }) {
             startTime: activity.startTime ?? "",
             endTime: activity.endTime ?? "",
             description: activity.description ?? "",
+            cost: activity.cost != null ? String(activity.cost) : "",
+            currency: activity.currency ?? defaultCurrency,
           }}
           onCancel={() => setEditing(false)}
           onSubmit={async (values) => {
@@ -155,6 +197,11 @@ function ActivityRow({ activity }: { activity: Activity }) {
           <div className="flex flex-wrap items-baseline gap-x-2">
             {time && <span className="text-sm tabular-nums text-muted-foreground">{time}</span>}
             <span className="font-medium">{activity.title}</span>
+            {activity.cost != null && activity.currency && (
+              <span className="text-sm tabular-nums text-muted-foreground">
+                · {formatMoney(activity.cost, activity.currency)}
+              </span>
+            )}
           </div>
           {activity.description && (
             <p className="text-sm text-muted-foreground">{activity.description}</p>
@@ -350,6 +397,39 @@ function ActivityForm({
         />
         <FieldError errors={[errors.description]} />
       </Field>
+
+      <div className="grid grid-cols-2 gap-4 sm:max-w-sm">
+        <Field data-invalid={!!errors.cost}>
+          <FieldLabel htmlFor={`${uid}-cost`}>Cost (optional)</FieldLabel>
+          <Input
+            id={`${uid}-cost`}
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            aria-invalid={!!errors.cost}
+            {...register("cost", {
+              validate: (v) => v.trim() === "" || AMOUNT_PATTERN.test(v.trim()) || AMOUNT_MESSAGE,
+            })}
+          />
+          <FieldError errors={[errors.cost]} />
+        </Field>
+
+        <Field data-invalid={!!errors.currency}>
+          <FieldLabel htmlFor={`${uid}-currency`}>Currency</FieldLabel>
+          <CurrencySelect
+            id={`${uid}-currency`}
+            current={defaultValues.currency}
+            aria-invalid={!!errors.currency}
+            {...register("currency", {
+              // Only needed when a cost is entered
+              validate: (v) =>
+                getValues("cost").trim() === "" || CURRENCY_PATTERN.test(v.trim()) || CURRENCY_MESSAGE,
+            })}
+          />
+          <FieldError errors={[errors.currency]} />
+        </Field>
+      </div>
 
       <div className="flex gap-2">
         <Button type="submit" disabled={isSubmitting}>

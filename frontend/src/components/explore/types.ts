@@ -37,11 +37,16 @@ export interface PublicItineraryActivity {
   startTime?: string | null;
   endTime?: string | null;
   images?: string[];
+  /** Optional cost (ITN-10) */
+  cost?: number | null;
+  currency?: string | null;
 }
 
 export interface PublicItineraryDay {
   _id: string;
   city: string;
+  /** "" when the day has no notes */
+  notes?: string;
   dayNumber: number;
   date: string;
   activities: PublicItineraryActivity[];
